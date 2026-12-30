@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-29T07:15:32.857014+00:00`
-- **Unidades completadas y validadas:** `18 / 78` (`23.08%`)
-- **Cobertura real por páginas:** `643 / 2982` págs (`21.56%`)
+- **Última validación:** `2026-12-30T01:03:53.394568+00:00`
+- **Unidades completadas y validadas:** `19 / 78` (`24.36%`)
+- **Cobertura real por páginas:** `705 / 2982` págs (`23.64%`)
 - **Oleada 1 (Guardia Crítica):** `17 / 25` capítulos
-- **Principios activos:** `666` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `554` aprobados por curaduría + `114` pendientes (`114` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Principios activos:** `723` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `578` aprobados por curaduría + `147` pendientes (`147` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `164` familias · `1110` interacciones · `554` reglas de contexto paciente · `374` RAM · `244` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `176` familias · `1155` interacciones · `580` reglas de contexto paciente · `394` RAM · `258` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -72,7 +72,7 @@
 | `CH-72` | `wave_2_specialty_clinical` | 2652–2688 (37p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 72: Anticuerpos, linfocitos T CAR y proteínas para tratar el cáncer |
 | `CH-73` | `wave_2_specialty_clinical` | 2689–2717 (29p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 73: Hormonas, antagonistas de receptor hormonal y fármacos relacionados para el tratamiento del cáncer |
 | `CH-74` | `wave_2_specialty_clinical` | 2718–2759 (42p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 74: Farmacología ocular |
-| `CH-75` | `wave_2_specialty_clinical` | 2760–2821 (62p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 75: Farmacología dermatológica |
+| `CH-75` | `wave_2_specialty_clinical` | 2760–2821 (62p) | `completed_validated` | 57 | 45 | 26 | 20 | 14 | CAPÍTULO 75: Farmacología dermatológica |
 | `CH-76` | `wave_2_specialty_clinical` | 2822–2880 (59p) | `in_progress` | 1 | 0 | 0 | 0 | 0 | CAPÍTULO 76: Toxicología ambiental |
 | `CH-01` | `wave_3_foundational_pk_pd` | 2–36 (35p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 1: Descubrimiento de fármacos,  de las plantas medicinales al diseño de fármacos asistido por computadora |
 | `CH-02` | `wave_3_foundational_pk_pd` | 37–75 (39p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 2: Farmacocinética,  la dinámica de la absorción, distribución, metabolismo y eliminación de los fármacos |
