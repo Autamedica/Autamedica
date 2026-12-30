@@ -146,4 +146,22 @@
     <string name="profile_change_avatar_cd">Alterar foto de perfil</string>
     <string name="profile_avatar_too_large">A imagem não pode ultrapassar 2 MB.</string>
     <string name="profile_avatar_invalid_type">Formato não suportado. Use PNG, JPEG ou WebP.</string>
+
+    <!-- Notification Preferences -->
+    <string name="notification_prefs_title">Notificações</string>
+    <string name="notification_prefs_doctor_subtitle">Configure seus alertas de consultas por e-mail e push.</string>
+    <string name="notification_prefs_summary_both">E-mail e push ativos</string>
+    <string name="notification_prefs_summary_email_only">Somente e-mail ativo</string>
+    <string name="notification_prefs_summary_push_only">Somente push ativo</string>
+    <string name="notification_prefs_summary_none">Avisos desativados</string>
+    <string name="notification_prefs_email_label">Notificações por e-mail</string>
+    <string name="notification_prefs_email_desc_patient">Lembretes de consultas, receitas e resultados</string>
+    <string name="notification_prefs_email_desc_doctor">Convites de consulta e alertas operacionais</string>
+    <string name="notification_prefs_push_label">Notificações push</string>
+    <string name="notification_prefs_push_desc_patient">Avisos em tempo real neste dispositivo</string>
+    <string name="notification_prefs_push_desc_doctor">Alertas instantâneos de consultas neste dispositivo</string>
+    <string name="notification_prefs_device_active">Dispositivo registrado para notificações push</string>
+    <string name="notification_prefs_device_pending">As notificações push serão sincronizadas automaticamente</string>
+    <string name="notification_prefs_saved">Preferências salvas</string>
+    <string name="notification_prefs_save_error">Não foi possível salvar suas preferências. Tente novamente.</string>
 </resources>

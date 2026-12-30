@@ -50,9 +50,13 @@ class DoctorAgendaViewModelTest {
         var lastCreatedNotes: String? = null
         var createDoctorAppointmentError: Throwable? = null
         val appointments = mutableListOf<Appointment>()
+        val appointmentsById = mutableMapOf<String, Appointment>()
 
         override suspend fun getUpcomingAppointments(): Result<List<Appointment>> = Result.success(appointments)
-        override suspend fun getAppointmentById(id: String): Result<Appointment> = Result.failure(NotImplementedError())
+        override suspend fun getAppointmentById(id: String): Result<Appointment> =
+            appointmentsById[id]?.let { Result.success(it) }
+                ?: appointments.find { it.id == id }?.let { Result.success(it) }
+                ?: Result.failure(NoSuchElementException("Appointment $id not found"))
         override suspend fun updateAppointmentNotes(id: String, notes: String): Result<Unit> = Result.success(Unit)
         override suspend fun updateAppointmentStatus(id: String, status: AppointmentStatus): Result<Unit> {
             val idx = appointments.indexOfFirst { it.id == id }
@@ -403,6 +407,70 @@ class DoctorAgendaViewModelTest {
         )
         assertThat(arStart).isEqualTo("2026-12-07T14:15:00-03:00")
         assertThat(arEnd).isEqualTo("2026-12-07T15:00:00-03:00")
+    }
+
+    @Test
+    fun `focusAppointment selects exact paid appointment date and opens details sheet`() = runTest {
+        val paidAppointment = Appointment(
+            id = "paid-appt-777",
+            patientId = "pat-1",
+            doctorId = "doc-profile-1",
+            startTime = "2027-01-15T14:30:00Z",
+            endTime = "2027-01-15T15:00:00Z",
+            durationMinutes = 30,
+            type = AppointmentType.TELEMEDICINE,
+            status = AppointmentStatus.CONFIRMED,
+            notes = "Consulta pagada",
+        )
+        appointmentRepository.appointments.add(paidAppointment)
+
+        val viewModel = DoctorAgendaViewModel(
+            appointmentRepository = appointmentRepository,
+            doctorRepository = doctorRepository,
+            authRepository = authRepository,
+            pharmacyOnDemandRepository = pharmacyOnDemandRepository,
+        )
+        viewModel.focusAppointment("paid-appt-777")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.selectedAppointment).isEqualTo(paidAppointment)
+        assertThat(state.isDetailsSheetOpen).isTrue()
+        assertThat(state.selectedDate).isEqualTo(agendaLocalDate(paidAppointment.startTime))
+    }
+
+    @Test
+    fun `focusAppointment fetches by id when paid appointment is absent from upcoming list`() = runTest {
+        val paidAppointment = Appointment(
+            id = "paid-appt-888",
+            patientId = "pat-2",
+            doctorId = "doc-profile-1",
+            startTime = "2027-02-20T16:00:00Z",
+            endTime = "2027-02-20T16:30:00Z",
+            durationMinutes = 30,
+            type = AppointmentType.TELEMEDICINE,
+            status = AppointmentStatus.CONFIRMED,
+            notes = "Turno confirmado por pago",
+        )
+        appointmentRepository.appointmentsById[paidAppointment.id] = paidAppointment
+
+        val viewModel = DoctorAgendaViewModel(
+            appointmentRepository = appointmentRepository,
+            doctorRepository = doctorRepository,
+            authRepository = authRepository,
+            pharmacyOnDemandRepository = pharmacyOnDemandRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.focusAppointment("paid-appt-888")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.appointments).contains(paidAppointment)
+        assertThat(state.patientNames["paid-appt-888"]).isEqualTo("Ana Gómez")
+        assertThat(state.selectedAppointment).isEqualTo(paidAppointment)
+        assertThat(state.isDetailsSheetOpen).isTrue()
+        assertThat(state.selectedDate).isEqualTo(agendaLocalDate(paidAppointment.startTime))
     }
 }
 
