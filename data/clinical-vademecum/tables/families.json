@@ -3121,6 +3121,63 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-QUELANTES-COBRE",
+    "name_es": "Quelantes de cobre (enfermedad de Wilson y quelación oral)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-76",
+    "source_pages": "2861, 2874",
+    "category": "Toxicología / Hepatología - Quelante oral de cobre",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Quelantes orales (penicilamina, trientina) que forman complejos hidrosolubles con el cobre acumulado en la enfermedad de Wilson (degeneración hepatolenticular) y promueven su eliminación urinaria; la penicilamina también quela mercurio, cinc y plomo y forma disulfuros solubles en cistinuria (p. 2861).",
+    "class_guardia_alerts": [
+      "Administrar siempre con el estómago vacío (≥1 h antes o ≥2 h después de comidas) y separados de alimentos, antiácidos, hierro o suplementos minerales que bloquean su absorción gastrointestinal por quelación intraluminal (p. 2861).",
+      "La penicilamina exige monitorización estricta hemática, renal, cutánea y pulmonar por riesgo de agranulocitosis, anemia aplásica, síndrome nefrótico, síndrome de Goodpasture y lupus/miastenia inducidos; suplementar piridoxina 25 mg/día (p. 2861).",
+      "La trientina es la alternativa oral en pacientes con enfermedad de Wilson intolerantes a penicilamina; vigilar deficiencia de hierro (separar hierro ≥2 h) (pp. 2861, 2874)."
+    ],
+    "cross_reactivity_notes": "Penicilamina presenta reactividad cruzada alérgica con penicilina (reacciones urticariformes o maculopapulares con edema y fiebre hasta en 33% de pacientes); trientina no comparte estructura β-lactámica ni grupo sulfhidrilo y se emplea como alternativa en intolerantes a penicilamina (p. 2861).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2861, 2874.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-QUELANTES-HIERRO",
+    "name_es": "Quelantes de hierro (intoxicación aguda y sobrecarga crónica)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-76",
+    "source_pages": "2862, 2874-2875; Cap. 9 pp. 297-298; Cap. 45 p. 1701",
+    "category": "Toxicología / Hematología - Quelante selectivo de hierro férrico",
+    "clinical_domain": "hematology",
+    "mechanism_of_action": "Quelantes selectivos de hierro férrico (Fe3+) que retiran hierro libre, de ferritina y hemosiderina formando complejos hidrosolubles (deferoxamina parenteral, deferiprona oral) o neutros liposolubles con excreción biliar/fecal (deferasirox oral), sin remover hierro de hemoglobina ni citocromos (p. 2862).",
+    "class_guardia_alerts": [
+      "La deferoxamina parenteral (IM en intoxicación aguda sin choque; IV ≤15 mg/kg/h solo si hay colapso cardiovascular; SC continua en sobrecarga crónica) sigue siendo primera línea; no se recomienda en hemocromatosis primaria (flebotomía de elección) (pp. 2862, 2874).",
+      "Los quelantes orales (deferasirox y deferiprona) NO reemplazan a deferoxamina en intoxicación aguda por hierro ni como primera línea general por alertas FDA graves: insuficiencia renal/hepática y hemorragia GI con deferasirox; agranulocitosis y neutropenia con deferiprona (pp. 2862, 2874-2875).",
+      "No combinar quelantes de hierro entre sí de forma rutinaria sin evidencia de seguridad; vigilar creatinina, transaminasas, recuento de neutrófilos y función visual/auditiva (p. 2862)."
+    ],
+    "cross_reactivity_notes": "Estructuras químicas distintas (hidroxamato sideróforo en deferoxamina, triazol tridentado en deferasirox, hidroxipiridinona bidentada en deferiprona): sin reactividad cruzada alérgica de clase documentada, aunque todos requieren vigilancia de hipersensibilidad y toxicidad orgánica específica (p. 2862).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2862, 2874-2875; Cap. 45 p. 1701.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-QUELANTES-METALES-PESADOS",
+    "name_es": "Quelantes de metales pesados (plomo, arsénico, mercurio y oro)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-76",
+    "source_pages": "2822-2823, 2844, 2848, 2852, 2855-2860, 2874",
+    "category": "Toxicología clínica - Antídoto quelante de metales pesados",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Forman complejos de coordinación estables (generalmente anillos de 5 o 6 elementos mediante grupos carboxilato o sulfhidrilo) con cationes metálicos tóxicos (Pb2+, As3+, Hg2+, Au), impidiendo o revirtiendo su unión a ligandos biológicos esenciales y facilitando la excreción urinaria o biliar del quelato hidrosoluble (pp. 2855-2860).",
+    "class_guardia_alerts": [
+      "La medida primaria en toda intoxicación por metales es eliminar la fuente de exposición; la quelación solo está recomendada en intoxicación aguda o carga crítica (p. ej. plombemia >45 mcg/dL en niños o >60 mcg/dL en adultos) y carece de beneficio clínico en exposiciones crónicas de bajo nivel (pp. 2839, 2844, 2856).",
+      "Los quelantes lipofílicos o mal seleccionados pueden movilizar metales hacia el SNC (dimercaprol en exposición crónica; CaNa2EDTA solo en encefalopatía plúmbica) o formar complejos nefrotóxicos (dimercaprol con hierro, cadmio o selenio) (pp. 2844, 2856, 2859).",
+      "NUNCA confundir edetato de calcio disódico (CaNa2EDTA) con edetato disódico (Na2EDTA), cuya infusión IV rápida provoca tetania hipocalcémica letal (p. 2859)."
+    ],
+    "cross_reactivity_notes": "No existe reactividad cruzada química obligada entre policarboxilatos (CaNa2EDTA) y ditioles (dimercaprol, succímero, DMPS). Dimercaprol contiene vehículo de aceite de cacahuate (contraindicado en alergia al maní); succímero puede provocar erupciones mucocutáneas/urticaria que obligan a suspenderlo (pp. 2859-2860).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2855-2860, 2874.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-RELAJANTES-MUSCULARES",
     "name_es": "Relajantes musculares y espasmolíticos de acción central",
     "parent_family_id": null,

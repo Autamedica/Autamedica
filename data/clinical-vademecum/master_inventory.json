@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 23,
-    "pending_units": 55,
-    "completed_pages": 878,
+    "completed_units": 24,
+    "pending_units": 54,
+    "completed_pages": 937,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 29.49,
-    "page_coverage_pct": 29.44,
+    "unit_coverage_pct": 30.77,
+    "page_coverage_pct": 31.42,
     "wave_1_completed": 17,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 928,
+    "validated_monograph_drugs": 940,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 753,
-    "publication_pending_no_adult_dosing": 177,
+    "publication_approved_published": 760,
+    "publication_pending_no_adult_dosing": 182,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 177,
+    "publication_pending_total": 182,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 212,
-    "interactions_count": 1393,
-    "patient_context_rules_count": 674,
-    "adverse_reactions_count": 474,
-    "therapeutic_alternatives_count": 308,
+    "families_count": 215,
+    "interactions_count": 1427,
+    "patient_context_rules_count": 692,
+    "adverse_reactions_count": 490,
+    "therapeutic_alternatives_count": 318,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -1650,13 +1650,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 1,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 13,
+      "interactions_count": 34,
+      "context_rules_count": 18,
+      "adverse_rx_count": 16,
+      "alternatives_count": 10,
+      "validation_notes": "Extracción completa verificada de Cap. 76 (Toxicología ambiental, pp. PDF 2822-2880, Allison K. Ehrlich; Cuadro de resumen de fármacos pp. 2873-2875; referencias cruzadas Cap. 9 pp. 297-299 y Cap. 45 p. 1701): inventario real congelado en 13 principios activos primarios (1 previo sin modificar publicado: DRG-N-ACETILCISTEINA; + 12 nuevos: 3 con dosis adulta numérica en Goodman 14e [Penicilamina, Trientina, Deferoxamina], 3 con NULL en Goodman rellenados estrictamente desde openFDA con set_id/fecha [Edetato de calcio disódico (CaNa2EDTA), Deferasirox, Deferiprona], 1 con NULL en Goodman y HTTP 404 en openFDA rellenado estrictamente desde DailyMed SPL con set_id/fecha [Dimercaprol (BAL in Oil)], y 5 bloqueados explícitamente en NULL preservando el dose gate [Succímero (Chemet solo pediátrico ≥1 año; off-label adulto sin pauta aprobada), DMPS (aprobado en Alemania/compounding, 404 FDA/0 DailyMed), Edetato disódico Na2EDTA (retirado/alerta de tetania hipocalcémica), N-acetilpenicilamina (experimental, 404 FDA), Oltipraz (fase II quimioprevención sin aprobación clínica)]), 3 familias nuevas (FAM-QUELANTES-METALES-PESADOS, FAM-QUELANTES-COBRE, FAM-QUELANTES-HIERRO), 34 interacciones clasificadas con las seis etiquetas de acción médica (#1431: 5 NO DAR, 11 EVITAR, 4 NO SIRVE, 4 AJUSTAR DOSIS, 4 SEPARAR HORARIOS, 6 VIGILAR; condición en la misma línea y mapeo documentado a severity_tier), 18 reglas de contexto paciente, 16 RAM y 10 alternativas terapéuticas justificadas. Los contaminantes ambientales no terapéuticos (plomo, mercurio, arsénico, cadmio, cromo, aflatoxina B1, DDT/DDE, ftalatos, BPA, TCDD, PFAS, PM2.5) y anticolinesterásicos/pralidoxima (Cap. 12) quedan documentados sin mezclar capítulos. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 76: Toxicología ambiental, pp. PDF 2822–2880."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-30T08:27:00.000000+00:00"
+  "validated_at": "2026-12-30T09:05:00.000000+00:00"
 }
