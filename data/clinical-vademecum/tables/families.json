@@ -3466,5 +3466,155 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 45 pp. 1704-1715, 1717-1718",
     "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIANGIOGENICOS-VEGF",
+    "name_es": "Inhibidores biológicos de la angiogénesis tumoral (anti-VEGF, anti-VEGFR2 y trampa soluble VEGF)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2662-2664, 2683-2684",
+    "category": "Antineoplásico biológico - Antiangiogénico vía VEGF/VEGFR",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales IgG1 contra VEGF (bevacizumab) o VEGFR2 (ramucirumab) y proteínas de fusión señuelo soluble VEGFR1/2-Fc (ziv-aflibercept) que bloquean la activación endotelial mediada por VEGF, inhibiendo permeabilidad vascular patológica y neovascularización tumoral (pp. 2662-2664).",
+    "class_guardia_alerts": [
+      "Efectos cardiovasculares y vasculares de clase: hipertensión arterial, proteinuria, insuficiencia cardiaca congestiva, tromboembolia arterial (<4%) y leucoencefalopatía posterior reversible (pp. 2663-2664).",
+      "Riesgo de hemorragia grave (contraindicado en hemoptisis, metástasis cerebrales o diátesis hemorrágica) y perforación gastrointestinal potencialmente mortal (hasta 11% en cáncer ovárico) (pp. 2663-2664).",
+      "Alteración grave de la cicatrización (13% vs 3.4%): posponer cirugía programada y reanudación ≥4 semanas tras la última dosis o intervención (p. 2664)."
+    ],
+    "cross_reactivity_notes": "Comparten toxicidad endotelial de clase (HTA, hemorragia, perforación GI y dehiscencia quirúrgica) entre anti-VEGF, anti-VEGFR2, trampa VEGF e inhibidores cinasa VEGFR de molécula pequeña (Cap. 71) (pp. 2662-2664).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2662-2664, 2683-2684.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ASPARAGINASAS",
+    "name_es": "Asparaginasas antineoplásicas (depletoras enzimáticas de L-asparagina)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2682",
+    "category": "Antineoplásico biológico - Enzima deplectora de aminoácido",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Enzimas bacterianas (E. coli nativa, pegilada o Erwinia chrysanthemi) que hidrolizan L-asparagina circulante (>90% de depleción), induciendo muerte selectiva de linfoblastos de LLA que carecen de asparagina sintasa y dependen de asparagina exógena (p. 2682).",
+    "class_guardia_alerts": [
+      "Reacciones de hipersensibilidad/anafilaxia (especialmente con derivados de E. coli; cambiar a Erwinia chrysanthemi si ocurre alergia) (p. 2682).",
+      "Toxicidad hepática y pancreatitis aguda potencialmente graves; vigilar amilasa/lipasa, transaminasas, bilirrubina y coagulación (p. 2682)."
+    ],
+    "cross_reactivity_notes": "Baja reactividad cruzada inmunológica entre asparaginasas derivadas de E. coli y la enzima de Erwinia chrysanthemi, permitiendo sustitución segura tras hipersensibilidad a E. coli (p. 2682).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), p. 2682.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CITOCINAS-INMUNO-ONCO",
+    "name_es": "Citocinas inmunoestimulantes antineoplásicas (interleucina-2 recombinante)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2671-2672",
+    "category": "Inmunoterapia oncológica - Citocina recombinante",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Interleucina-2 recombinante (aldesleukina) que se une al receptor heterotrimérico IL-2R (α/CD25, β, γ) acoplado a Jak1/Jak3 y STAT5, estimulando proliferación de linfocitos T activados, secreción de citocinas y citólisis antitumoral mediada por linfocitos T y NK (pp. 2671-2672).",
+    "class_guardia_alerts": [
+      "Síndrome de fuga capilar potencialmente mortal: hipotensión grave, edema pulmonar, confusión, taquicardia, oliguria/insuficiencia renal y arritmias (p. 2672).",
+      "Exige evaluación basal renal, hepática, cardiaca y respiratoria (FEV1 >2 L) y administración hospitalaria con capacidad de UCI (p. 2672).",
+      "La mayoría de las toxicidades revierten 24-48 h tras suspender el tratamiento (p. 2672)."
+    ],
+    "cross_reactivity_notes": "Toxicidad hemodinámica mediada por citocinas; no intercambiar dosis altas hospitalarias con esquemas ambulatorios no equivalentes (p. 2672).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2671-2672.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CONJUGADOS-ADC-INMUNOTOXINAS",
+    "name_es": "Conjugados anticuerpo-fármaco (ADC), inmunotoxinas y radioinmunoconjugados oncológicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2677-2679",
+    "category": "Antineoplásico biológico - Conjugado anticuerpo-citotoxina / inmunotoxina / radioconjugado",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales o citocinas unidos covalentemente a cargamentos citotóxicos de alta potencia (calicheamicina, maitansinoide DM1, auristatinas MMAE/MMAF, camptotecinas/topoisomerasa I, exotoxina bacteriana o radioisótopos 131I/90Y) que se internalizan tras unirse al antígeno tumoral y liberan la toxina intracelularmente, con posible efecto colateral sobre el microambiente (pp. 2677-2679).",
+    "class_guardia_alerts": [
+      "Mielosupresión grave (neutropenia, trombocitopenia) y toxicidades específicas del cargamento: enfermedad venooclusiva hepática (ozogamicinas), neumonitis intersticial mortal (deruxtecán), neuropatía periférica e interacciones CYP3A4 (MMAE), queratopatía corneal (MMAF), síndrome de fuga capilar (tagraxofusp) y leucemia secundaria (radioconjugados) (pp. 2677-2679).",
+      "NUNCA sustituir un ADC por su anticuerpo desnudo ni intercambiar ADC anti-HER2 entre sí (pp. 2677-2678)."
+    ],
+    "cross_reactivity_notes": "Los ADC con MMAE (brentuximab, polatuzumab, enfortumab) comparten metabolismo CYP3A4 y neuropatía sensitiva periférica; los ADC con ozogamicina (gemtuzumab, inotuzumab) comparten hepatotoxicidad y síndrome venooclusivo hepático (pp. 2677-2678).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2677-2679.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-CHECKPOINT-INMUNE",
+    "name_es": "Inhibidores del punto de verificación inmunitaria (anti-CTLA-4, anti-PD-1, anti-PD-L1, anti-LAG3)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2665-2670, 2684",
+    "category": "Inmunoterapia oncológica - Inhibidor de punto de verificación inmunitaria",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales IgG1/IgG2/IgG4 que neutralizan receptores o ligandos coinhibidores (CTLA-4 durante el cebado de linfocitos T; PD-1/PD-L1 en el microambiente tumoral; LAG3 en agotamiento T), liberando la respuesta citotóxica antitumoral mediada por linfocitos T (pp. 2665-2670).",
+    "class_guardia_alerts": [
+      "Toxicidad inflamatoria autoinmune multiorgánica (irAE): dermatitis, colitis, hepatitis, neumonitis, nefritis, hipofisitis, distiroidismo, insuficiencia suprarrenal, diabetes tipo 1, miastenia grave, Guillain-Barré y miocarditis letal (pp. 2667-2670).",
+      "Combinar anti-CTLA-4 + anti-PD-1 incrementa irAE grado 3-4 y eleva miocarditis fulminante (0.17% vs <0.01% en monoterapia anti-PD-1) (p. 2670).",
+      "Pausar ante reacciones moderadas (grado 2), administrar corticoides sistémicos en dosis altas y suspender definitivamente en reacciones graves (pp. 2667-2670)."
+    ],
+    "cross_reactivity_notes": "La toxicidad autoinmune es mecanismo-dependiente y compartida por toda la clase, mayor con anti-CTLA-4 (>70% de pacientes) y bloqueos duales que con monoterapia anti-PD-1/PD-L1 (pp. 2667-2670).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2665-2670, 2684.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MAB-ANTI-EGFR-HER2-PDGFR",
+    "name_es": "Anticuerpos monoclonales inhibidores de receptores de factores de crecimiento (EGFR, HER2, PDGFRα)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2657-2662, 2682-2683",
+    "category": "Antineoplásico biológico - Anticuerpo monoclonal anti-receptor de factor de crecimiento",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales IgG1 o IgG2 dirigidos contra dominios extracelulares de receptores tirosina cinasa transmembrana (EGFR/HER1, HER2/ErbB2, PDGFRα); bloquean la unión de ligando o la dimerización del receptor, inhiben vías MAPK y PI3K/Akt y, en isotipos IgG1, median citotoxicidad celular dependiente de anticuerpos (ADCC) (pp. 2653, 2657-2662).",
+    "class_guardia_alerts": [
+      "Anti-EGFR (cetuximab, panitumumab, necitumumab): exantema acneiforme muy frecuente (hasta 90%), reacciones infusionales (3%), neumopatía intersticial e hipomagnesemia (pp. 2659-2660).",
+      "Anti-HER2 (trastuzumab, pertuzumab, margetuximab): riesgo de disfunción ventricular izquierda e insuficiencia cardiaca (hasta 20% con doxorrubicina); vigilar ECG y FEVI basal y periódica (pp. 2660-2661).",
+      "Las IgG atraviesan la placenta y pueden causar daño embriofetal (pp. 2659-2662)."
+    ],
+    "cross_reactivity_notes": "Reacciones infusionales e hipersensibilidad más frecuentes con anticuerpos quiméricos (cetuximab, margetuximab) que con humanizados o completamente humanos (panitumumab); en anti-HER2 no intercambiar anticuerpos no conjugados con ADC anti-HER2 (pp. 2655, 2659-2661, 2677-2678).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2657-2662, 2682-2683.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MAB-CITOLITICOS-ONCO",
+    "name_es": "Anticuerpos monoclonales citolíticos contra antígenos tumorales de superficie y biespecíficos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2672-2676, 2684-2685",
+    "category": "Antineoplásico biológico - Anticuerpo monoclonal citolítico / biespecífico",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales IgG1 no conjugados (anti-CD20, CD52, CD19, GD2, CD38, SLAMF7, CCR4) y biespecíficos (BiTE anti-CD19/CD3 y dual anti-EGFR/MET) que eliminan células neoplásicas por CDC, ADCC, ADCP o formación de sinapsis citotóxica directa con linfocitos T (pp. 2672-2676).",
+    "class_guardia_alerts": [
+      "Reacciones agudas a la infusión potencialmente mortales: requieren premedicación (antihistamínico, paracetamol y/o corticoides) e infusión escalonada lenta (pp. 2673-2676).",
+      "Anti-CD20 y anti-CD52: depleción profunda de linfocitos B/T, reactivación de hepatitis B, virus JC (LMP) y CMV; exigir cribado VHB y profilaxis oportunista en alemtuzumab (pp. 2673-2675).",
+      "Blinatumomab (BiTE): síndrome de liberación de citocinas, neurotoxicidad grave, fiebre neutropénica y septicemia; anti-GD2: dolor neuropático/neurotoxicidad grave (pp. 2675-2676)."
+    ],
+    "cross_reactivity_notes": "Todos los anti-CD20 comparten riesgo de reactivación de VHB y síndrome de lisis tumoral; los anti-CD38 comparten neutropenia e infecciones respiratorias y los anti-GD2 comparten neurotoxicidad grave (pp. 2673-2675).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2672-2676, 2684-2685.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TERAPIAS-CELULARES-CAR-T",
+    "name_es": "Terapias celulares adoptivas (linfocitos T CAR, TIL, vacuna celular) y virus oncolítico",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2679-2682",
+    "category": "Inmunoterapia oncológica - Terapia celular adoptiva / linfocitos T CAR / virus oncolítico",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Linfocitos T autólogos modificados genéticamente para expresar receptores de antígeno quiméricos (CAR anti-CD19 o anti-BCMA) que reconocen células tumorales de modo independiente del MHC, linfocitos infiltrantes tumorales (TIL), inmunoterapia celular PAP-GM-CSF y virus herpes oncolítico intralesional productor de GM-CSF (T-VEC) (pp. 2679-2682).",
+    "class_guardia_alerts": [
+      "Linfocitos T CAR: síndrome de liberación de citocinas (fiebre, hipotensión, taquicardia, disnea) y neurotoxicidad potencialmente mortal; confirmar disponibilidad inmediata de tocilizumab (anti-IL-6R) y corticoides (p. 2681).",
+      "Terapias T CAR no aprobadas para linfoma primario del SNC; usar solo infusión autóloga verificando identidad sin filtro leucorreductor (pp. 2680-2681).",
+      "T-VEC es exclusivamente intralesional (nunca IV) y sensible a antivirales antiherpéticos como aciclovir (pp. 2681-2682)."
+    ],
+    "cross_reactivity_notes": "Todos los productos T CAR anti-CD19 comparten síndrome de liberación de citocinas, neurotoxicidad y mecanismo de escape por pérdida de CD19 (pp. 2680-2681).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2679-2682.",
+    "validation_status": "validated"
   }
 ]

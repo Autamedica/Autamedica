@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-30T04:03:13.541154+00:00`
-- **Unidades completadas y validadas:** `21 / 78` (`26.92%`)
-- **Cobertura real por páginas:** `776 / 2982` págs (`26.02%`)
+- **Última validación:** `2026-12-30T04:34:57.381040+00:00`
+- **Unidades completadas y validadas:** `22 / 78` (`28.21%`)
+- **Cobertura real por páginas:** `813 / 2982` págs (`27.26%`)
 - **Oleada 1 (Guardia Crítica):** `17 / 25` capítulos
-- **Principios activos:** `782` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `627` aprobados por curaduría + `157` pendientes (`157` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Principios activos:** `840` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Cobertura de dosis** — `671` registros con dosis adulta cuantificada o clasificados como disparadores de interacción (`2`) y `171` pendientes (`171` sin dosis cuantificada, incluidos `3` solo de apéndice, y `0` en revisión). La aprobación clínica se controla por separado.
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `189` familias · `1267` interacciones · `624` reglas de contexto paciente · `430` RAM · `282` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `197` familias · `1321` interacciones · `646` reglas de contexto paciente · `450` RAM · `294` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -69,7 +69,7 @@
 | `CH-68` | `wave_2_specialty_clinical` | 2483–2502 (20p) | `in_progress` | 3 | 2 | 3 | 2 | 2 | CAPÍTULO 68: Quimioterapia de las infecciones por helmintos |
 | `CH-70` | `wave_2_specialty_clinical` | 2515–2586 (72p) | `in_progress` | 3 | 0 | 2 | 2 | 0 | CAPÍTULO 70: Citotóxicos y antimetabolitos |
 | `CH-71` | `wave_2_specialty_clinical` | 2587–2651 (65p) | `in_progress` | 3 | 5 | 1 | 3 | 0 | CAPÍTULO 71: Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía |
-| `CH-72` | `wave_2_specialty_clinical` | 2652–2688 (37p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 72: Anticuerpos, linfocitos T CAR y proteínas para tratar el cáncer |
+| `CH-72` | `wave_2_specialty_clinical` | 2652–2688 (37p) | `completed_validated` | 58 | 54 | 22 | 20 | 12 | CAPÍTULO 72: Anticuerpos, linfocitos T CAR y proteínas para tratar el cáncer |
 | `CH-73` | `wave_2_specialty_clinical` | 2689–2717 (29p) | `completed_validated` | 25 | 67 | 24 | 18 | 12 | CAPÍTULO 73: Hormonas, antagonistas de receptor hormonal y fármacos relacionados para el tratamiento del cáncer |
 | `CH-74` | `wave_2_specialty_clinical` | 2718–2759 (42p) | `completed_validated` | 35 | 45 | 20 | 18 | 12 | CAPÍTULO 74: Farmacología ocular |
 | `CH-75` | `wave_2_specialty_clinical` | 2760–2821 (62p) | `completed_validated` | 56 | 45 | 26 | 20 | 14 | CAPÍTULO 75: Farmacología dermatológica |

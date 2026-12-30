@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 21,
-    "pending_units": 57,
-    "completed_pages": 776,
+    "completed_units": 22,
+    "pending_units": 56,
+    "completed_pages": 813,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 26.92,
-    "page_coverage_pct": 26.02,
+    "unit_coverage_pct": 28.21,
+    "page_coverage_pct": 27.26,
     "wave_1_completed": 17,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 782,
+    "validated_monograph_drugs": 840,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 627,
-    "publication_pending_no_adult_dosing": 157,
+    "publication_approved_published": 671,
+    "publication_pending_no_adult_dosing": 171,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 157,
+    "publication_pending_total": 171,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 189,
-    "interactions_count": 1267,
-    "patient_context_rules_count": 624,
-    "adverse_reactions_count": 430,
-    "therapeutic_alternatives_count": 282,
+    "families_count": 197,
+    "interactions_count": 1321,
+    "patient_context_rules_count": 646,
+    "adverse_reactions_count": 450,
+    "therapeutic_alternatives_count": 294,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -1566,13 +1566,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "completed_validated",
+      "drugs_extracted": 58,
+      "interactions_count": 54,
+      "context_rules_count": 22,
+      "adverse_rx_count": 20,
+      "alternatives_count": 12,
+      "validation_notes": "Extracción completa verificada de Cap. 72 (pp. 2652-2688, Anton Wellstein; Michael B. Atkins; con referencia cruzada a Cap. 38 pp. 1418-1419): inventario real congelado en 58 principios activos primarios nuevos (0 previos; 5 con dosis adulta numérica directa en Goodman 14e [Ipilimumab, Pembrolizumab, Ofatumumab, Alemtuzumab, Gemtuzumab ozogamicina], 39 con NULL en Goodman rellenados estrictamente desde etiquetas openFDA monoterapia con set_id/fecha verificados [Cetuximab, Panitumumab, Trastuzumab, Pertuzumab, Margetuximab, Bevacizumab, Ramucirumab, Ziv-aflibercept, Tremelimumab, Nivolumab, Cemiplimab, Dostarlimab, Atezolizumab, Durvalumab, Avelumab, Aldesleukina, Rituximab, Obinutuzumab, Tafasitamab, Naxitamab, Dinutuximab, Daratumumab, Isatuximab, Elotuzumab, Mogamulizumab, Blinatumomab, Amivantamab, Ado-trastuzumab emtansina, Fam-trastuzumab deruxtecán, Inotuzumab ozogamicina, Brentuximab vedotina, Belantamab mafodotina, Polatuzumab vedotina, Enfortumab vedotina, Sacituzumab govitecán, Tagraxofusp, Talimogén laherparepvec, Pegaspargasa, Asparaginasa de Erwinia chrysanthemi], y 14 bloqueados explícitamente en NULL preservando el dose gate intacto [Necitumumab, Olaratumab, Relatlimab, Moxetumomab pasudotox, Tositumomab y yodo-131 tositumomab, Ibritumomab tiuxetán, Tisagenlecleucel, Lisocabtagene maraleucel, Brexucabtagene autoleucel, Axicabtagene ciloleucel, Idecabtagene vicleucel, Sipuleucel-T, Lifileucel, L-Asparaginasa]), 8 familias nuevas, 54 interacciones clasificadas con las 6 etiquetas de acción #1431 (NO DAR 6 / EVITAR 26 / NO SIRVE 5 / AJUSTAR DOSIS 5 / SEPARAR HORARIOS 4 / VIGILAR 8) sin duplicar pares ni crear stubs, 22 reglas de contexto, 20 RAM y 12 alternativas terapéuticas justificadas. Todo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 72: Anticuerpos, linfocitos T CAR y proteínas para tratar el cáncer, pp. PDF 2652–2688."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-30T04:03:13.541154+00:00"
+  "validated_at": "2026-12-30T04:34:57.381040+00:00"
 }

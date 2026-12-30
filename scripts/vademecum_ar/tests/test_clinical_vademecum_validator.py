@@ -94,7 +94,8 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
         # CH-74 (#1471) adds 29 numeric-dose monographs (9 Goodman 14e + 20 FDA label): 554 + 29 = 583.
         # CH-75 (#1472) adds 24 numeric-dose monographs (10 Goodman 14e + 14 FDA label): 583 + 24 = 607.
         # CH-73 (#1469) adds 20 numeric-dose monographs (12 Goodman 14e + 8 FDA label): 607 + 20 = 627.
-        self.assertEqual(len(covered_ids), 627)
+        # CH-72 (#1470) adds 44 numeric-dose monographs (5 Goodman 14e + 39 FDA label): 627 + 44 = 671.
+        self.assertEqual(len(covered_ids), 671)
         covered_fams: set[str] = set()
         for did in covered_ids:
             row = by_id[did]
@@ -143,7 +144,7 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
                 and "pk_classifier_families = EXCLUDED.pk_classifier_families" in line
             )
 
-        self.assertEqual(len(seed_hashes), 784)
+        self.assertEqual(len(seed_hashes), 842)
         self.assertTrue(all(seed_has_pk_col.values()), "All seed ingredient rows must export pk_classifier_families")
 
         ingredient_update = re.compile(

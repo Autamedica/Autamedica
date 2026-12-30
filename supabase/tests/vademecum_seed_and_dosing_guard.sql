@@ -1,17 +1,17 @@
 -- Disposable local DB ONLY (QA2 C15 vademecum seed + dosing guard contract).
 -- Verifies that:
---   1. The seed migrations load 78 chapters (21 completed_validated: APP-02, CH-14, CH-18, CH-22,
---      CH-25, CH-29, CH-30, CH-36, CH-42, CH-43, CH-44, CH-50, CH-51, CH-53, CH-57, CH-58, CH-59, CH-60, CH-73, CH-74, CH-75; 35 in_progress partial chapters) and 784 active
---      ingredients (782 validated_monograph: 641 with nonblank dosing text [444 Goodman 14e
---      + 185 FDA label + 8 DailyMed + 4 ANVISA bula] and 141 NULL; plus 2 non-prescribable
+--   1. The seed migrations load 78 chapters (22 completed_validated: APP-02, CH-14, CH-18, CH-22,
+--      CH-25, CH-29, CH-30, CH-36, CH-42, CH-43, CH-44, CH-50, CH-51, CH-53, CH-57, CH-58, CH-59, CH-60, CH-72, CH-73, CH-74, CH-75; 35 in_progress partial chapters) and 842 active
+--      ingredients (840 validated_monograph: 685 with nonblank dosing text [449 Goodman 14e
+--      + 224 FDA label + 8 DailyMed + 4 ANVISA bula] and 155 NULL; plus 2 non-prescribable
 --      interaction_trigger rows [DRG-ETANOL, DRG-JUGO-TORONJA] with NULL dosing; 0 stubs;
 --      0 extracted_pending_review). Publication + Fase A + PR1 approve 299 entries
---      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 485 remain pending
---      (340 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18 + 9 CH-59 + 14 CH-60 + 15 CH-50 + 21 CH-44 + 10 CH-53 + 18 CH-29 + 9 CH-25 + 22 CH-22 + 30 CH-43 + 28 CH-51 + 20 CH-73 + 29 CH-74 + 24 CH-75] + 145 blocked
---      [16 legacy + 22 CH-14 + 4 CH-18 + 2 CH-59 + 3 CH-60 + 2 CH-50 + 16 CH-44 + 4 CH-53 + 13 CH-29 + 4 CH-25 + 8 CH-22 + 3 CH-43 + 5 CH-51 + 5 CH-73 + 6 CH-74 + 32 CH-75]; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-73/CH-74/CH-75 new rows published).
+--      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 543 remain pending
+--      (384 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18 + 9 CH-59 + 14 CH-60 + 15 CH-50 + 21 CH-44 + 10 CH-53 + 18 CH-29 + 9 CH-25 + 22 CH-22 + 30 CH-43 + 28 CH-51 + 44 CH-72 + 20 CH-73 + 29 CH-74 + 24 CH-75] + 159 blocked
+--      [16 legacy + 22 CH-14 + 4 CH-18 + 2 CH-59 + 3 CH-60 + 2 CH-50 + 16 CH-44 + 4 CH-53 + 13 CH-29 + 4 CH-25 + 8 CH-22 + 3 CH-43 + 5 CH-51 + 14 CH-72 + 5 CH-73 + 6 CH-74 + 32 CH-75]; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-72/CH-73/CH-74/CH-75 new rows published).
 --   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs),
---      dosing_source tracks 'Goodman 14e' (444), 'FDA label' (185), 'DailyMed' (8),
---      'ANVISA bula' (4), and NULL (143), INT-T181-A5-065 QTc safety fix is present, and
+--      dosing_source tracks 'Goodman 14e' (449), 'FDA label' (224), 'DailyMed' (8),
+--      'ANVISA bula' (4), and NULL (157), INT-T181-A5-065 QTc safety fix is present, and
 --      PK classifier families + interaction_trigger fire live Guardia alerts without leaking
 --      triggers into prescribable search.
 --   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
@@ -73,7 +73,7 @@ BEGIN
   INTO v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published
   FROM public.vademecum_chapters;
 
-  IF v_chapters_total <> 78 OR v_chapters_completed <> 21 OR v_chapters_in_progress <> 35 OR v_chapters_published <> 0 THEN
+  IF v_chapters_total <> 78 OR v_chapters_completed <> 22 OR v_chapters_in_progress <> 35 OR v_chapters_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, in_progress=%, published=%',
       v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published;
   END IF;
@@ -98,11 +98,11 @@ BEGIN
   INTO v_ing_total, v_ing_val, v_ing_triggers, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
-  IF v_ing_total <> 784
-     OR v_ing_val <> 782
+  IF v_ing_total <> 842
+     OR v_ing_val <> 840
      OR v_ing_triggers <> 2
-     OR v_ing_with_dosing <> 641
-     OR v_ing_no_dosing <> 141
+     OR v_ing_with_dosing <> 685
+     OR v_ing_no_dosing <> 155
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 0
      OR v_ing_published <> 299
@@ -128,9 +128,50 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 444 OR v_src_fda <> 185 OR v_src_dailymed <> 8 OR v_src_anvisa <> 4 OR v_src_null <> 143 THEN
+  IF v_src_goodman <> 449 OR v_src_fda <> 224 OR v_src_dailymed <> 8 OR v_src_anvisa <> 4 OR v_src_null <> 157 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-IPILIMUMAB', 'DRG-PEMBROLIZUMAB', 'DRG-OFATUMUMAB', 'DRG-ALEMTUZUMAB', 'DRG-GEMTUZUMAB-OZOGAMICINA')
+      AND primary_chapter_id = 'CH-72'
+      AND dosing_source = 'Goodman 14e'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) <> 5 THEN
+    RAISE EXCEPTION 'FAIL: CH-72 Goodman drugs must be seeded pending_clinical_approval with dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-CETUXIMAB', 'DRG-TRASTUZUMAB', 'DRG-BEVACIZUMAB', 'DRG-NIVOLUMAB', 'DRG-RITUXIMAB', 'DRG-BLINATUMOMAB', 'DRG-ADO-TRASTUZUMAB-EMTANSINA', 'DRG-PEGASPARGASA')
+      AND primary_chapter_id = 'CH-72'
+      AND dosing_source = 'FDA label'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) <> 8 THEN
+    RAISE EXCEPTION 'FAIL: CH-72 openFDA fallback drugs must be seeded pending_clinical_approval with FDA label dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN (
+      'DRG-NECITUMUMAB', 'DRG-OLARATUMAB', 'DRG-RELATLIMAB', 'DRG-MOXETUMOMAB-PASUDOTOX',
+      'DRG-TOSITUMOMAB-I131', 'DRG-IBRITUMOMAB-TIUXETAN', 'DRG-TISAGENLECLEUCEL',
+      'DRG-LISOCABTAGENE-MARALEUCEL', 'DRG-BREXUCABTAGENE-AUTOLEUCEL',
+      'DRG-AXICABTAGENE-CILOLEUCEL', 'DRG-IDECABTAGENE-VICLEUCEL',
+      'DRG-SIPULEUCEL-T', 'DRG-LIFILEUCEL', 'DRG-ASPARAGINASA'
+    )
+      AND guardia_adult_dosing IS NULL
+      AND dosing_source IS NULL
+      AND publication_status = 'pending_clinical_approval'
+  ) <> 14 THEN
+    RAISE EXCEPTION 'FAIL: 14 CH-72 blocked drugs must retain NULL dosing/source and pending_clinical_approval';
   END IF;
 
   IF (
@@ -3678,6 +3719,252 @@ END $search_checks_post_ch73$;
 
 RESET ROLE;
 
+-- 7q. Approve CH-72 (#1470) as service_role inside rollback-only test transaction and verify exact 44 published
+--     (5 Goodman 14e + 39 FDA label; excluding 14 NULL-dosing blocked rows: Necitumumab, Olaratumab,
+--     Relatlimab, Moxetumomab pasudotox, Tositumomab-I131, Ibritumomab tiuxetan, 5 CAR-T,
+--     Sipuleucel-T, Lifileucel, L-Asparaginasa), plus search visibility, zero leak of blocked CH-72
+--     monographs, and live Guardia alerts carrying all 6 #1431 medical action labels.
+DO $approve_ch72$
+DECLARE
+  v_r72 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+  v_stubs_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r72 := public.approve_vademecum_publication('CH-72', 'approved_published', 'CI contract test CH-72', NULL);
+
+  IF (v_r72 -> 'updated_counts' ->> 'families')::int <> 8
+     OR (v_r72 -> 'updated_counts' ->> 'active_ingredients')::int <> 44
+     OR (v_r72 -> 'updated_counts' ->> 'interactions')::int <> 54
+     OR (v_r72 -> 'updated_counts' ->> 'patient_context_rules')::int <> 22
+     OR (v_r72 -> 'updated_counts' ->> 'adverse_reactions')::int <> 20
+     OR (v_r72 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 12
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-72 unexpected approval counts: %', v_r72;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_stubs_published
+  FROM public.vademecum_active_ingredients
+  WHERE monograph_status = 'stub_from_cross_reference'
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 581 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-72 post-approval invariant violated total=%, no_dosing=%, stubs=%',
+      v_published_total, v_no_dosing_published, v_stubs_published;
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN (
+      'DRG-NECITUMUMAB', 'DRG-OLARATUMAB', 'DRG-RELATLIMAB', 'DRG-MOXETUMOMAB-PASUDOTOX',
+      'DRG-TOSITUMOMAB-I131', 'DRG-IBRITUMOMAB-TIUXETAN', 'DRG-TISAGENLECLEUCEL',
+      'DRG-LISOCABTAGENE-MARALEUCEL', 'DRG-BREXUCABTAGENE-AUTOLEUCEL',
+      'DRG-AXICABTAGENE-CILOLEUCEL', 'DRG-IDECABTAGENE-VICLEUCEL',
+      'DRG-SIPULEUCEL-T', 'DRG-LIFILEUCEL', 'DRG-ASPARAGINASA'
+    )
+      AND publication_status = 'pending_clinical_approval'
+      AND guardia_adult_dosing IS NULL
+  ) <> 14 THEN
+    RAISE EXCEPTION 'FAIL: 14 CH-72 blocked drugs must remain pending with NULL dosing';
+  END IF;
+END $approve_ch72$;
+
+SET LOCAL ROLE authenticated;
+
+DO $search_checks_post_ch72$
+DECLARE
+  v_pembro_n int;
+  v_ipi_n int;
+  v_bev_n int;
+  v_ritux_n int;
+  v_ch72_blocked_leak int;
+  v_eval_trast_tdm1 jsonb;
+  v_eval_ipi_nivo jsonb;
+  v_eval_cetux_pani jsonb;
+  v_eval_pegasp_warf jsonb;
+  v_eval_ritux_difenh jsonb;
+  v_eval_trast_pert jsonb;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  SELECT count(*) INTO v_pembro_n
+  FROM public.search_vademecum_ingredients('pembrolizumab', 10, false)
+  WHERE id = 'DRG-PEMBROLIZUMAB' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_ipi_n
+  FROM public.search_vademecum_ingredients('ipilimumab', 10, false)
+  WHERE id = 'DRG-IPILIMUMAB' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_bev_n
+  FROM public.search_vademecum_ingredients('bevacizumab', 10, false)
+  WHERE id = 'DRG-BEVACIZUMAB' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_ritux_n
+  FROM public.search_vademecum_ingredients('rituximab', 10, false)
+  WHERE id = 'DRG-RITUXIMAB' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_ch72_blocked_leak
+  FROM (
+    SELECT * FROM public.search_vademecum_ingredients('necitumumab', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('olaratumab', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('relatlimab', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('moxetumomab', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('tositumomab', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('ibritumomab', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('tisagenlecleucel', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('lisocabtagene', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('brexucabtagene', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('axicabtagene', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('idecabtagene', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('sipuleucel', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('lifileucel', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('asparaginasa', 20, false)
+  ) s
+  WHERE s.id IN (
+      'DRG-NECITUMUMAB', 'DRG-OLARATUMAB', 'DRG-RELATLIMAB', 'DRG-MOXETUMOMAB-PASUDOTOX',
+      'DRG-TOSITUMOMAB-I131', 'DRG-IBRITUMOMAB-TIUXETAN', 'DRG-TISAGENLECLEUCEL',
+      'DRG-LISOCABTAGENE-MARALEUCEL', 'DRG-BREXUCABTAGENE-AUTOLEUCEL',
+      'DRG-AXICABTAGENE-CILOLEUCEL', 'DRG-IDECABTAGENE-VICLEUCEL',
+      'DRG-SIPULEUCEL-T', 'DRG-LIFILEUCEL', 'DRG-ASPARAGINASA'
+    )
+     OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
+     OR s.publication_status <> 'approved_published';
+
+  IF v_pembro_n <> 1 OR v_ipi_n <> 1 OR v_bev_n <> 1 OR v_ritux_n <> 1 OR v_ch72_blocked_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-CH-72 search check failed pembro=%, ipi=%, bev=%, ritux=%, blocked_leak=%',
+      v_pembro_n, v_ipi_n, v_bev_n, v_ritux_n, v_ch72_blocked_leak;
+  END IF;
+
+  v_eval_trast_tdm1 := public.evaluate_treatment_guardia(
+    '["DRG-TRASTUZUMAB"]'::jsonb,
+    '["DRG-ADO-TRASTUZUMAB-EMTANSINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_trast_tdm1 -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH72-001'
+      AND i ->> 'severity_tier' = 'contraindicated'
+      AND i ->> 'action_now' LIKE 'NO DAR — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Trastuzumab + T-DM1 must trigger INT-CH72-001 contraindicated NO DAR (eval=%)', v_eval_trast_tdm1;
+  END IF;
+
+  v_eval_ipi_nivo := public.evaluate_treatment_guardia(
+    '["DRG-IPILIMUMAB"]'::jsonb,
+    '["DRG-NIVOLUMAB"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_ipi_nivo -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH72-007'
+      AND i ->> 'severity_tier' = 'major_action_required'
+      AND i ->> 'action_now' LIKE 'EVITAR — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Ipilimumab + Nivolumab must trigger INT-CH72-007 major_action_required EVITAR (eval=%)', v_eval_ipi_nivo;
+  END IF;
+
+  v_eval_cetux_pani := public.evaluate_treatment_guardia(
+    '["DRG-CETUXIMAB"]'::jsonb,
+    '["DRG-PANITUMUMAB"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_cetux_pani -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH72-033'
+      AND i ->> 'severity_tier' = 'major_action_required'
+      AND i ->> 'action_now' LIKE 'NO SIRVE — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Cetuximab + Panitumumab must trigger INT-CH72-033 major_action_required NO SIRVE (eval=%)', v_eval_cetux_pani;
+  END IF;
+
+  v_eval_pegasp_warf := public.evaluate_treatment_guardia(
+    '["DRG-PEGASPARGASA"]'::jsonb,
+    '["DRG-WARFARINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_pegasp_warf -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH72-042'
+      AND i ->> 'severity_tier' = 'major_action_required'
+      AND i ->> 'action_now' LIKE 'AJUSTAR DOSIS — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Pegaspargasa + Warfarina must trigger INT-CH72-042 major_action_required AJUSTAR DOSIS (eval=%)', v_eval_pegasp_warf;
+  END IF;
+
+  v_eval_ritux_difenh := public.evaluate_treatment_guardia(
+    '["DRG-RITUXIMAB"]'::jsonb,
+    '["DRG-DIFENHIDRAMINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_ritux_difenh -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH72-043'
+      AND i ->> 'severity_tier' = 'moderate_monitor'
+      AND i ->> 'action_now' LIKE 'SEPARAR HORARIOS — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Rituximab + Difenhidramina must trigger INT-CH72-043 moderate_monitor SEPARAR HORARIOS (eval=%)', v_eval_ritux_difenh;
+  END IF;
+
+  v_eval_trast_pert := public.evaluate_treatment_guardia(
+    '["DRG-TRASTUZUMAB"]'::jsonb,
+    '["DRG-PERTUZUMAB"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_trast_pert -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH72-047'
+      AND i ->> 'severity_tier' = 'moderate_monitor'
+      AND i ->> 'action_now' LIKE 'VIGILAR — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Trastuzumab + Pertuzumab must trigger INT-CH72-047 moderate_monitor VIGILAR (eval=%)', v_eval_trast_pert;
+  END IF;
+END $search_checks_post_ch72$;
+
+RESET ROLE;
+
 -- 8. Verify patient FAQ seed invariants, privileges, and CHECK consistency guard.
 DO $patient_faq_checks$
 DECLARE
@@ -3740,6 +4027,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) + CH-44 (#1356) + CH-59 (#1358) + CH-60 (#1359) + CH-50 (#1354) + CH-53 (#1357) + CH-29 (#1355) + CH-25 (#1379) + CH-22 (#1378) + CH-43 (#1380) + CH-51 (#1333) + CH-73 (#1469) + CH-74 (#1471) + CH-75 (#1472) seed & PK engine counts (784 entries: 782 validated_monograph + 2 interaction_trigger; 299 approved / 485 pending [340 dose-completed pending approval + 145 blocked; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-73/CH-74/CH-75 published]; 641 nonblank dosing / 141 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (444 Goodman + 185 FDA + 8 DailyMed + 4 ANVISA bula + 143 NULL), CH-73 SERM/SERD/IA/GnRH/Antiandrogenos-AR/Abiraterona/#1431 action labels/5 blocked NULL, CH-74 ocular pharmacology (prostaglandins, CAI, ROCK, ocular BB/alpha/antimuscarinics/steroids/NSAIDs, anti-VEGF, photodynamic, 6 #1431 action labels & 6 blocked NULL), CH-75 Retinoides/MTX dermatologico/Topicos absorcion sistemica/6 action labels/32 blocked NULL, PK families & triggers verified' AS result;
+SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) + CH-44 (#1356) + CH-59 (#1358) + CH-60 (#1359) + CH-50 (#1354) + CH-53 (#1357) + CH-29 (#1355) + CH-25 (#1379) + CH-22 (#1378) + CH-43 (#1380) + CH-51 (#1333) + CH-72 (#1470) + CH-73 (#1469) + CH-74 (#1471) + CH-75 (#1472) seed & PK engine counts (842 entries: 840 validated_monograph + 2 interaction_trigger; 299 approved / 543 pending [384 dose-completed pending approval + 159 blocked; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-72/CH-73/CH-74/CH-75 published]; 685 nonblank dosing / 155 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (449 Goodman + 224 FDA + 8 DailyMed + 4 ANVISA bula + 157 NULL), CH-72 oncologic mAbs/checkpoint/ADCs/CAR-T/asparaginases (6 #1431 action labels & 14 blocked NULL), CH-73 SERM/SERD/IA/GnRH/Antiandrogenos-AR/Abiraterona/#1431 action labels/5 blocked NULL, CH-74 ocular pharmacology (prostaglandins, CAI, ROCK, ocular BB/alpha/antimuscarinics/steroids/NSAIDs, anti-VEGF, photodynamic, 6 #1431 action labels & 6 blocked NULL), CH-75 Retinoides/MTX dermatologico/Topicos absorcion sistemica/6 action labels/32 blocked NULL, PK families & triggers verified' AS result;
 
 ROLLBACK;
