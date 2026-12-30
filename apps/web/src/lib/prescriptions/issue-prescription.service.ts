@@ -50,6 +50,14 @@ import { validCpf } from './brazil/memed-patient';
 // Certificate queries are Supabase-only (no node-forge dependency)
 import { getActiveCertificate, loadSigningCredentials } from '../doctors/services/certificate-query.service';
 import {
+  extractCodProductoFromCatalogItemId,
+  lookupFarmalinkArPresentationByCode,
+  lookupFarmalinkArPresentationsBySelection,
+  normalizeFarmalinkCode,
+  normalizePresentationMatchText,
+  type FarmalinkArPresentationRow,
+} from './farmalink-ar-presentations.service';
+import {
   getSubstanceCategory,
   getValidityPeriodDays,
   requiresStrictPrescriptionValidation,
@@ -59,6 +67,7 @@ interface ClinicalItem {
   catalog_country?: string;
   catalog_item_id?: string | null;
   catalog_version?: string;
+  farmalink_cod_producto?: string | null;
   free_text_exception?: boolean;
   generic_name?: string;
   commercial_name?: string;
@@ -395,48 +404,161 @@ function firstText(...values: Array<string | null | undefined>): string | undefi
   return values.find((value): value is string => typeof value === 'string' && value.trim().length > 0)?.trim();
 }
 
-export interface FarmalinkArPresentation {
-  catalogItemId: string;
-  catalogVersion: string;
-  genericName: string;
-  dosage: string;
-  presentation: string;
-  commercialName?: string;
-  codProducto: string;
-  codDroga: string;
+function resolveFarmalinkItemConfig(
+  clinicalData: ClinicalData,
+  item: ClinicalItem,
+): UnknownRecord | undefined {
+  const farmalink = asRecord(clinicalData.farmalink);
+  return asRecord(item.farmalink)
+    ?? (item.catalog_country ? undefined : readRecord(farmalink, ['item'])
+      ?? asRecord(Array.isArray(farmalink?.items) ? farmalink.items[0] : undefined));
 }
 
-// Populate only from the authorized AR crosswalk. The homologation examples
-// in docs/integrations/farmalink-homologacion.md are TEST receipts, not a catalog.
-const FARMALINK_AR_PRESENTATIONS: readonly FarmalinkArPresentation[] = [];
+function rowMatchesCatalogItem(
+  item: ClinicalItem,
+  row: FarmalinkArPresentationRow,
+): boolean {
+  if (
+    item.generic_name?.trim()
+    && normalizePresentationMatchText(row.principio_activo) !== normalizePresentationMatchText(item.generic_name)
+  ) {
+    return false;
+  }
+  if (
+    item.presentation?.trim()
+    && normalizePresentationMatchText(row.presentacion) !== normalizePresentationMatchText(item.presentation)
+  ) {
+    return false;
+  }
+  if (
+    item.commercial_name?.trim()
+    && normalizePresentationMatchText(row.marca) !== normalizePresentationMatchText(item.commercial_name)
+  ) {
+    return false;
+  }
+  if (
+    item.catalog_version?.trim()
+    && row.catalog_version.trim() !== item.catalog_version.trim()
+  ) {
+    return false;
+  }
+  return true;
+}
 
-function resolveFarmalinkArCodes(
+async function resolveFarmalinkArCodes(
+  supabase: SupabaseClient | null | undefined,
   item: ClinicalItem,
   metadata: UnknownRecord | undefined,
-  catalog: readonly FarmalinkArPresentation[] = FARMALINK_AR_PRESENTATIONS,
-): { productCode: string; drugCode: string } {
+): Promise<{ productCode: string; drugCode: string }> {
   if (item.catalog_country && item.catalog_country !== 'AR') {
     throw new FarmalinkMappingError('items.0.catalogCountry');
   }
 
-  // A catalog selection must resolve as a unit. Never substitute legacy
-  // metadata for a missing presentation or infer codes from free text.
-  if (item.free_text_exception) throw new FarmalinkMappingError('items.0.farmalinkCodes');
-  if (item.catalog_country === 'AR') {
-    const matches = catalog.filter(entry =>
-      entry.catalogItemId === item.catalog_item_id && entry.catalogVersion === item.catalog_version
-      && entry.genericName === item.generic_name && entry.dosage === item.dosage
-      && entry.presentation === item.presentation && entry.commercialName === item.commercial_name);
-    const match = matches[0];
-    if (matches.length === 1 && match) {
-      return { productCode: match.codProducto, drugCode: match.codDroga };
-    }
-  } else if (!item.catalog_item_id && !item.catalog_version) {
-    // Older prescriptions may already contain both identifiers on the item.
-    const productCode = readString(metadata, ['productCode', 'product_code', 'codProducto', 'cod_producto']);
-    const drugCode = readString(metadata, ['drugCode', 'drug_code', 'codDroga', 'cod_droga']);
-    if (productCode && drugCode) return { productCode, drugCode };
+  // Never infer Farmalink codes from free text or override a free-text exception.
+  if (item.free_text_exception) {
+    throw new FarmalinkMappingError('items.0.farmalinkCodes');
   }
+
+  const catalogCodProducto = extractCodProductoFromCatalogItemId(item.catalog_item_id);
+  const rawExplicitCodProducto = firstText(
+    item.farmalink_cod_producto,
+    catalogCodProducto,
+    readString(metadata, ['productCode', 'product_code', 'codProducto', 'cod_producto']),
+  );
+  const rawExplicitCodDroga = readString(metadata, ['drugCode', 'drug_code', 'codDroga', 'cod_droga']);
+
+  // AR catalog selections and explicit farmalink_cod_producto references MUST resolve
+  // against the private `public.farmalink_ar_presentations` table via server client.
+  if (item.catalog_country === 'AR' || Boolean(item.farmalink_cod_producto?.trim()) || Boolean(catalogCodProducto)) {
+    if (rawExplicitCodProducto) {
+      const lookup = await lookupFarmalinkArPresentationByCode(supabase, rawExplicitCodProducto);
+      if (!lookup.ok || lookup.rows.length !== 1) {
+        throw new FarmalinkMappingError('items.0.farmalinkCodes');
+      }
+      const row = lookup.rows[0];
+      if (!row || !rowMatchesCatalogItem(item, row)) {
+        throw new FarmalinkMappingError('items.0.farmalinkCodes');
+      }
+      return { productCode: row.cod_producto, drugCode: row.cod_droga };
+    }
+
+    if (!item.catalog_item_id || !item.generic_name?.trim() || !item.presentation?.trim()) {
+      throw new FarmalinkMappingError('items.0.farmalinkCodes');
+    }
+
+    const lookup = await lookupFarmalinkArPresentationsBySelection(supabase, {
+      principioActivo: item.generic_name,
+      presentacion: item.presentation,
+      marca: item.commercial_name ?? null,
+      catalogVersion: item.catalog_version ?? null,
+    });
+    if (!lookup.ok || lookup.rows.length !== 1) {
+      throw new FarmalinkMappingError('items.0.farmalinkCodes');
+    }
+    const row = lookup.rows[0];
+    if (!row || !rowMatchesCatalogItem(item, row)) {
+      throw new FarmalinkMappingError('items.0.farmalinkCodes');
+    }
+    return { productCode: row.cod_producto, drugCode: row.cod_droga };
+  }
+
+  if (!item.catalog_item_id && !item.catalog_version) {
+    // Explicit codProducto without codDroga: resolve codDroga from the private table.
+    if (rawExplicitCodProducto && !rawExplicitCodDroga) {
+      const lookup = await lookupFarmalinkArPresentationByCode(supabase, rawExplicitCodProducto);
+      if (!lookup.ok || lookup.rows.length !== 1) {
+        throw new FarmalinkMappingError('items.0.farmalinkCodes');
+      }
+      const row = lookup.rows[0];
+      if (!row) {
+        throw new FarmalinkMappingError('items.0.farmalinkCodes');
+      }
+      return { productCode: row.cod_producto, drugCode: row.cod_droga };
+    }
+
+    // Legacy non-catalog prescriptions carrying both explicit valid identifiers.
+    // If the private table has a row for codProducto, require codDroga consistency.
+    if (rawExplicitCodProducto && rawExplicitCodDroga) {
+      const normalizedProduct = normalizeFarmalinkCode(rawExplicitCodProducto);
+      const normalizedDrug = normalizeFarmalinkCode(rawExplicitCodDroga);
+      if (!normalizedProduct || !normalizedDrug) {
+        throw new FarmalinkMappingError('items.0.farmalinkCodes');
+      }
+      if (typeof supabase?.from === 'function') {
+        const lookup = await lookupFarmalinkArPresentationByCode(supabase, normalizedProduct);
+        if (lookup.ok && lookup.rows.length === 1 && lookup.rows[0]) {
+          if (lookup.rows[0].cod_droga !== normalizedDrug) {
+            throw new FarmalinkMappingError('items.0.farmalinkCodes');
+          }
+          return { productCode: lookup.rows[0].cod_producto, drugCode: lookup.rows[0].cod_droga };
+        }
+      }
+      return { productCode: normalizedProduct, drugCode: normalizedDrug };
+    }
+  }
+
+  throw new FarmalinkMappingError('items.0.farmalinkCodes');
+}
+
+function resolveSyncLegacyFarmalinkCodes(
+  item: ClinicalItem,
+  metadata: UnknownRecord | undefined,
+): { productCode: string; drugCode: string } {
+  if (item.catalog_country && item.catalog_country !== 'AR') {
+    throw new FarmalinkMappingError('items.0.catalogCountry');
+  }
+  if (
+    item.free_text_exception
+    || item.catalog_country === 'AR'
+    || Boolean(item.catalog_item_id)
+    || Boolean(item.catalog_version)
+    || Boolean(item.farmalink_cod_producto)
+  ) {
+    throw new FarmalinkMappingError('items.0.farmalinkCodes');
+  }
+  const productCode = readString(metadata, ['productCode', 'product_code', 'codProducto', 'cod_producto']);
+  const drugCode = readString(metadata, ['drugCode', 'drug_code', 'codDroga', 'cod_droga']);
+  if (productCode && drugCode) return { productCode, drugCode };
   throw new FarmalinkMappingError('items.0.farmalinkCodes');
 }
 
@@ -450,6 +572,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
   now: string;
   expiresAt: string;
   runtimeEnv?: Record<string, unknown>;
+  resolvedCodes?: { productCode: string; drugCode: string };
 }): FarmalinkPrescriptionMapInput {
   // Proxy patient records and multi-item PDF support are not yet verified for Farmalink.
   // Refuse rather than submit a different identity or silently drop medications.
@@ -460,9 +583,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
   const credential = readRecord(farmalink, ['credential', 'credencial', 'affiliate', 'afiliado']);
   const prescriber = readRecord(farmalink, ['prescriber', 'medico']);
   const prescriberLicense = readRecord(prescriber, ['license', 'matricula']);
-  const itemConfig = asRecord(input.item.farmalink)
-    ?? (input.item.catalog_country ? undefined : readRecord(farmalink, ['item'])
-      ?? asRecord(Array.isArray(farmalink?.items) ? farmalink?.items[0] : undefined));
+  const itemConfig = resolveFarmalinkItemConfig(input.clinicalData, input.item);
 
   const insurance = asRecord(input.patient.insurance_info);
   const insuranceFarmalink = readRecord(insurance, ['farmalink', 'farmalink_credential']);
@@ -599,7 +720,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
     items: [
       {
         quantity: input.item.quantity ?? 1,
-        ...resolveFarmalinkArCodes(input.item, itemConfig),
+        ...(input.resolvedCodes ?? resolveSyncLegacyFarmalinkCodes(input.item, itemConfig)),
         genericText: firstText(
           readString(itemConfig, ['genericText', 'generic_text', 'textoGenerico', 'texto_generico']),
           [input.item.generic_name, input.item.dosage, input.item.presentation].filter(Boolean).join(' '),
@@ -671,7 +792,9 @@ async function registerFarmalinkIfEnabled(input: {
 
   let request: FarmalinkAltaRecetaRequest;
   try {
-    const mapInput = buildFarmalinkPrescriptionMapInput(input);
+    const itemConfig = resolveFarmalinkItemConfig(input.clinicalData, input.item);
+    const resolvedCodes = await resolveFarmalinkArCodes(input.supabase, input.item, itemConfig);
+    const mapInput = buildFarmalinkPrescriptionMapInput({ ...input, resolvedCodes });
     request = mapInput.affiliate.coverageMode === 'particular'
       ? buildFarmalinkParticularAltaRecetaRequest(mapInput)
       : buildFarmalinkAltaRecetaRequest(mapInput);
@@ -1559,7 +1682,6 @@ export async function regenerateIssuedPrescriptionPdf(
 }
 
 export const __testables = {
-  FARMALINK_AR_PRESENTATIONS,
   registerFarmalinkIfEnabled,
   resolveFarmalinkArCodes,
   resolveFarmalinkDispatchState,
