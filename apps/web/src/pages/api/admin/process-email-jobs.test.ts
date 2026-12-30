@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   jobUpdates: [] as Array<{ id: string; patch: Record<string, unknown> }>,
   sweepCalls: [] as Array<Record<string, unknown>>,
   reminderCalls: 0,
+  anamnesisRpcError: null as string | null,
 }));
 
 vi.mock('@autamedica/shared', () => ({
@@ -19,7 +20,10 @@ vi.mock('@autamedica/shared', () => ({
 
 vi.mock('@/lib/supabase', () => {
   const growth = {
-    async rpc() {
+    async rpc(name: string) {
+      if (name === 'enqueue_anamnesis_reminders' && state.anamnesisRpcError) {
+        return { data: null, error: { message: state.anamnesisRpcError } };
+      }
       return { data: 0, error: null };
     },
     from(table: string) {
@@ -222,6 +226,7 @@ beforeEach(() => {
   state.jobUpdates = [];
   state.sweepCalls = [];
   state.reminderCalls = 0;
+  state.anamnesisRpcError = null;
 });
 
 afterEach(() => {
@@ -600,5 +605,20 @@ describe('POST /api/admin/process-email-jobs (Ref #1071)', () => {
 
     const badRes = await runWithTriggerKey('not-a-secret');
     expect(badRes.status).toBe(401);
+  });
+
+  it('anamnesis enqueue failure does not block doctor reminders or agenda sweep (#1429)', async () => {
+    state.anamnesisRpcError = 'anamnesis rpc unavailable';
+    const res = await runProcessor({
+      EMAIL_ENVIRONMENT: 'production',
+      DOCTOR_EXTERNAL_ALERTS_ENABLED: 'true',
+      DOCTOR_AGENDA_RECONFIRM_ENQUEUE_ENABLED: 'true',
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.anamnesis_error).toBe('anamnesis rpc unavailable');
+    expect(state.reminderCalls).toBe(1);
+    expect(state.sweepCalls).toHaveLength(1);
+    expect(body.doctor_agenda_sweep).toMatchObject({ pausedDoctors: 1 });
   });
 });

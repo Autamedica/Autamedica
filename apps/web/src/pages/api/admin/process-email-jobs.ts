@@ -537,7 +537,21 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     });
   }
 
-  const enqueued = await enqueueDueReminders(admin, limit);
+  // #1429: anamnesis reminder enqueue must never block doctor T-pre alerts,
+  // the agenda presence sweep or transactional email processing. Production
+  // cron returned 500 every minute after auth was fixed, before any of those
+  // ran; keep the failure visible in the response instead of throwing.
+  let enqueued = 0;
+  let anamnesisError: string | null = null;
+  try {
+    enqueued = await enqueueDueReminders(admin, limit);
+  } catch (anamnesisErr) {
+    anamnesisError =
+      anamnesisErr instanceof Error ? anamnesisErr.message : 'anamnesis_enqueue_failed';
+    logger.warn('[email-jobs] Anamnesis reminder enqueue failed (non-blocking)', {
+      error: anamnesisError,
+    });
+  }
 
   let nurturingEnqueued = 0;
   try {
@@ -875,6 +889,7 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     environment: envSnapshot.environment,
     safe_mode: envSnapshot.safeMode,
     enqueued,
+    anamnesis_error: anamnesisError,
     nurturing_enqueued: nurturingEnqueued,
     doctor_reminders_dispatched: doctorRemindersDispatched,
     doctor_agenda_sweep: doctorAgendaSweep,
