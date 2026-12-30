@@ -5,6 +5,7 @@ import type { Database } from '@autamedica/types';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { isUndefinedColumnError, resolveQaEmailRouting } from '@/lib/admin/country-qa-governance';
+import { runDoctorAgendaLifecycleSweep } from '@/lib/doctors/services/doctor-agenda-lifecycle.service';
 import { AUTAMEDICA_FROM, type RenderedEmail } from '@/lib/email/autamedica-template';
 import {
   buildSuppressionMap,
@@ -557,6 +558,32 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     }
   }
 
+  // #1429: schedule the doctor agenda presence sweep from this existing
+  // authenticated minute cron (worker -> POST with TRIGGER_KEY/CRON_SECRET),
+  // so no separate cron/secret is needed. Runs only when an activation flag
+  // is on; enqueue/reinforce stay gated by their own flags inside the sweep,
+  // which is idempotent (dedupe keys) and never cancels confirmed turns.
+  let doctorAgendaSweep: Record<string, unknown> | null = null;
+  const agendaEnqueueEnabled =
+    readEnv(runtimeEnv, 'DOCTOR_AGENDA_RECONFIRM_ENQUEUE_ENABLED') === 'true';
+  const externalAlertsEnabled =
+    readEnv(runtimeEnv, 'DOCTOR_EXTERNAL_ALERTS_ENABLED') === 'true';
+  if (agendaEnqueueEnabled || externalAlertsEnabled) {
+    try {
+      const report = await runDoctorAgendaLifecycleSweep(admin, runtimeEnv, {
+        dryRun: false,
+        enqueueEnabled: agendaEnqueueEnabled,
+        reinforcePausedAppointmentsEnabled: externalAlertsEnabled,
+        limit: 200,
+      });
+      doctorAgendaSweep = { ...report.summary };
+    } catch (sweepErr) {
+      logger.warn('[email-jobs] Doctor agenda presence sweep failed (non-blocking)', {
+        error: sweepErr instanceof Error ? sweepErr.message : 'doctor_agenda_sweep_failed',
+      });
+    }
+  }
+
   const jobs = await loadPendingJobs(admin, limit);
   const appointmentsById = await loadAppointmentsForJobs(admin, jobs);
   const now = new Date();
@@ -845,6 +872,7 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     enqueued,
     nurturing_enqueued: nurturingEnqueued,
     doctor_reminders_dispatched: doctorRemindersDispatched,
+    doctor_agenda_sweep: doctorAgendaSweep,
     processed: results.length,
     sent: results.filter((result) => result.status === 'sent' || result.status === 'qa_rerouted').length,
     expired: results.filter((result) => result.status === 'expired').length,

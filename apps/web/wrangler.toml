@@ -11,12 +11,19 @@ pages_build_output_dir = "dist"
 
 [vars]
 NODE_ENV = "production"
+# #1429 authorized activation: declared in Wrangler vars (not dashboard-only)
+# so doctor external alerts + agenda reconfirm enqueue survive redeploys.
+DOCTOR_EXTERNAL_ALERTS_ENABLED = "true"
+DOCTOR_AGENDA_RECONFIRM_ENQUEUE_ENABLED = "true"
 MEMED_RX_ENABLED = "false"
 MEMED_API_URL = "https://api.memed.com.br/v1"
 MEMED_SCRIPT_URL = "https://partners.memed.com.br/integration.js"
 
 [env.production.vars]
 NODE_ENV = "production"
+# #1429 authorized activation (see [vars]): survives production redeploys.
+DOCTOR_EXTERNAL_ALERTS_ENABLED = "true"
+DOCTOR_AGENDA_RECONFIRM_ENQUEUE_ENABLED = "true"
 # Memed production is enabled for active, CFM-verified Brazilian CRM doctors.
 # Set MEMED_PILOT_DOCTOR_ID optionally in Cloudflare env if an explicit allowlist is needed.
 MEMED_RX_ENABLED = "true"
