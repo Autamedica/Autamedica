@@ -136,4 +136,18 @@
     <string name="profile_doctor_stamp_present">Carimbo configurado</string>
     <string name="profile_doctor_stamp_pending">Carimbo pendente</string>
     <string name="doctor_chat_empty_choose_patient">Escolher paciente</string>
+    <!-- Live Presence Reconfirmation, Paid Notice & Live Attendance (#1493) -->
+    <string name="doctor_presence_card_title">Presença na agenda</string>
+    <string name="doctor_presence_confirmed_at">Presença confirmada · %1$s</string>
+    <string name="doctor_presence_prompt_hint">Confirme sua presença para manter sua agenda ativa.</string>
+    <string name="doctor_presence_reconfirm_cta">Reconfirmar presença</string>
+    <string name="doctor_presence_reconfirming">Confirmando…</string>
+    <string name="doctor_paid_notice_badge">Pagamento confirmado</string>
+    <string name="doctor_paid_notice_more_count">+%1$d mais</string>
+    <string name="doctor_paid_notice_fallback_title">Consulta paga confirmada</string>
+    <string name="doctor_paid_notice_view_cta">Ver consulta</string>
+    <string name="doctor_paid_notice_dismiss_cta">Marcar lido</string>
+    <string name="doctor_live_status_waiting_doctor">Paciente aguardando</string>
+    <string name="doctor_live_status_in_attendance">Em atendimento</string>
+    <string name="doctor_live_status_ready_waiting">Em espera</string>
 </resources>

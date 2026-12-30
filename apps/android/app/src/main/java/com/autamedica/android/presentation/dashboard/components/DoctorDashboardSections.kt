@@ -64,6 +64,7 @@ import coil3.compose.AsyncImage
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.PatientSummary
 import com.autamedica.android.presentation.common.AuModalBottomSheet
 import com.autamedica.android.presentation.common.AuPrimaryAction
@@ -71,6 +72,7 @@ import com.autamedica.android.presentation.dashboard.QueuedPatient
 import com.autamedica.android.presentation.dashboard.TriageLevel
 import com.autamedica.android.presentation.dashboard.cleanPatientName
 import com.autamedica.android.presentation.dashboard.scheduledAppointmentsForLocalDay
+import com.autamedica.android.presentation.doctors.common.LiveAttendanceStatusChip
 import com.autamedica.android.presentation.theme.AuExpandableContent
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.LocalDate
@@ -88,6 +90,7 @@ internal fun UberEatsLiveAgendaSection(
     onViewAll: () -> Unit,
     onNavigateToCreateAppointment: () -> Unit,
     modifier: Modifier = Modifier,
+    liveAttendanceStates: Map<String, LiveAttendanceState> = emptyMap(),
 ) {
     val todayScheduled = scheduledAppointmentsForLocalDay(
         appointments,
@@ -213,6 +216,8 @@ internal fun UberEatsLiveAgendaSection(
                             time = formatDashboardTime(appointment.startTime),
                             avatarUrl = patient?.avatarUrl,
                             isJoinable = isJoinable,
+                            liveAttendanceState = liveAttendanceStates[appointment.id]
+                                ?: LiveAttendanceState.NONE,
                             isExpanded = isExpanded,
                             onToggleExpand = {
                                 expandedAppointmentId = if (isExpanded) null else appointment.id
@@ -262,6 +267,7 @@ private fun UberEatsLiveRowItem(
     time: String,
     avatarUrl: String?,
     isJoinable: Boolean,
+    liveAttendanceState: LiveAttendanceState,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
     onJoinCall: () -> Unit,
@@ -347,6 +353,10 @@ private fun UberEatsLiveRowItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (liveAttendanceState != LiveAttendanceState.NONE) {
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
+                    LiveAttendanceStatusChip(state = liveAttendanceState)
+                }
             }
 
             Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -439,6 +449,7 @@ internal fun HeroNextInQueueCard(
     isJoinable: Boolean,
     onJoinCall: () -> Unit,
     modifier: Modifier = Modifier,
+    liveAttendanceState: LiveAttendanceState = LiveAttendanceState.NONE,
 ) {
     var detailExpanded by remember(appointment.id) { mutableStateOf(false) }
     val detailStateLabel = if (detailExpanded) {
@@ -508,6 +519,10 @@ internal fun HeroNextInQueueCard(
                         modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                     )
                 }
+            }
+
+            if (liveAttendanceState != LiveAttendanceState.NONE) {
+                LiveAttendanceStatusChip(state = liveAttendanceState)
             }
 
             Row(

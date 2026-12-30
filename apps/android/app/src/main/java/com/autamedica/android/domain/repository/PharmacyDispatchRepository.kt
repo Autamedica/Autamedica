@@ -5,6 +5,7 @@ import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.DispatchClaimResult
 import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
+import com.autamedica.android.domain.model.DoctorPresenceConfirmation
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.PharmacyQueueStatus
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +61,10 @@ interface PharmacyDispatchRepository {
     /** Renew authenticated online presence without activating or extending clinical duty. */
     suspend fun sendDoctorPresenceHeartbeat(): Result<Unit> =
         Result.failure(UnsupportedOperationException("Doctor online presence heartbeat unavailable"))
+
+    /** One-tap clinician presence reconfirmation returning the server timestamp (`doctor_presence.last_seen_at`). */
+    suspend fun reconfirmDoctorPresence(): Result<DoctorPresenceConfirmation> =
+        sendDoctorPresenceHeartbeat().map { DoctorPresenceConfirmation(online = true, lastSeenAt = null) }
 
     /** Authenticated physician's pending valid offers (never the public clinical queue). */
     fun observeSearchingRequests(): StateFlow<List<PharmacyDispatchRequest>>

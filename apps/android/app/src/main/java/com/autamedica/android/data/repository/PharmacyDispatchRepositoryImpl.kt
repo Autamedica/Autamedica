@@ -20,6 +20,7 @@ import com.autamedica.android.domain.model.DEFAULT_DISPATCH_AVG_CONSULT_MINUTES
 import com.autamedica.android.domain.model.DispatchClaimResult
 import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
+import com.autamedica.android.domain.model.DoctorPresenceConfirmation
 import com.autamedica.android.domain.model.PatientDocumentKind
 import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
@@ -389,7 +390,10 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         SecureLog.error("[PharmacyDispatch] Failed sending doctor heartbeat", it)
     }
 
-    override suspend fun sendDoctorPresenceHeartbeat(): Result<Unit> = runCatching {
+    override suspend fun sendDoctorPresenceHeartbeat(): Result<Unit> =
+        reconfirmDoctorPresence().map { Unit }
+
+    override suspend fun reconfirmDoctorPresence(): Result<DoctorPresenceConfirmation> = runCatching {
         check(supabaseClient.currentAuthenticatedUserIdOrNull() != null) {
             "Authenticated doctor session required for online presence"
         }
@@ -399,7 +403,10 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         check(confirmation.online) {
             "Doctor online presence heartbeat was not accepted by the server"
         }
-        Unit
+        DoctorPresenceConfirmation(
+            online = confirmation.online,
+            lastSeenAt = confirmation.lastSeenAt?.trim()?.takeIf { it.isNotEmpty() },
+        )
     }.onFailure {
         SecureLog.error("[DoctorPresence] Failed renewing authenticated online presence", it)
     }
@@ -1474,6 +1481,7 @@ private data class DoctorGuardHeartbeatRpcDto(
 @Serializable
 private data class DoctorOnlinePresenceHeartbeatRpcDto(
     val online: Boolean = false,
+    @SerialName("last_seen_at") val lastSeenAt: String? = null,
 )
 
 @Serializable

@@ -136,4 +136,18 @@
     <string name="profile_doctor_stamp_present">Sello configurado</string>
     <string name="profile_doctor_stamp_pending">Sello pendiente</string>
     <string name="doctor_chat_empty_choose_patient">Elegir paciente</string>
+    <!-- Live Presence Reconfirmation, Paid Notice & Live Attendance (#1493) -->
+    <string name="doctor_presence_card_title">Presencia en agenda</string>
+    <string name="doctor_presence_confirmed_at">Presencia confirmada · %1$s</string>
+    <string name="doctor_presence_prompt_hint">Confirmá tu presencia para mantener tu agenda activa.</string>
+    <string name="doctor_presence_reconfirm_cta">Reconfirmar presencia</string>
+    <string name="doctor_presence_reconfirming">Confirmando…</string>
+    <string name="doctor_paid_notice_badge">Pago confirmado</string>
+    <string name="doctor_paid_notice_more_count">+%1$d más</string>
+    <string name="doctor_paid_notice_fallback_title">Turno pagado confirmado</string>
+    <string name="doctor_paid_notice_view_cta">Ver turno</string>
+    <string name="doctor_paid_notice_dismiss_cta">Marcar leído</string>
+    <string name="doctor_live_status_waiting_doctor">Paciente esperando</string>
+    <string name="doctor_live_status_in_attendance">Atendiendo</string>
+    <string name="doctor_live_status_ready_waiting">En espera</string>
 </resources>
