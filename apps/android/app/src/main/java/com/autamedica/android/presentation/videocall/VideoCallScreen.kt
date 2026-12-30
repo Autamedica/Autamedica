@@ -850,6 +850,7 @@ fun VideoCallScreen(
                                         )
                                     },
                                     onDismiss = viewModel::closeClinicalRailFunction,
+                                    allergyAlerts = uiState.allergyAlerts,
                                 )
 
                                 ClinicalRailFunction.CERTIFICATE -> InCallCertificateGlassPanel(
@@ -912,6 +913,7 @@ fun VideoCallScreen(
                                         )
                                     },
                                     onDismiss = viewModel::closeClinicalRailFunction,
+                                    onToggleSuggestedPractice = viewModel::toggleOrderSuggestedPractice,
                                 )
 
                                 ClinicalRailFunction.CHART_SOAP -> ClinicalChartSoapGlassPanel(

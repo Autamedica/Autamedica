@@ -56,16 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuBorderHover
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.PortalDoctor
 
 data class SoapEvolutionData(
     val subjective: String = "",
@@ -192,14 +182,14 @@ fun SoapEvolutionSheet(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                        color = PortalDoctor.copy(alpha = 0.15f),
+                        color = AutamedicaTokens.Colors.RxSurface,
                         modifier = Modifier.size(42.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Outlined.Assignment,
                                 contentDescription = null,
-                                tint = PortalDoctor,
+                                tint = AutamedicaTokens.Colors.SkyAction,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -209,12 +199,12 @@ fun SoapEvolutionSheet(
                             text = stringResource(R.string.videocall_soap_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                         Text(
                             text = stringResource(R.string.videocall_soap_subtitle),
                             style = MaterialTheme.typography.bodySmall,
-                            color = AuTextTertiary,
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                     }
                 }
@@ -227,7 +217,7 @@ fun SoapEvolutionSheet(
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.videocall_close),
-                        tint = AuTextTertiary,
+                        tint = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
             }
@@ -236,8 +226,8 @@ fun SoapEvolutionSheet(
             if (!errorMessage.isNullOrBlank()) {
                 Surface(
                     shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                    color = ErrorContainer,
-                    border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.4f)),
+                    color = AutamedicaTokens.Colors.DangerSurface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -248,13 +238,13 @@ fun SoapEvolutionSheet(
                         Icon(
                             imageVector = Icons.Outlined.ErrorOutline,
                             contentDescription = null,
-                            tint = AuDanger,
+                            tint = AutamedicaTokens.Colors.DangerText,
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
                             text = errorMessage,
                             style = MaterialTheme.typography.bodySmall,
-                            color = AuDanger,
+                            color = AutamedicaTokens.Colors.DangerText,
                             fontWeight = FontWeight.Medium,
                         )
                     }
@@ -284,8 +274,8 @@ fun SoapEvolutionSheet(
             // SECTION A: Apreciación / Diagnóstico con CIE-10
             Surface(
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                color = AuBackground,
-                border = BorderStroke(1.dp, AuBorder),
+                color = AutamedicaTokens.Colors.Background,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -298,13 +288,13 @@ fun SoapEvolutionSheet(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = PortalDoctor,
+                            color = AutamedicaTokens.Colors.SkyAction,
                             modifier = Modifier.size(24.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = "A",
-                                    color = AutamedicaTokens.Colors.OnSuccess,
+                                    color = AutamedicaTokens.Colors.OnSkyAction,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -315,12 +305,12 @@ fun SoapEvolutionSheet(
                                 text = stringResource(R.string.videocall_soap_a_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                             )
                             Text(
                                 text = stringResource(R.string.videocall_soap_a_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AuTextTertiary,
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         }
                     }
@@ -336,16 +326,16 @@ fun SoapEvolutionSheet(
                             Text(
                                 text = stringResource(R.string.videocall_soap_a_placeholder),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AuTextTertiary,
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = AuTextPrimary,
-                            unfocusedTextColor = AuTextPrimary,
-                            focusedContainerColor = AuSurface,
-                            unfocusedContainerColor = AuSurface,
-                            focusedBorderColor = PortalDoctor,
-                            unfocusedBorderColor = AuBorder,
+                            focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                            unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                            focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                            unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                            focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                            unfocusedBorderColor = AutamedicaTokens.Colors.Border,
                         ),
                         shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     )
@@ -355,7 +345,7 @@ fun SoapEvolutionSheet(
                         text = stringResource(R.string.videocall_soap_cie10_label),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
 
                     // Search field for CIE-10
@@ -367,14 +357,14 @@ fun SoapEvolutionSheet(
                             Text(
                                 text = stringResource(R.string.videocall_soap_cie10_search_placeholder),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AuTextTertiary,
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.Search,
                                 contentDescription = null,
-                                tint = AuTextTertiary,
+                                tint = AutamedicaTokens.Colors.TextMuted,
                             )
                         },
                         trailingIcon = {
@@ -383,19 +373,19 @@ fun SoapEvolutionSheet(
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
                                         contentDescription = stringResource(R.string.videocall_soap_clear_search),
-                                        tint = AuTextTertiary,
+                                        tint = AutamedicaTokens.Colors.TextMuted,
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
                             }
                         },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = AuTextPrimary,
-                            unfocusedTextColor = AuTextPrimary,
-                            focusedContainerColor = AuSurface,
-                            unfocusedContainerColor = AuSurface,
-                            focusedBorderColor = PortalDoctor,
-                            unfocusedBorderColor = AuBorder,
+                            focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                            unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                            focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                            unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                            focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                            unfocusedBorderColor = AutamedicaTokens.Colors.Border,
                         ),
                         shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         singleLine = true,
@@ -411,10 +401,10 @@ fun SoapEvolutionSheet(
                             val isSelected = soapData.cie10Code.equals(diag.code, ignoreCase = true)
                             Surface(
                                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                                color = if (isSelected) PortalDoctor.copy(alpha = 0.2f) else AuSurface,
+                                color = if (isSelected) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.Surface,
                                 border = BorderStroke(
-                                    1.dp,
-                                    if (isSelected) PortalDoctor else AuBorder,
+                                    AutamedicaTokens.Sizing.BorderHairline,
+                                    if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border,
                                 ),
                                 modifier = Modifier.clickable {
                                     onSoapDataChange(
@@ -435,12 +425,12 @@ fun SoapEvolutionSheet(
                                         text = diag.code,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) PortalDoctor else AuTextPrimary,
+                                        color = if (isSelected) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextPrimary,
                                     )
                                     Text(
                                         text = diag.description,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isSelected) AuTextPrimary else AuTextSecondary,
+                                        color = if (isSelected) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.TextSecondary,
                                         maxLines = 1,
                                     )
                                 }
@@ -460,12 +450,12 @@ fun SoapEvolutionSheet(
                             label = { Text(stringResource(R.string.soap_cie10_code_label)) },
                             placeholder = { Text("I10") },
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = AuTextPrimary,
-                                unfocusedTextColor = AuTextPrimary,
-                                focusedContainerColor = AuSurface,
-                                unfocusedContainerColor = AuSurface,
-                                focusedBorderColor = PortalDoctor,
-                                unfocusedBorderColor = AuBorder,
+                                focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                                unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                                focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                                unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                                focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                                unfocusedBorderColor = AutamedicaTokens.Colors.Border,
                             ),
                             shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             singleLine = true,
@@ -478,12 +468,12 @@ fun SoapEvolutionSheet(
                             label = { Text(stringResource(R.string.videocall_soap_desc_label)) },
                             placeholder = { Text(stringResource(R.string.videocall_soap_desc_placeholder)) },
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = AuTextPrimary,
-                                unfocusedTextColor = AuTextPrimary,
-                                focusedContainerColor = AuSurface,
-                                unfocusedContainerColor = AuSurface,
-                                focusedBorderColor = PortalDoctor,
-                                unfocusedBorderColor = AuBorder,
+                                focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                                unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                                focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                                unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                                focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                                unfocusedBorderColor = AutamedicaTokens.Colors.Border,
                             ),
                             shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             singleLine = true,
@@ -516,14 +506,14 @@ fun SoapEvolutionSheet(
                     onClick = onDismiss,
                     enabled = !isSaving,
                     shape = AutamedicaTokens.Shapes.Pill,
-                    border = BorderStroke(1.dp, AuBorderHover),
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.BorderInteractive),
                     modifier = Modifier
                         .weight(0.35f)
                         .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                 ) {
                     Text(
                         text = stringResource(R.string.videocall_soap_exit),
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
@@ -533,8 +523,8 @@ fun SoapEvolutionSheet(
                     enabled = !isSaving,
                     shape = AutamedicaTokens.Shapes.Pill,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = AutamedicaTokens.Colors.ImagingVivid,
-                        contentColor = AutamedicaTokens.Colors.OnSuccess,
+                        containerColor = AutamedicaTokens.Colors.SkyAction,
+                        contentColor = AutamedicaTokens.Colors.OnSkyAction,
                     ),
                     modifier = Modifier
                         .weight(0.65f)
@@ -543,7 +533,7 @@ fun SoapEvolutionSheet(
                     if (isSaving) {
                         AuSpinner(
                             size = 18.dp,
-                            color = AutamedicaTokens.Colors.OnSuccess,
+                            color = AutamedicaTokens.Colors.OnSkyAction,
                             strokeWidth = 2.dp,
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -556,7 +546,7 @@ fun SoapEvolutionSheet(
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            tint = AutamedicaTokens.Colors.OnSuccess,
+                            tint = AutamedicaTokens.Colors.OnSkyAction,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -569,7 +559,7 @@ fun SoapEvolutionSheet(
                         Icon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = AutamedicaTokens.Colors.OnSuccess,
+                            tint = AutamedicaTokens.Colors.OnSkyAction,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -597,8 +587,8 @@ private fun SoapSectionCard(
 ) {
     Surface(
         shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-        color = AuBackground,
-        border = BorderStroke(1.dp, AuBorder),
+        color = AutamedicaTokens.Colors.Background,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -611,13 +601,13 @@ private fun SoapSectionCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = PortalDoctor,
+                    color = AutamedicaTokens.Colors.SkyAction,
                     modifier = Modifier.size(24.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = letter,
-                            color = AutamedicaTokens.Colors.OnSuccess,
+                            color = AutamedicaTokens.Colors.OnSkyAction,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -628,12 +618,12 @@ private fun SoapSectionCard(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextTertiary,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
             }
@@ -648,16 +638,16 @@ private fun SoapSectionCard(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextTertiary,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 },
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = AuTextPrimary,
-                    unfocusedTextColor = AuTextPrimary,
-                    focusedContainerColor = AuSurface,
-                    unfocusedContainerColor = AuSurface,
-                    focusedBorderColor = PortalDoctor,
-                    unfocusedBorderColor = AuBorder,
+                    focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                    unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                    focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                    unfocusedBorderColor = AutamedicaTokens.Colors.Border,
                 ),
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
             )
