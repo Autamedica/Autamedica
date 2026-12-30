@@ -359,13 +359,6 @@ async function exerciseIssuer(scenario: IssuanceCase) {
         refeps_id: "REFEPS-123",
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
-    if (url.includes("/rest/v1/rpc/mfa_verified_session")) return Response.json("10000000-0000-4000-8000-000000000011");
-    if (url.includes("/rest/v1/rpc/mfa_action")) {
-      const request = JSON.parse(String(init?.body));
-      assertEquals(request.p_action, "bind_draft");
-      assertEquals(request.p_data.proof, "10000000-0000-4000-8000-000000000012");
-      return Response.json({ proof: "10000000-0000-4000-8000-000000000013" });
-    }
     if (url.includes("/rest/v1/doctor_licenses")) {
       return Response.json([{
         license_type: "CRM", license_number: "123456", uf_brazil: "RS", status: "active",
@@ -415,7 +408,9 @@ async function exerciseIssuer(scenario: IssuanceCase) {
       return new Response(null, { status: 204 });
     }
     if (url === "https://web.example.com/api/doctors/prescriptions/draft-rx-1/issue") {
-      assertEquals(new Headers(init?.headers).get("x-issuance-proof"), "10000000-0000-4000-8000-000000000013");
+      const headers = new Headers(init?.headers);
+      assertEquals(headers.get("Authorization"), "Bearer synthetic-token");
+      assertEquals(headers.has("x-issuance-proof"), false);
       if (scenario === "missing-codes") {
         return Response.json({
           success: false, error: {
@@ -446,7 +441,6 @@ async function exerciseIssuer(scenario: IssuanceCase) {
     const req = new Request("http://localhost/issue-prescription", {
       method: "POST",
       headers: {
-        "x-issuance-proof": "10000000-0000-4000-8000-000000000012",
         Authorization: "Bearer synthetic-token",
         "Content-Type": "application/json",
       },
@@ -489,7 +483,7 @@ Deno.test("issue-prescription - surfaces missing Farmalink codes with the mobile
 Deno.test("issue-prescription - forwards nested Astro jsonFail error code and details cleanly",
   () => exerciseIssuer("verified-error"));
 for (const scenario of ["legacy-null", "legacy-old", "BR"] as const) {
-  Deno.test(`issue-prescription - ${scenario} reaches issuance without reading the recheck schedule`,
+  Deno.test(`issue-prescription - ${scenario} reaches issuance without MFA or reading the recheck schedule`,
     () => exerciseIssuer(scenario));
 }
 
@@ -517,10 +511,6 @@ async function exerciseFarmalinkConflict(errorCode: string) {
         care_country: "AR",
         refeps_id: "REFEPS-123",
       });
-    }
-    if (url.includes("/rest/v1/rpc/mfa_verified_session")) return Response.json("10000000-0000-4000-8000-000000000011");
-    if (url.includes("/rest/v1/rpc/mfa_action")) {
-      return Response.json({ proof: "10000000-0000-4000-8000-000000000013" });
     }
     if (url.includes("/rest/v1/rpc/license_evidence_status")) return Response.json("verified");
     if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) return Response.json(true);
@@ -561,7 +551,6 @@ async function exerciseFarmalinkConflict(errorCode: string) {
     const req = new Request("http://localhost/issue-prescription", {
       method: "POST",
       headers: {
-        "x-issuance-proof": "10000000-0000-4000-8000-000000000012",
         Authorization: "Bearer synthetic-token",
         "Content-Type": "application/json",
       },
@@ -608,8 +597,6 @@ Deno.test("issue-prescription - forwards Farmalink credentials pending status an
         license_type: "MN", license_number: "123456", care_country: "AR", refeps_id: "REFEPS-123",
       });
     }
-    if (url.includes("/rest/v1/rpc/mfa_verified_session")) return Response.json("10000000-0000-4000-8000-000000000011");
-    if (url.includes("/rest/v1/rpc/mfa_action")) return Response.json({ proof: "10000000-0000-4000-8000-000000000013" });
     if (url.includes("/rest/v1/rpc/license_evidence_status")) return Response.json("verified");
     if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) return Response.json(true);
     if (url.includes("/rest/v1/patients")) {
@@ -648,7 +635,6 @@ Deno.test("issue-prescription - forwards Farmalink credentials pending status an
     const req = new Request("http://localhost/issue-prescription", {
       method: "POST",
       headers: {
-        "x-issuance-proof": "10000000-0000-4000-8000-000000000012",
         Authorization: "Bearer synthetic-token",
         "Content-Type": "application/json",
       },

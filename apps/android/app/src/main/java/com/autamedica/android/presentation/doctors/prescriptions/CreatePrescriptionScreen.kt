@@ -75,7 +75,6 @@ import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.AuTextField
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
-import com.autamedica.android.presentation.doctors.medicalorders.openTwoFactorSetup
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
@@ -259,7 +258,6 @@ fun CreatePrescriptionScreen(
                 onErrorActionClick = { action ->
                     when (action) {
                         ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
-                        ClinicalErrorAction.CONFIGURE_PASSKEY -> openTwoFactorSetup(context)
                         ClinicalErrorAction.REVIEW_PATIENT -> {
                             viewModel.onPatientSelectorExpandedChange(true)
                             coroutineScope.launch { scrollState.animateScrollTo(0) }
@@ -272,7 +270,7 @@ fun CreatePrescriptionScreen(
                                 ClinicalJurisdictionResolution.UNRESOLVED, -> viewModel.loadEligibility()
                             }
                         }
-                        ClinicalErrorAction.NONE -> Unit
+                        ClinicalErrorAction.NONE, ClinicalErrorAction.CONFIGURE_PASSKEY -> Unit
                     }
                 },
                 onJumpToOverride = {
@@ -869,10 +867,9 @@ private fun PrescriptionErrorBanner(
 ) {
     val actionLabelRes = when (action) {
         ClinicalErrorAction.ACTIVATE_CERTIFICATE -> R.string.clinical_err_action_activate_certificate
-        ClinicalErrorAction.CONFIGURE_PASSKEY -> R.string.clinical_err_action_configure_passkey
         ClinicalErrorAction.REVIEW_PATIENT -> R.string.clinical_err_action_review_patient
         ClinicalErrorAction.RETRY -> R.string.clinical_err_action_retry
-        ClinicalErrorAction.NONE -> null
+        ClinicalErrorAction.NONE, ClinicalErrorAction.CONFIGURE_PASSKEY -> null
     }
     Surface(
         shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),

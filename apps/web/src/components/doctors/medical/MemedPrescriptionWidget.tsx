@@ -6,6 +6,7 @@ import { Loader2, AlertCircle, ShieldCheck, X } from 'lucide-react';
 interface MemedPrescriptionWidgetProps {
   patientId: string;
   certificateId?: string;
+  medicalOrderId?: string;
   requestId?: string;
   onPrescriptionSaved: (memedId: string) => Promise<void>;
   onPrescriptionDeleted: (memedId: string) => Promise<void>;
@@ -18,6 +19,7 @@ interface MemedPrescriptionWidgetProps {
 export function MemedPrescriptionWidget({
   patientId,
   certificateId,
+  medicalOrderId,
   requestId,
   onPrescriptionSaved,
   onPrescriptionDeleted,
@@ -79,9 +81,12 @@ export function MemedPrescriptionWidget({
     async function openMemed() {
       try {
         const tokenRequest: RequestInit = {
-          method: 'POST', credentials: 'include', cache: 'no-store',
+          method: 'POST', credentials: 'include', cache: 'no-store', redirect: 'error',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ patientId, ...(certificateId ? { certificateId } : {}), ...(requestId ? { requestId } : {}), ...doctorIdentitySubmitted, ...patientDemographicsSubmitted }),
+          body: JSON.stringify({
+            patientId, certificateId, medicalOrderId, requestId,
+            ...doctorIdentitySubmitted, ...patientDemographicsSubmitted,
+          }),
         };
         const response = await issueFetch('/api/doctors/prescriptions/memed-token', tokenRequest);
         const json = await response.json();
@@ -143,7 +148,7 @@ export function MemedPrescriptionWidget({
       void hub?.module.hide?.('plataforma.prescricao').catch(() => undefined);
       // Leave the script in place to prevent duplicate initialization.
     };
-  }, [patientId, certificateId, requestId, doctorIdentitySubmitted, patientDemographicsSubmitted, skipOptionalAddress]);
+  }, [patientId, certificateId, medicalOrderId, requestId, doctorIdentitySubmitted, patientDemographicsSubmitted, skipOptionalAddress]);
 
   return (
     <div className={mobileFullscreen

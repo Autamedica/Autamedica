@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { badRequest } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
-import { bodyDigest, issueScopePattern } from './issuance'
+import { bodyDigest, isExternalPrescription, issueScopePattern } from './issuance'
 import type { AuthedRequest } from '@/lib/api-auth'
 
 export const MFA_PATH = '/auth/2fa'
@@ -64,7 +65,7 @@ export async function requireIssueGrant(
 }
 
 // The token handler authenticates twice on the same Request, including once
-// after consuming the body. A second HTTP request always needs a new proof.
+// after consuming the body. Cache the decision only for that request.
 const authorizedRequests = new WeakMap<Request, string>()
 export async function guardExternalIssuance(
   auth: AuthedRequest, request: Request, env: Record<string, unknown> | undefined, event: boolean,
@@ -72,18 +73,22 @@ export async function guardExternalIssuance(
   if (authorizedRequests.get(request) === auth.user.id) return null
   try {
     const raw = request.method === 'GET' ? new URL(request.url).search : await request.clone().text()
-    if (raw.length > 4096) return mfaRequired(request)
-    const payload = event ? JSON.parse(raw) : null
+    if (raw.length > 4096) return badRequest('request_too_large')
+    const payload = request.method === 'GET' ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(raw)
+    if (isExternalPrescription(payload, event)) {
+      authorizedRequests.set(request, auth.user.id)
+      return null
+    }
     if (event && payload?.action === 'deleted') return await sessionId(auth.supabase) ? null : mfaRequired(request)
-    const external = payload?.prescriptionId
+    const external = event ? payload?.prescriptionId : undefined
     if (event && (typeof external !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(external))) return mfaRequired(request)
     const scope = (event ? 'external_issue:' : 'external_launch:') + await bodyDigest(raw)
     const grant = await requireIssueGrant(auth, request, env, scope,
-      payload?.certificateId ?? payload?.medicalOrderId, external)
+      event ? payload?.certificateId ?? payload?.medicalOrderId : undefined, external)
     if (grant instanceof Response) return grant
     authorizedRequests.set(request, auth.user.id)
     return null
-  } catch {
-    return mfaRequired(request)
+  } catch (error) {
+    return error instanceof SyntaxError ? badRequest('invalid_json') : mfaRequired(request)
   }
 }

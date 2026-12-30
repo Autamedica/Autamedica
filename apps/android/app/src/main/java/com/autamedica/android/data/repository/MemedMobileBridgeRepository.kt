@@ -223,7 +223,6 @@ class MemedMobileBridgeRepository internal constructor(
                 "PATIENT_IDENTITY_INCOMPLETE" -> "Cadastro do paciente incompleto (CPF ou data de nascimento ausente)."
                 "PATIENT_ACCOUNT_INACTIVE" -> "Conta do paciente inativa."
                 "DOCTOR_REQUIRED" -> "Conta médica ativa necessária para emitir documentos."
-                "MFA_REQUIRED" -> "Confirme sua chave de acesso (2FA) antes de abrir o emissor digital."
                 else -> errMsg ?: errCode ?: "Emissor digital indisponível (HTTP $httpCode)"
             }
             throw EdgeFunctionException(

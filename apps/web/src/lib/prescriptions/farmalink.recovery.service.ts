@@ -81,9 +81,8 @@ export async function recoverFarmalinkPrescription(
     if (data.artifact_path) return result;
 
     // Certificate lookup errors fail closed rather than silently downgrading.
-    // When no personal PAdES certificate is configured, AR recovery uses the same
-    // attributable electronic_verified signature (verified visual signature + stamp hashes
-    // + passkey MFA grant) as initial AR issuance instead of blocking on PAdES.
+    // Without a personal PAdES certificate, AR recovery still verifies the visual
+    // signature and stamp hashes. The recovery route requires its own MFA grant.
     const requireExternalAc = getRuntimeEnvValue('FARMALINK_REQUIRE_EXTERNAL_AC') !== 'false';
     const cert = await getActiveCertificate(db, snapshot.doctorId);
     const hasEligiblePades = Boolean(

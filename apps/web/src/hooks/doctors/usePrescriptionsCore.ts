@@ -2,7 +2,6 @@
  * Hook: Prescriptions Core — typed with @autamedica/prescriptions models.
  * Consumes the SAME endpoints as usePrescriptions but returns IssuedPrescription[].
  */
-import { issueFetch } from '@/lib/mfa/issue-client'
 import { useState, useEffect, useCallback } from 'react';
 import { logger } from '@autamedica/shared';
 import { ApiError } from '@/lib/api-client';
@@ -67,13 +66,10 @@ async function parseApiError(res: Response, fallback: string): Promise<ApiError>
     try {
       const parsed = JSON.parse(text) as {
         code?: string;
-        verificationUrl?: string;
         error?: { code?: string; message?: string; details?: unknown } | string;
         message?: string;
       };
       const topCode = typeof parsed?.code === 'string' ? parsed.code : undefined;
-      const verificationUrl =
-        typeof parsed?.verificationUrl === 'string' ? parsed.verificationUrl : undefined;
 
       if (parsed?.error && typeof parsed.error === 'object') {
         const rawDetails = parsed.error.details;
@@ -82,9 +78,6 @@ async function parseApiError(res: Response, fallback: string): Promise<ApiError>
           structuredDetails = { ...(rawDetails as Record<string, unknown>) };
         } else if (typeof rawDetails === 'string' && rawDetails.trim()) {
           structuredDetails = { detail: rawDetails.trim() };
-        }
-        if (verificationUrl) {
-          structuredDetails = { ...(structuredDetails ?? {}), verificationUrl };
         }
         const nestedErrorCode =
           typeof structuredDetails?.errorCode === 'string'
@@ -99,20 +92,10 @@ async function parseApiError(res: Response, fallback: string): Promise<ApiError>
         );
       }
       if (typeof parsed?.error === 'string') {
-        return new ApiError(
-          parsed.error,
-          res.status,
-          topCode,
-          verificationUrl ? { verificationUrl } : undefined,
-        );
+        return new ApiError(parsed.error, res.status, topCode);
       }
       if (typeof parsed?.message === 'string') {
-        return new ApiError(
-          parsed.message,
-          res.status,
-          topCode,
-          verificationUrl ? { verificationUrl } : undefined,
-        );
+        return new ApiError(parsed.message, res.status, topCode);
       }
     } catch {
       return new ApiError(text, res.status);
@@ -232,8 +215,9 @@ export function usePrescriptionsCore(
   }, []);
 
   const issuePrescription = useCallback(async (id: string): Promise<IssuanceResult> => {
-    const res = await issueFetch(`/api/doctors/prescriptions/${id}/issue`, {
+    const res = await fetch(`/api/doctors/prescriptions/${id}/issue`, {
       method: 'POST',
+      redirect: 'error',
       credentials: 'include',
     });
 

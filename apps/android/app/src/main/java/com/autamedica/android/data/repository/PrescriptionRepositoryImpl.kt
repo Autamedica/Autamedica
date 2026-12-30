@@ -101,10 +101,22 @@ internal fun isPureMemedAtestado(provider: JsonObject?): Boolean {
     return medName == null || medName.trim().startsWith("atestado", ignoreCase = true)
 }
 
+internal fun buildPrescriptionIssueRequest(
+    baseUrl: String,
+    apiKey: String,
+    accessToken: String,
+    payload: JsonObject,
+): Request = Request.Builder()
+    .url(baseUrl.trimEnd('/') + "/functions/v1/issue-prescription")
+    .header("Authorization", "Bearer $accessToken")
+    .header("apikey", apiKey)
+    .header("Accept", "application/json")
+    .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+    .build()
+
 @Singleton
 class PrescriptionRepositoryImpl @Inject constructor(
     private val supabaseClient: SupabaseClient,
-    private val issuancePasskey: IssuancePasskey,
     private val securePreferences: SecurePreferences,
     private val pdfDownloader: PrescriptionPdfDownloader,
 ) : PrescriptionRepository {
@@ -417,19 +429,10 @@ class PrescriptionRepositoryImpl @Inject constructor(
         // must not be replaced with a locally signed/issued prescription.
         val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
             ?: throw IllegalStateException("Sesión autenticada requerida para emitir la receta")
-        val endpoint = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/issue-prescription"
-        val raw = issuePayload.toString()
-        val proof = issuancePasskey.proof(accessToken, edgeIssuanceScope("edge_prescription", raw))
+        val req = buildPrescriptionIssueRequest(
+            BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY, accessToken, issuePayload,
+        )
         val (httpCode, responseText) = withContext(Dispatchers.IO) {
-            val body = raw.toRequestBody("application/json; charset=utf-8".toMediaType())
-            val req = Request.Builder()
-                .url(endpoint)
-                .header("Authorization", "Bearer $accessToken")
-                .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
-                .header("x-issuance-proof", proof)
-                .header("Accept", "application/json")
-                .post(body)
-                .build()
             issuanceHttpClient.newCall(req).execute().use { resp ->
                 resp.code to resp.body?.string().orEmpty()
             }
@@ -446,9 +449,6 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 ?: (errorObj as? JsonObject)?.get("details")?.jsonPrimitive?.contentOrNull
             val isBr = request.countryCode.equals("BR", ignoreCase = true)
             val friendlyMessage = when (errorCode) {
-                "MFA_REQUIRED" ->
-                    if (isBr) "Confirme sua chave de acesso (2FA) antes de emitir a receita."
-                    else "Confirmá tu llave de acceso (2FA) antes de emitir la receta."
                 "REFEPS_REQUIRED", "missing_refeps_id" ->
                     "Complete su código REFEPS en el perfil médico para emitir recetas en Argentina."
                 "invalid_demo_refeps" ->

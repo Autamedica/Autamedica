@@ -348,6 +348,7 @@ export function MedicalOrderCreateModal({
     {showExamWidget && memedOrderId && patientId && (
       <MemedPrescriptionWidget
         patientId={patientId}
+        medicalOrderId={memedOrderId}
         onPrescriptionSaved={async (prescriptionId) => {
           const confirmation = await syncWebBrCertificateMemedEvent(issueFetch, {
             action: "issued", patientId, prescriptionId, medicalOrderId: memedOrderId,

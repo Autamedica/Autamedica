@@ -1,5 +1,5 @@
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
-import { bodyDigest } from './issuance'
+import { bodyDigest, isExternalPrescription } from './issuance'
 
 async function prompt(scope: string): Promise<string> {
   const pt = document.documentElement.lang.startsWith('pt')
@@ -42,14 +42,15 @@ export const issueFetch: typeof fetch = async (url, init: RequestInit = {}) => {
   const body = typeof init.body === 'string' ? init.body : ''
   let scope: string | undefined
   if (action === 'issue' && id) {
-    if (resource === 'prescriptions') scope = 'prescription:' + id
     if (resource === 'medical-orders') scope = 'order:' + id
     if (resource === 'certificates') scope = 'certificate:' + id + ':' + JSON.parse(body).snapshotHash
   } else if (action === 'firmar') scope = 'firmar:' + id
   else if (action === 'recover-farmalink') scope = 'recovery:' + id
-  else if (action === 'memed-token') scope = 'external_launch:' + await bodyDigest(body)
-  else if (action === 'memed-event' && JSON.parse(body).action === 'issued') {
-    scope = 'external_issue:' + await bodyDigest(body)
+  else if (action === 'memed-token' || action === 'memed-event') {
+    const event = action === 'memed-event'
+    const payload = JSON.parse(body)
+    if (isExternalPrescription(payload, event) || (event && payload.action !== 'issued')) return fetch(url, init)
+    scope = (event ? 'external_issue:' : 'external_launch:') + await bodyDigest(body)
   } else if (resource === 'medical-orders' && body && JSON.parse(body).status === 'signed') {
     scope = (id ? 'order_update:' + id + ':' : 'order_create:') + await bodyDigest(body)
   }

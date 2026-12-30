@@ -2475,8 +2475,9 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
           <MemedPrescriptionWidget
             patientId={selectedPatientId}
             onPrescriptionSaved={async (prescriptionId) => {
-              const response = await issueFetch("/api/doctors/prescriptions/memed-event", {
+              const response = await fetch("/api/doctors/prescriptions/memed-event", {
                 method: "POST",
+                redirect: "error",
                 credentials: "include",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -2487,28 +2488,19 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
               });
               const envelope = await response.json().catch(() => null) as {
                 success?: boolean;
-                code?: string;
                 data?: {
                   digitalLinkUrl?: string | null;
                   fullDocumentUrl?: string | null;
                   digitalUnlockCode?: string | null;
                 };
-                error?: { code?: string; message?: string } | string;
+                error?: { message?: string } | string;
               } | null;
               if (!response.ok || envelope?.success !== true) {
                 const errObj =
                   envelope?.error && typeof envelope.error === "object" ? envelope.error : null;
-                const errCode = errObj?.code ?? envelope?.code ?? "";
                 const errMsg =
                   errObj?.message ??
                   (typeof envelope?.error === "string" ? envelope.error : "");
-                if (errCode === "MFA_REQUIRED") {
-                  throw new Error(
-                    uiLocale === "pt"
-                      ? "Confirme sua chave de acesso (2FA) em /auth/2fa e tente novamente."
-                      : "Confirmá tu llave de acceso (2FA) en /auth/2fa y reintentá.",
-                  );
-                }
                 throw new Error(errMsg || copy.memedRegisterError);
               }
               const url = envelope.data?.fullDocumentUrl || envelope.data?.digitalLinkUrl;

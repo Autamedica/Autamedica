@@ -32,7 +32,7 @@ export async function verifyAndroidIssue(body: unknown, origin: string, store: C
   const response = credential as AuthenticationResponseJSON
   if (claim.op !== 'passkey' || material?.origin !== origin || !material.challenge ||
     typeof scope !== 'string' || !issueScopePattern.test(scope) ||
-    !/^(edge_prescription|edge_order|certificate):/.test(scope) ||
+    !/^(edge_order|certificate):/.test(scope) ||
     !passkey?.id || response?.id !== passkey.id) return fail()
   let counter: number
   try {

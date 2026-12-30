@@ -31,7 +31,9 @@ BEGIN
   END IF;
   INSERT INTO storage.objects (bucket_id,name,metadata)
     VALUES ('prescription-originals',v_path,'{"size":42,"mimetype":"application/pdf"}');
-  PERFORM pg_temp.reserve_test_issuance(p_actor,'prescription',p_rx);
+  PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  PERFORM set_config('request.headers','{}',true);
   SET LOCAL ROLE service_role;
   v_result := public.finalize_prescription_pdf(p_rx,p_actor,r.clinical_data,
     jsonb_build_object('prescription_type','standard','medication','Fixture','formulation','Fixture',
