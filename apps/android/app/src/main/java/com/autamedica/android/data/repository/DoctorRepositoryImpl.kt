@@ -422,7 +422,12 @@ class DoctorRepositoryImpl @Inject constructor(
             ?.take(10)
             ?.let { raw -> runCatching { LocalDate.parse(raw) }.getOrNull() }
             ?.let { dob -> Period.between(dob, LocalDate.now()).years.takeIf { it in 0..130 } }
-        val patientAllergies = normalizePatientAllergies(patientRow?.allergies)
+        val patientAllergies: List<String> = normalizePatientAllergies(patientRow?.allergies)
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotBlank() }
+            ?.distinct()
+            .orEmpty()
 
         val anamnesisList = supabaseClient.postgrest
             .from("anamnesis")
