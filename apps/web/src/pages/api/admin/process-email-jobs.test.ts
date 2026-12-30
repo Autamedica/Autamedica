@@ -8,6 +8,8 @@ const state = vi.hoisted(() => ({
   logEvents: [] as Array<Record<string, unknown>>,
   profiles: [] as Array<Record<string, unknown>>,
   jobUpdates: [] as Array<{ id: string; patch: Record<string, unknown> }>,
+  sweepCalls: [] as Array<Record<string, unknown>>,
+  reminderCalls: 0,
 }));
 
 vi.mock('@autamedica/shared', () => ({
@@ -170,6 +172,42 @@ vi.mock('@/lib/supabase', () => {
   };
 });
 
+vi.mock('@/lib/doctors/services/doctor-agenda-lifecycle.service', () => ({
+  runDoctorAgendaLifecycleSweep: vi.fn(
+    async (
+      _admin: unknown,
+      _env: unknown,
+      options: Record<string, unknown>,
+    ) => {
+      state.sweepCalls.push(options);
+      return {
+        dryRun: options.dryRun,
+        enqueueGateEnabled: options.enqueueEnabled,
+        reinforceGateEnabled: options.reinforcePausedAppointmentsEnabled,
+        summary: {
+          evaluatedDoctorsWithRealAvailability: 3,
+          activeRecentDoctors: 1,
+          warningDay11Doctors: 1,
+          pausedDoctors: 1,
+          warningsEnqueued: 1,
+          pausedFuturePaidAppointments: 1,
+          pausedFuturePaidReinforced: 1,
+          appointmentsCancelled: 0,
+        },
+        pausedDoctorUpcomingAlerts: [],
+      };
+    },
+  ),
+}));
+
+
+vi.mock('@/lib/notifications/doctor-external-notifications', () => ({
+  enqueueDueDoctorAppointmentReminders: vi.fn(async () => {
+    state.reminderCalls += 1;
+    return { scanned: 0, dispatched: 0 };
+  }),
+}));
+
 import { POST } from './process-email-jobs';
 
 const originalFetch = globalThis.fetch;
@@ -182,6 +220,8 @@ beforeEach(() => {
   state.logEvents = [];
   state.profiles = [];
   state.jobUpdates = [];
+  state.sweepCalls = [];
+  state.reminderCalls = 0;
 });
 
 afterEach(() => {
@@ -498,5 +538,42 @@ describe('POST /api/admin/process-email-jobs (Ref #1071)', () => {
         }),
       ]),
     );
+  });
+
+  it('schedules doctor-agenda-presence-sweep from the cron only when #1429 flags are on', async () => {
+    globalThis.fetch = vi.fn(
+      async () => new Response(JSON.stringify({ messageId: '<ok@mailin.fr>' }), { status: 201 }),
+    ) as unknown as typeof fetch;
+
+    // Flags off (default): sweep never runs, existing email flow untouched.
+    const offRes = await runProcessor({ EMAIL_ENVIRONMENT: 'production' });
+    expect(offRes.status).toBe(200);
+    expect(state.sweepCalls).toHaveLength(0);
+    expect(state.reminderCalls).toBe(0);
+    expect((await offRes.json()).doctor_agenda_sweep).toBeNull();
+
+    // Authorized activation flags on: sweep invoked once, not dry-run,
+    // with enqueue + reinforce gates forwarded from the flags.
+    const onRes = await runProcessor({
+      EMAIL_ENVIRONMENT: 'production',
+      DOCTOR_EXTERNAL_ALERTS_ENABLED: 'true',
+      DOCTOR_AGENDA_RECONFIRM_ENQUEUE_ENABLED: 'true',
+    });
+    expect(onRes.status).toBe(200);
+    expect(state.reminderCalls).toBe(1);
+    expect(state.sweepCalls).toEqual([
+      {
+        dryRun: false,
+        enqueueEnabled: true,
+        reinforcePausedAppointmentsEnabled: true,
+        limit: 200,
+      },
+    ]);
+    const body = await onRes.json();
+    expect(body.doctor_agenda_sweep).toMatchObject({
+      pausedDoctors: 1,
+      warningsEnqueued: 1,
+      appointmentsCancelled: 0,
+    });
   });
 });
