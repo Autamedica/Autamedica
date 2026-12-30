@@ -4,6 +4,7 @@ import com.autamedica.android.BuildConfig
 import com.autamedica.android.data.remote.invokeEdgeFunctionJson
 import com.autamedica.android.domain.model.BricksFormData
 import com.autamedica.android.domain.model.BricksSubmissionResult
+import com.autamedica.android.domain.model.WalletMovement
 import com.autamedica.android.domain.repository.WalletBalanceDetails
 import com.autamedica.android.domain.repository.WalletRepository
 import com.autamedica.android.logging.SecureLog
@@ -14,6 +15,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -48,17 +50,48 @@ class WalletRepositoryImpl @Inject constructor(
     override suspend fun getWalletBalance(): Result<Long> =
         getWalletBalanceDetails().map { it.availableCreditCents }
 
-    override suspend fun getWalletBalanceDetails(): Result<WalletBalanceDetails> = runCatching {
-        val text = supabaseClient.invokeEdgeFunctionJson("patients-wallet-balance")
-        val dto = json.decodeFromString<WalletBalanceResponseDto>(text)
-        val currency = dto.currency?.uppercase(Locale.ROOT)?.takeIf { it == "BRL" || it == "ARS" }
-        WalletBalanceDetails(
-            availableCreditCents = dto.availableCreditCents ?: dto.balance?.availableCreditCents ?: 0L,
-            currency = currency,
-            lockedCreditCents = dto.lockedCreditCents ?: dto.balance?.lockedCreditCents ?: 0L,
-        )
-    }.onFailure { e ->
-        SecureLog.warn("[WalletRepository] Could not verify wallet denomination: ${e.message}")
+    override suspend fun getWalletBalanceDetails(): Result<WalletBalanceDetails> = withContext(Dispatchers.IO) {
+        val overviewAttempt = runCatching {
+            val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+                ?.takeIf { it.isNotBlank() }
+                ?: error("missing_access_token")
+            val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/')
+            val request = Request.Builder()
+                .url("$baseUrl/api/patients/wallet")
+                .header("Authorization", "Bearer $accessToken")
+                .header("Accept", "application/json")
+                .get()
+                .build()
+
+            okHttpClient.newCall(request).execute().use { response ->
+                val rawBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    error("wallet_overview_http_${response.code}")
+                }
+                parseWalletOverviewApiResponse(rawBody)
+            }
+        }
+        if (overviewAttempt.isSuccess) {
+            return@withContext overviewAttempt
+        }
+
+        // Fallback to existing Supabase Edge Function for balance when web overview is unavailable.
+        runCatching {
+            val text = supabaseClient.invokeEdgeFunctionJson("patients-wallet-balance")
+            val dto = json.decodeFromString<WalletBalanceResponseDto>(text)
+            val currency = dto.currency?.uppercase(Locale.ROOT)?.takeIf { it == "BRL" || it == "ARS" }
+            val available = dto.availableCreditCents ?: dto.balance?.availableCreditCents ?: 0L
+            val locked = dto.lockedCreditCents ?: dto.balance?.lockedCreditCents ?: 0L
+            WalletBalanceDetails(
+                availableCreditCents = available,
+                currency = currency,
+                lockedCreditCents = locked,
+                totalCreditCents = dto.totalCreditCents ?: dto.balance?.totalCreditCents ?: (available + locked),
+                movements = emptyList(),
+            )
+        }.onFailure { e ->
+            SecureLog.warn("[WalletRepository] Could not verify wallet denomination: ${e.message}")
+        }
     }
 
     override suspend fun createTopupPreference(amount: Double): Result<String> = withContext(Dispatchers.IO) {
@@ -169,6 +202,62 @@ internal fun parseWalletBricksTopupResponse(rawBody: String): BricksSubmissionRe
         currency = "ARS",
         fundedByCredit = false,
         reconciled = payload["reconciled"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+        credited = payload["credited"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull(),
+    )
+}
+
+internal fun parseWalletOverviewApiResponse(rawBody: String): WalletBalanceDetails {
+    val root = runCatching { Json.parseToJsonElement(rawBody).jsonObject }.getOrNull()
+        ?: throw IllegalStateException("wallet_overview_invalid_json")
+    val payload = root["data"]?.let { it as? JsonObject } ?: root
+    val balanceObj = payload["balance"]?.let { it as? JsonObject } ?: payload
+
+    val rawCurrency = balanceObj["currency"]?.jsonPrimitive?.contentOrNull
+        ?.trim()
+        ?.uppercase(Locale.ROOT)
+    val currency = rawCurrency?.takeIf { it == "BRL" || it == "ARS" }
+
+    val available = balanceObj["available_credit_cents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+    val locked = balanceObj["locked_credit_cents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+    val total = balanceObj["total_credit_cents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+        ?: (available + locked)
+
+    val rawMovements = payload["movements"] as? JsonArray
+    val movements = rawMovements?.mapNotNull { element ->
+        val obj = element as? JsonObject ?: return@mapNotNull null
+        val id = obj["id"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val kind = obj["kind"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val amountCents = obj["amount_cents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+            ?: return@mapNotNull null
+        val createdAt = obj["created_at"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        if (id.isEmpty() || kind.isEmpty() || createdAt.isEmpty()) return@mapNotNull null
+
+        val movementCurrency = obj["currency"]?.jsonPrimitive?.contentOrNull
+            ?.trim()
+            ?.uppercase(Locale.ROOT)
+            ?.takeIf { it == "BRL" || it == "ARS" }
+            ?: currency
+            ?: return@mapNotNull null
+
+        WalletMovement(
+            id = id,
+            kind = kind,
+            amountCents = amountCents,
+            balanceAfterCents = obj["balance_after_cents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+            currency = movementCurrency,
+            appointmentId = obj["appointment_id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+            reason = obj["reason"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() },
+            expiresAt = obj["expires_at"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+            createdAt = createdAt,
+        )
+    }.orEmpty()
+
+    return WalletBalanceDetails(
+        availableCreditCents = available,
+        currency = currency,
+        lockedCreditCents = locked,
+        totalCreditCents = total,
+        movements = movements,
     )
 }
 
@@ -264,6 +353,7 @@ private data class WalletBalanceResponseDto(
     val currency: String? = null,
     @SerialName("available_credit_cents") val availableCreditCents: Long? = null,
     @SerialName("locked_credit_cents") val lockedCreditCents: Long? = null,
+    @SerialName("total_credit_cents") val totalCreditCents: Long? = null,
     val balance: WalletBalanceInnerDto? = null,
 )
 
@@ -271,4 +361,5 @@ private data class WalletBalanceResponseDto(
 private data class WalletBalanceInnerDto(
     @SerialName("available_credit_cents") val availableCreditCents: Long? = null,
     @SerialName("locked_credit_cents") val lockedCreditCents: Long? = null,
+    @SerialName("total_credit_cents") val totalCreditCents: Long? = null,
 )

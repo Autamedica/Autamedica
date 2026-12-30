@@ -83,6 +83,8 @@ import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.RenaperLookupPolicy
 import com.autamedica.android.domain.model.RenaperSexId
 import com.autamedica.android.domain.model.User
+import com.autamedica.android.domain.model.WalletMovement
+import com.autamedica.android.domain.model.WalletTopupStatus
 import com.autamedica.android.presentation.common.AuDestructiveConfirmDialog
 import com.autamedica.android.presentation.common.AuDialog
 import com.autamedica.android.presentation.common.AuDisabledExplainedNotice
@@ -92,7 +94,11 @@ import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.common.LocalCareMarket
 import com.autamedica.android.presentation.common.PatientMarketSelector
+import com.autamedica.android.presentation.dashboard.components.WalletLockedBalanceBanner
+import com.autamedica.android.presentation.dashboard.components.WalletMovementReceiptDialog
+import com.autamedica.android.presentation.dashboard.components.WalletMovementsSection
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
+import com.autamedica.android.presentation.dashboard.components.WalletTopupStatusBanner
 import com.autamedica.android.presentation.dashboard.components.formatCents
 import com.autamedica.android.presentation.payments.AutamedicaBricksPaymentSheet
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -325,23 +331,33 @@ fun PatientProfileScreen(
                         }
                     }
 
-                    // 4. Billetera (saldo visible en resumen + acción primaria única al abrir)
+                    // 4. Billetera (saldo visible en resumen + movimientos, recibos y recarga)
                     PatientExpandableSectionCard(
                         icon = Icons.Outlined.AccountBalanceWallet,
                         title = stringResource(R.string.patient_ux_wallet_section_title),
                         summary = formatCents(uiState.walletBalanceCents, walletCurrency),
                         expanded = expandedSection == PatientProfileSection.WALLET,
                         onToggle = {
-                            expandedSection = togglePatientProfileSection(
+                            val next = togglePatientProfileSection(
                                 current = expandedSection,
                                 target = PatientProfileSection.WALLET,
                             )
+                            expandedSection = next
+                            if (next == PatientProfileSection.WALLET) {
+                                viewModel.refreshWallet()
+                            }
                         },
                     ) {
                         PatientWalletContent(
                             balanceCents = uiState.walletBalanceCents,
+                            lockedCreditCents = uiState.walletLockedCreditCents,
                             currency = walletCurrency,
+                            movements = uiState.walletMovements,
+                            isRefreshing = uiState.isWalletRefreshing,
+                            topupStatus = uiState.walletTopupStatus,
                             isLoading = uiState.isTopupLoading,
+                            onRefreshWallet = viewModel::refreshWallet,
+                            onDismissTopupStatus = viewModel::dismissWalletTopupStatus,
                             onTopupClick = { viewModel.setTopupDialogVisible(true) },
                         )
                     }
@@ -1198,10 +1214,18 @@ private fun ProfileInfoRow(
 @Composable
 private fun PatientWalletContent(
     balanceCents: Long,
+    lockedCreditCents: Long = 0L,
     currency: String? = null,
+    movements: List<WalletMovement> = emptyList(),
+    isRefreshing: Boolean = false,
+    topupStatus: WalletTopupStatus? = null,
     isLoading: Boolean,
+    onRefreshWallet: () -> Unit = {},
+    onDismissTopupStatus: () -> Unit = {},
     onTopupClick: () -> Unit,
 ) {
+    var selectedMovementForReceipt by remember { mutableStateOf<WalletMovement?>(null) }
+
     Surface(
         shape = AutamedicaTokens.Shapes.Card,
         color = AutamedicaTokens.Colors.SurfaceSubtle,
@@ -1229,6 +1253,19 @@ private fun PatientWalletContent(
                 )
             }
         }
+    }
+
+    WalletLockedBalanceBanner(
+        lockedCreditCents = lockedCreditCents,
+        currency = currency,
+    )
+
+    topupStatus?.let { status ->
+        WalletTopupStatusBanner(
+            status = status,
+            onRefresh = onRefreshWallet,
+            onDismiss = onDismissTopupStatus,
+        )
     }
 
     Button(
@@ -1262,6 +1299,20 @@ private fun PatientWalletContent(
                 fontWeight = FontWeight.SemiBold,
             )
         }
+    }
+
+    WalletMovementsSection(
+        movements = movements,
+        isRefreshing = isRefreshing,
+        onRefresh = onRefreshWallet,
+        onSelectMovement = { movement -> selectedMovementForReceipt = movement },
+    )
+
+    selectedMovementForReceipt?.let { movement ->
+        WalletMovementReceiptDialog(
+            movement = movement,
+            onDismiss = { selectedMovementForReceipt = null },
+        )
     }
 }
 

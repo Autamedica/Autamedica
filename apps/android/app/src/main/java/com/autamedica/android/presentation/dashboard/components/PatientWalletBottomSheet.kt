@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
@@ -28,18 +30,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.WalletMovement
+import com.autamedica.android.domain.model.WalletTopupStatus
 import com.autamedica.android.presentation.common.AuModalBottomSheet
 import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
@@ -53,8 +60,15 @@ fun PatientWalletBottomSheet(
     onTopupClick: () -> Unit,
     onReserveClick: () -> Unit,
     modifier: Modifier = Modifier,
+    lockedCreditCents: Long = 0L,
+    movements: List<WalletMovement> = emptyList(),
+    isRefreshingWallet: Boolean = false,
+    topupStatus: WalletTopupStatus? = null,
+    onRefreshWallet: () -> Unit = {},
+    onDismissTopupStatus: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var selectedMovementForReceipt by remember { mutableStateOf<WalletMovement?>(null) }
 
     AuModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -64,6 +78,7 @@ fun PatientWalletBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Md),
             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
@@ -146,6 +161,21 @@ fun PatientWalletBottomSheet(
                     }
                 }
 
+                // Locked credit reserved for in-progress mixed payments
+                WalletLockedBalanceBanner(
+                    lockedCreditCents = lockedCreditCents,
+                    currency = walletCurrency,
+                )
+
+                // Webhook-safe top-up status banner (never promises accreditation before webhook)
+                topupStatus?.let { status ->
+                    WalletTopupStatusBanner(
+                        status = status,
+                        onRefresh = onRefreshWallet,
+                        onDismiss = onDismissTopupStatus,
+                    )
+                }
+
                 // Gift Consultations
                 Surface(
                     shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
@@ -190,6 +220,14 @@ fun PatientWalletBottomSheet(
                     }
                 }
             }
+
+            // Recent Wallet Movements & Credit Receipts
+            WalletMovementsSection(
+                movements = movements,
+                isRefreshing = isRefreshingWallet,
+                onRefresh = onRefreshWallet,
+                onSelectMovement = { movement -> selectedMovementForReceipt = movement },
+            )
 
             // Action Buttons
             Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
@@ -252,5 +290,12 @@ fun PatientWalletBottomSheet(
 
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
+    }
+
+    selectedMovementForReceipt?.let { movement ->
+        WalletMovementReceiptDialog(
+            movement = movement,
+            onDismiss = { selectedMovementForReceipt = null },
+        )
     }
 }

@@ -228,7 +228,10 @@ class ConsultationHubViewModel @Inject constructor(
                 }
                 startConsultationPaymentPolling(appointmentId)
             }
-            submission.copy(status = serverStatus)
+            submission.copy(
+                status = serverStatus,
+                reconciled = submission.reconciled || serverStatus == "approved",
+            )
         }
     }
 

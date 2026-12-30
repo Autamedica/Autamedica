@@ -396,6 +396,12 @@ fun AutamedicaBricksPaymentSheet(
                                     color = AutamedicaTokens.Colors.SkyAction,
                                 )
                             }
+                            Text(
+                                text = stringResource(R.string.bricks_payment_mixed_webhook_note),
+                                style = AutamedicaTokens.Typography.Badge,
+                                fontWeight = FontWeight.Normal,
+                                color = AutamedicaTokens.Colors.TextSecondary,
+                            )
                         }
                     }
                 }
@@ -530,19 +536,22 @@ fun AutamedicaBricksPaymentSheet(
                                                                 submitGuard.finish()
                                                                 result.fold(
                                                                     onSuccess = { submission ->
-                                                                        val normalizedStatus = submission.status.lowercase(java.util.Locale.ROOT)
-                                                                        when {
-                                                                            submission.fundedByCredit || normalizedStatus == "approved" -> {
+                                                                        val nextPhase = BricksPaymentPolicy.resolveSubmissionPhase(
+                                                                            session = session,
+                                                                            submission = submission,
+                                                                        )
+                                                                        when (nextPhase) {
+                                                                            BricksContainerPhase.APPROVED -> {
                                                                                 resolveBrickSubmitInPage(webViewRef.value, event.submitId, true)
                                                                                 phase = BricksContainerPhase.APPROVED
                                                                             }
-                                                                            normalizedStatus in setOf("pending", "in_process", "authorized") -> {
+                                                                            BricksContainerPhase.PENDING_CONFIRMATION -> {
                                                                                 resolveBrickSubmitInPage(webViewRef.value, event.submitId, true)
                                                                                 phase = BricksContainerPhase.PENDING_CONFIRMATION
                                                                             }
                                                                             else -> {
                                                                                 val code = BricksPaymentPolicy.sanitizeCode(
-                                                                                    normalizedStatus,
+                                                                                    submission.status.lowercase(java.util.Locale.ROOT),
                                                                                     "payment_rejected",
                                                                                 )
                                                                                 resolveBrickSubmitInPage(webViewRef.value, event.submitId, false, code)
@@ -689,14 +698,24 @@ fun AutamedicaBricksPaymentSheet(
                                 )
                             }
                             BricksContainerPhase.APPROVED -> {
+                                val approvedTitle = if (session.context == BricksPaymentContext.WALLET_TOPUP) {
+                                    stringResource(R.string.bricks_payment_topup_approved_title)
+                                } else {
+                                    stringResource(R.string.bricks_payment_approved_title)
+                                }
+                                val approvedBody = if (session.context == BricksPaymentContext.WALLET_TOPUP) {
+                                    stringResource(R.string.bricks_payment_topup_approved_body)
+                                } else {
+                                    stringResource(R.string.bricks_payment_approved_body)
+                                }
                                 BricksOutcomeCard(
                                     icon = Icons.Rounded.CheckCircle,
                                     iconTint = AutamedicaTokens.Colors.Success,
                                     surfaceColor = AutamedicaTokens.Colors.SuccessSurface,
                                     borderColor = AutamedicaTokens.Colors.SuccessBorder,
                                     titleColor = AutamedicaTokens.Colors.SuccessText,
-                                    title = stringResource(R.string.bricks_payment_approved_title),
-                                    body = stringResource(R.string.bricks_payment_approved_body),
+                                    title = approvedTitle,
+                                    body = approvedBody,
                                     diagnosticCode = null,
                                     primaryLabel = stringResource(R.string.bricks_payment_continue_cta),
                                     primaryIcon = Icons.Rounded.CheckCircle,
@@ -707,14 +726,28 @@ fun AutamedicaBricksPaymentSheet(
                                 )
                             }
                             BricksContainerPhase.PENDING_CONFIRMATION -> {
+                                val pendingTitle = when {
+                                    session.context == BricksPaymentContext.WALLET_TOPUP ->
+                                        stringResource(R.string.bricks_payment_topup_pending_title)
+                                    session.isMixedWalletPayment ->
+                                        stringResource(R.string.bricks_payment_mixed_pending_title)
+                                    else -> stringResource(R.string.bricks_payment_pending_title)
+                                }
+                                val pendingBody = when {
+                                    session.context == BricksPaymentContext.WALLET_TOPUP ->
+                                        stringResource(R.string.bricks_payment_topup_pending_body)
+                                    session.isMixedWalletPayment ->
+                                        stringResource(R.string.bricks_payment_mixed_pending_body)
+                                    else -> stringResource(R.string.bricks_payment_pending_body)
+                                }
                                 BricksOutcomeCard(
                                     icon = Icons.Rounded.Schedule,
                                     iconTint = AutamedicaTokens.Colors.WarningContent,
                                     surfaceColor = AutamedicaTokens.Colors.WarningSurface,
                                     borderColor = AutamedicaTokens.Colors.WarningBorder,
                                     titleColor = AutamedicaTokens.Colors.WarningContent,
-                                    title = stringResource(R.string.bricks_payment_pending_title),
-                                    body = stringResource(R.string.bricks_payment_pending_body),
+                                    title = pendingTitle,
+                                    body = pendingBody,
                                     diagnosticCode = null,
                                     primaryLabel = stringResource(R.string.bricks_payment_continue_cta),
                                     primaryIcon = Icons.Rounded.Schedule,

@@ -61,4 +61,5 @@ data class BricksSubmissionResult(
     val currency: String = "ARS",
     val fundedByCredit: Boolean = false,
     val reconciled: Boolean = false,
+    val credited: Boolean? = null,
 )

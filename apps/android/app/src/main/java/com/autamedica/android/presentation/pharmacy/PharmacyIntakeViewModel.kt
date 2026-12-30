@@ -786,7 +786,11 @@ class PharmacyIntakeViewModel @Inject constructor(
             if (verifiedStatus !in setOf("approved", "rejected", "refunded", "cancelled", "expired", "failed")) {
                 startStatusPolling(requestId)
             }
-            submission.copy(status = verifiedStatus, fundedByCredit = verifiedFunded)
+            submission.copy(
+                status = verifiedStatus,
+                fundedByCredit = verifiedFunded,
+                reconciled = submission.reconciled || verifiedFunded || serverVerification?.status == "approved",
+            )
         }
     }
 

@@ -14,6 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,8 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.domain.model.AppointmentStatus
+import com.autamedica.android.domain.model.WalletTopupStatus
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
 import com.autamedica.android.navigation.VIDEO_PREVIEW_APPOINTMENT_ID
 import com.autamedica.android.presentation.common.AuLoadingState
@@ -82,7 +87,22 @@ fun DashboardScreen(
     val market = LocalCareMarket.current
     val walletCurrency = uiState.walletCurrency?.takeIf { it == market?.currency }
     val uriHandler = LocalUriHandler.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var showMoreServicesSheet by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, uiState.walletTopupStatus, uiState.isWalletSheetOpen) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME &&
+                (uiState.walletTopupStatus == WalletTopupStatus.PENDING_WEBHOOK || uiState.isWalletSheetOpen)
+            ) {
+                viewModel.refreshWallet()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(uiState.checkoutUrlToLaunch) {
         val url = uiState.checkoutUrlToLaunch
@@ -290,6 +310,12 @@ fun DashboardScreen(
             walletBalanceCents = uiState.walletBalanceCents,
             walletCurrency = walletCurrency,
             freeConsultationsCount = uiState.freeConsultationsCount,
+            lockedCreditCents = uiState.walletLockedCreditCents,
+            movements = uiState.walletMovements,
+            isRefreshingWallet = uiState.isWalletRefreshing,
+            topupStatus = uiState.walletTopupStatus,
+            onRefreshWallet = viewModel::refreshWallet,
+            onDismissTopupStatus = viewModel::dismissWalletTopupStatus,
             onDismiss = { viewModel.setWalletSheetVisible(false) },
             onTopupClick = {
                 viewModel.setWalletSheetVisible(false)

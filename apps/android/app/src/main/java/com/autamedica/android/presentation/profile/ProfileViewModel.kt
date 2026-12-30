@@ -18,6 +18,9 @@ import com.autamedica.android.domain.model.RenaperLookupPolicy
 import com.autamedica.android.domain.model.RenaperSexId
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
+import com.autamedica.android.domain.model.WalletMovement
+import com.autamedica.android.domain.model.WalletReceiptFormatter
+import com.autamedica.android.domain.model.WalletTopupStatus
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.ProfileRepository
@@ -60,7 +63,11 @@ data class ProfileUiState(
     val birthDateInput: String = "",
     val patientGenderInput: String? = null,
     val walletBalanceCents: Long = 0L,
+    val walletLockedCreditCents: Long = 0L,
     val walletCurrency: String? = null,
+    val walletMovements: List<WalletMovement> = emptyList(),
+    val isWalletRefreshing: Boolean = false,
+    val walletTopupStatus: WalletTopupStatus? = null,
     val isTopupLoading: Boolean = false,
     val topupError: String? = null,
     val checkoutUrlToLaunch: String? = null,
@@ -299,7 +306,9 @@ class ProfileViewModel @Inject constructor(
                             birthDateInput = patientSnapshot?.birthDate.orEmpty(),
                             patientGenderInput = normalizeProfileGenderKey(patientSnapshot?.gender),
                             walletBalanceCents = walletResult.getOrNull()?.availableCreditCents ?: it.walletBalanceCents,
+                            walletLockedCreditCents = walletResult.getOrNull()?.lockedCreditCents ?: it.walletLockedCreditCents,
                             walletCurrency = walletResult.getOrNull()?.currency,
+                            walletMovements = walletResult.getOrNull()?.movements ?: it.walletMovements,
                             notificationPreferences = notificationPrefs,
                             notificationPreferencesError = null,
                             hasActivePushToken = notificationRepository.hasActiveFcmToken(),
@@ -481,12 +490,28 @@ class ProfileViewModel @Inject constructor(
 
     fun refreshWallet() {
         viewModelScope.launch {
-            walletRepository.getWalletBalanceDetails().onSuccess { balance ->
-                _uiState.update {
-                    it.copy(walletBalanceCents = balance.availableCreditCents, walletCurrency = balance.currency)
-                }
-            }
+            _uiState.update { it.copy(isWalletRefreshing = true) }
+            walletRepository.getWalletBalanceDetails().fold(
+                onSuccess = { balance ->
+                    _uiState.update {
+                        it.copy(
+                            walletBalanceCents = balance.availableCreditCents,
+                            walletLockedCreditCents = balance.lockedCreditCents,
+                            walletCurrency = balance.currency,
+                            walletMovements = balance.movements,
+                            isWalletRefreshing = false,
+                        )
+                    }
+                },
+                onFailure = {
+                    _uiState.update { it.copy(isWalletRefreshing = false) }
+                },
+            )
         }
+    }
+
+    fun dismissWalletTopupStatus() {
+        _uiState.update { it.copy(walletTopupStatus = null) }
     }
 
     fun setTopupDialogVisible(visible: Boolean) {
@@ -539,12 +564,16 @@ class ProfileViewModel @Inject constructor(
             idempotencyKey = idempotencyKey,
             formData = formData,
         )
-        return result.onSuccess {
+        return result.onSuccess { submission ->
+            val topupStatus = WalletReceiptFormatter.resolveTopupWebhookStatus(submission)
+            _uiState.update { it.copy(walletTopupStatus = topupStatus) }
             walletRepository.getWalletBalanceDetails().onSuccess { details ->
                 _uiState.update {
                     it.copy(
                         walletBalanceCents = details.availableCreditCents,
+                        walletLockedCreditCents = details.lockedCreditCents,
                         walletCurrency = details.currency ?: it.walletCurrency,
+                        walletMovements = details.movements,
                     )
                 }
             }
@@ -573,6 +602,7 @@ class ProfileViewModel @Inject constructor(
                             isTopupLoading = false,
                             topupError = null,
                             isTopupDialogOpen = false,
+                            walletTopupStatus = WalletTopupStatus.PENDING_WEBHOOK,
                         )
                     }
                 },
