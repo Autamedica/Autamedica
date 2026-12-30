@@ -295,6 +295,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANALOGOS-PROSTAGLANDINAS-OCULARES",
+    "name_es": "Análogos de las prostaglandinas F2α para uso oftálmico",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-74",
+    "source_pages": "2722, 2728, 2736-2737, 2739",
+    "category": "Antiglaucomatoso tópico - Análogo de PGF2α",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Profármacos éster o amida hidrolizados por esterasas corneales a agonistas del receptor FP (vía Gq/11-PLC-IP3-Ca2+) en músculo ciliar y red trabecular; aumentan el flujo de salida uveoescleral del humor acuoso (y trabecular vía NO en latanoprosteno bunod) mediante remodelación de la matriz extracelular por metaloproteinasas (pp. 2722, 2728, 2737).",
+    "class_guardia_alerts": [
+      "Primera línea en glaucoma de ángulo abierto e hipertensión ocular por posología cada 24 h y baja incidencia de efectos sistémicos (pp. 2736-2737).",
+      "No administrar más de una vez al día ni combinar dos análogos PGF2α: reduce paradójicamente el efecto hipotensor sobre la PIO.",
+      "Causa hiperpigmentación permanente del iris, crecimiento de pestañas, hiperemia conjuntival y atrofia de grasa orbitaria (Cuadro 74-8, p. 2736)."
+    ],
+    "cross_reactivity_notes": "Hipersensibilidad a benzalconio puede requerir formulación monodosis sin conservadores (p. ej., tafluprost, p. 2728, 2736).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), pp. 2722, 2728, 2736-2737, 2739.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANESTESICOS-GENERALES",
     "name_es": "Anestésicos generales intravenosos",
     "parent_family_id": null,
@@ -590,6 +609,24 @@
     "cross_reactivity_notes": "Antagonistas no peptídicos metabolizados extensamente por CYP3A4 (tolvaptán además sustrato e inhibidor de glucoproteína P); sin reactividad cruzada con diuréticos sulfonamídicos.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), pp. 1070-1074, 1076.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-VEGF-OCULARES",
+    "name_es": "Antagonistas del factor de crecimiento del endotelio vascular (VEGF) intravítreos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-74",
+    "source_pages": "2725-2726, 2750-2752",
+    "category": "Antiangiogénico intravítreo - Inhibidor de VEGF",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhiben la unión del VEGF-A (o su isoforma VEGF165 en pegaptanib) a los receptores endoteliales vasculares en la coroides y la retina, reduciendo la angiogénesis patológica, la permeabilidad vascular y el edema macular (pp. 2725, 2750-2752).",
+    "class_guardia_alerts": [
+      "CONTRAINDICADOS ante infección o inflamación ocular/periocular activa (p. 2752).",
+      "Vigilar elevación aguda de la PIO y endoftalmitis posinyección intravítrea; riesgo documentado de eventos tromboembólicos/ACV y uveítis grave (mayor con brolucizumab) (pp. 2751-2752)."
+    ],
+    "cross_reactivity_notes": "Anticuerpos/fragmentos monoclonales y proteínas de fusión recombinantes con riesgo raro de hipersensibilidad o anafilaxia e inflamación intraocular (pp. 2751-2752).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), pp. 2725-2726, 2750-2752.",
     "validation_status": "validated"
   },
   {
@@ -967,6 +1004,24 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANTIMICROBIANOS-DERM-TOPICOS",
+    "name_es": "Antimicrobianos y comedolíticos tópicos dermatológicos (acné/rosácea)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2781-2783, 2810-2811",
+    "category": "Dermatología tópica - Antiacneicos y antimicrobianos no sistémicos",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Agentes tópicos con actividad antibacteriana frente a Cutibacterium acnes, antiinflamatoria, comedolítica leve o inhibidora de tirosinasa utilizados en acné vulgar, rosácea papulopustulosa e hiperpigmentación posinflamatoria (pp. 2782, 2807, 2810).",
+    "class_guardia_alerts": [
+      "Asociar peróxido de benzoílo a antibióticos tópicos (clindamicina o eritromicina) en acné para prevenir resistencia bacteriana; nunca usar antibióticos tópicos en heridas quirúrgicas limpias (pp. 2782, 2810-2811).",
+      "Peróxido de benzoílo inactiva tretinoína convencional y causa tinción naranja-café al aplicarse simultáneamente con dapsona tópica o sulfacetamida (pp. 2772, 2810-2811)."
+    ],
+    "cross_reactivity_notes": "Irritación cutánea local y dermatitis por contacto irritativa/alérgica dependientes de concentración y vehículo (pp. 2782, 2810).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2781-2783, 2810-2811.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTIMUSCARINICOS",
     "name_es": "Antagonistas de los receptores muscarínicos",
     "parent_family_id": null,
@@ -1253,6 +1308,24 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-BIOLOGICOS-DERM-IL17-IL13",
+    "name_es": "Anticuerpos monoclonales dermatológicos dirigidos a IL-17A/F e IL-13",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2795-2800, 2802, 2815",
+    "category": "Dermatología sistémica - Biológicos dirigidos (psoriasis / dermatitis atópica)",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales subcutáneos que neutralizan citocinas clave de la inflamación cutánea: inhibición dual de IL-17A e IL-17F en psoriasis (bimekizumab) o bloqueo selectivo de IL-13 en dermatitis atópica Th2 (tralokinumab, lebrikizumab) (pp. 2796, 2799, 2802).",
+    "class_guardia_alerts": [
+      "Inhibidores duales IL-17A/IL-17F (bimekizumab) conllevan mayor riesgo de candidiasis mucocutánea y posible agravamiento de enfermedad intestinal inflamatoria (EII) (pp. 2799-2800).",
+      "Inhibidores de IL-13 (tralokinumab, lebrikizumab) pueden causar conjuntivitis, queratitis e infecciones respiratorias altas; completar vacunas apropiadas antes de iniciar y evitar vacunas vivas (p. 2802; FDA Ebglyss)."
+    ],
+    "cross_reactivity_notes": "Riesgo de hipersensibilidad a anticuerpos monoclonales y reacciones en sitio de inyección; sin reactividad cruzada obligada entre ejes IL-17 e IL-13 (pp. 2799-2802).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2795-2800, 2802, 2815.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-BLOQUEADORES-ACIDO-POTASIO",
     "name_es": "Bloqueadores de la producción de ácido que compiten con potasio (P-CAB)",
     "parent_family_id": null,
@@ -1423,6 +1496,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-CITOTOXICOS-TOPICOS-DERM",
+    "name_es": "Citotóxicos y antimitóticos tópicos dermatológicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2790-2792, 2814",
+    "category": "Dermatología tópica - Citodestructivos y antiqueratosis actínica",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Agentes tópicos que detienen la mitosis mediante inhibición de la polimerización de microtúbulos (podofilox/podofilina; tirbanibulina también inhibe Src cinasa) o inducen necrosis/apoptosis de queratinocitos displásicos (mebutato de ingenol) para verrugas anogenitales y queratosis actínica (Cuadro 75-10 pp. 2790, 2792, 2814).",
+    "class_guardia_alerts": [
+      "Respetar estrictamente el área máxima de superficie y duración del ciclo (podofilox ≤10 cm² y ≤0.5 mL/día; tirbanibulina 5 días consecutivos) para evitar absorción sistémica y ulceración grave (p. 2792; FDA labels).",
+      "Podofilina/podofilox contraindicados en embarazo y mucosas bucales; preferir podofilox purificado sobre resina de podofilo (p. 2792).",
+      "Evitar contacto periocular y peribucal; lavado inmediato de manos tras la aplicación (p. 2792; FDA Klisyri)."
+    ],
+    "cross_reactivity_notes": "Reacciones inflamatorias locales intensas (eritema, dolor, ulceración, prurito) compartidas por los citodestructivos tópicos (pp. 2792, 2814).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2790-2792, 2814.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-CORTICOESTEROIDES",
     "name_es": "Corticoesteroides sistémicos / Glucocorticoides",
     "parent_family_id": null,
@@ -1440,6 +1532,44 @@
     "cross_reactivity_notes": "Comparten metabolismo predominante vía CYP3A4 y unión a CBG/albúmina (dexametasona/metilprednisolona sin efecto mineralocorticoide relevante frente a hidrocortisona). En alergia medicamentosa sistémica grave, diferenciar reactividad a ésteres succinato sódico.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld, Jorge A. Iñiguez-Lluhí), pp. 1874–1911. [Páginas PDF: 1882–1908]",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CORTICOESTEROIDES-OFTALMICOS",
+    "name_es": "Glucocorticoides tópicos e intravítreos de uso oftálmico",
+    "parent_family_id": "FAM-CORTICOESTEROIDES",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2724, 2728, 2730, 2732, 2742-2744",
+    "category": "Antiinflamatorio oftálmico - Glucocorticoide ocular",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Agonistas de receptores intracelulares de glucocorticoides en tejidos oculares que suprimen la respuesta inflamatoria, la infiltración leucocitaria y fibroblástica en segmento anterior y posterior (pp. 2741-2744; cap. 50).",
+    "class_guardia_alerts": [
+      "CONTRAINDICADOS en queratitis epitelial herpética activa por HSV y empeoran queratitis micótica o por Acanthamoeba (pp. 2732, 2744).",
+      "Riesgo de glaucoma secundario de ángulo abierto (hasta 90% si hay antecedente familiar de glaucoma) y cataratas subcapsulares posteriores (p. 2744).",
+      "En úlcera corneal bacteriana, reservar solo tras varios días de antibiótico efectivo comprobado por cultivo y bajo vigilancia estrecha (p. 2730)."
+    ],
+    "cross_reactivity_notes": "Esteroides de metabolismo local rápido como etabonato de loteprednol reducen pero no eliminan el riesgo de hipertensión ocular inducida por esteroides (pp. 2728, 2744).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), pp. 2724, 2728, 2730, 2732, 2742-2744.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CORTICOESTEROIDES-TOPICOS-DERM",
+    "name_es": "Glucocorticoides tópicos dermatológicos (Clases 1 a 7)",
+    "parent_family_id": "FAM-CORTICOESTEROIDES",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2767-2768, 2809-2810",
+    "category": "Dermatología tópica - Corticoesteroides cutáneos",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Agonistas del receptor nuclear de glucocorticoides en epidermis y dermis con acción antiinflamatoria, antipruriginosa, vasoconstrictora e inmunosupresora local; se clasifican en 7 clases decrecientes de potencia según ensayo de vasoconstricción (Cuadro 75-3 pp. 2767-2768; Cap. 50).",
+    "class_guardia_alerts": [
+      "RIESGO DE ABSORCIÓN SISTÉMICA Y SUPRESIÓN DEL EJE HPA: máximo con clases 1-2 superpotentes/potentes, uso >2-3 semanas, superficies extensas, oclusión, barrera dañada o pacientes pediátricos (mayor relación superficie/masa) (pp. 2765, 2767-2768, 2809-2810).",
+      "NO usar compuestos fluorados ni potentes en cara, párpados, axilas, ingles ni genitales por riesgo de atrofia cutánea, estrías, telangiectasias, púrpura, dermatitis peribucal y rosácea esteroidea (pp. 2768, 2809-2810).",
+      "Aplicar 1 a 2 veces al día; mayor frecuencia no incrementa la respuesta clínica (p. 2768)."
+    ],
+    "cross_reactivity_notes": "Comparten toxicidad local (atrofia, estrías, foliculitis) y supresión sistémica del eje HPA dependiente de potencia, vehículo, oclusión y área corporal (pp. 2767-2768).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2767-2768, 2809-2810.",
     "validation_status": "validated"
   },
   {
@@ -1495,6 +1625,24 @@
     "cross_reactivity_notes": "Perfil farmacológico y de seguridad similar entre cromoglicato sódico y nedocromil sódico; administración inhalada obligatoria para efecto en vías respiratorias (pp. 1634, 1663).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1634, 1663.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-DESPIGMENTANTES-DERM",
+    "name_es": "Agentes despigmentantes dermatológicos (inhibidores de tirosinasa y fenólicos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2806-2807",
+    "category": "Dermatología tópica - Tratamiento de hiperpigmentación",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhiben la tirosinasa (enzima inicial de la melanogénesis) y/o degradan melanosomas y melanocitos mediante radicales reactivos de oxígeno para tratar hiperpigmentación epidérmica o despigmentación final en vitíligo extenso (pp. 2806-2807).",
+    "class_guardia_alerts": [
+      "La protección solar estricta es indispensable en todo régimen despigmentante (p. 2806).",
+      "Hidroquinona puede causar dermatitis y ocronosis exógena; monobenzona causa despigmentación PERMANENTE e irreversible y NUNCA debe usarse para melasma ni hiperpigmentación posinflamatoria (p. 2807)."
+    ],
+    "cross_reactivity_notes": "Derivados fenólicos/hidroquinona comparten potencial irritativo y sensibilizante cutáneo (p. 2807).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2806-2807.",
     "validation_status": "validated"
   },
   {
@@ -1590,6 +1738,24 @@
     "cross_reactivity_notes": "Antagonistas D2 centrales o periféricos (haloperidol, risperidona, metoclopramida) bloquean su eficacia terapéutica (p. 761).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 21 (Tratamiento de los trastornos degenerativos del SNC), pp. 758-767.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ECTOPARASITICIDAS-DERM",
+    "name_es": "Ectoparasiticidas tópicos (escabicidas y pediculicidas)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2789, 2812-2813",
+    "category": "Dermatología tópica - Antiparasitarios cutáneos",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Agentes tópicos que inducen neurotoxicidad y parálisis del ácaro o piojo (permetrina en canales de Na+, lindano hiperestimulación neuronal, spinosad estimulación SNC), asfixia por bloqueo de espiráculos (alcohol bencílico) o inhibición de metaloproteinasas ovicidas/pediculicidas (abametapir) (pp. 2789, 2812-2813).",
+    "class_guardia_alerts": [
+      "LINDANO es estrictamente de segunda línea con advertencia en recuadro negro por neurotoxicidad/convulsiones: CONTRAINDICADO en prematuros y trastornos convulsivos; evitar en <50 kg o barrera cutánea alterada (dermatitis atópica, psoriasis) (pp. 2789, 2812).",
+      "Respetar edades mínimas aprobadas (permetrina ≥2 meses; alcohol bencílico, abametapir y spinosad ≥6 meses) y evitar contacto ocular o ingestión (p. 2789)."
+    ],
+    "cross_reactivity_notes": "Permetrina puede presentar reacción cruzada con plantas de la familia del girasol (Asteraceae) causando dermatitis alérgica por contacto (p. 2812).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2789, 2812-2813.",
     "validation_status": "validated"
   },
   {
@@ -1742,6 +1908,25 @@
     "cross_reactivity_notes": "Clase químicamente homogénea de 4-quinolonas fluoradas; evitar exposición sistémica a la clase si existió tendinopatía, neuropatía irreversible o reacción grave previa por quinolonas.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2138, 2140.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-FOTOQUIMIOTERAPIA-DERM",
+    "name_es": "Fotosensibilizantes para fotoquimioterapia dermatológica (PUVA y PDT)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2774-2777",
+    "category": "Dermatología - Fotoquimioterapia (PUVA / Terapia fotodinámica)",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Agentes fotosensibilizantes exógenos activados por radiación UVA2 (320-340 nm, psoralenos como metoxsaleno con fotoadición al DNA y especies reactivas de oxígeno) o luz visible azul/roja (profármacos de protoporfirina IX en terapia fotodinámica) para inducir efectos antiproliferativos, inmunodepresores o citotoxicidad selectiva (Cuadro 75-6 pp. 2774-2777).",
+    "class_guardia_alerts": [
+      "EVITAR coadministración de fármacos fotosensibilizantes sistémicos (fenotiazinas, tiazidas, sulfonamidas, AINEs, sulfonilureas, tetraciclinas, benzodiacepinas) durante PUVA o PDT por riesgo de fototoxicidad grave (p. 2774).",
+      "Protección ocular con lentes bloqueadores de UVA en PUVA (daño retiniano/cataratas) y fotoprotección cutánea estricta ≥48 h tras PDT (t1/2 de porfirinas ~30 h) (pp. 2775-2777).",
+      "Riesgo dosis-dependiente de cáncer cutáneo no melanoma tras >200-250 sesiones de PUVA; no combinar PUVA con ciclosporina (pp. 2776, 2793)."
+    ],
+    "cross_reactivity_notes": "Fototoxicidad aguda (eritema, edema, vesiculación) es inherente a todos los esquemas PUVA y PDT; las contraindicaciones en embarazo no descartan riesgo fetal (Cuadro 75-6 p. 2775).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2774-2777.",
     "validation_status": "validated"
   },
   {
@@ -2102,6 +2287,23 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-LFA1-OCULARES",
+    "name_es": "Antagonistas de la integrina LFA-1/ICAM-1 para ojo seco",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-74",
+    "source_pages": "2745, 2752-2753",
+    "category": "Inmunomodulador oftálmico - Antagonista de LFA-1",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Inhiben la unión de la integrina LFA-1 (antígeno 1 asociado con la función linfocítica) a la molécula de adhesión intercelular 1 (ICAM-1), produciendo regulación a la baja de la inflamación de la superficie ocular mediada por linfocitos T (Cuadro 74-13, p. 2745).",
+    "class_guardia_alerts": [
+      "Formulación en goteros monodosis sin conservadores; retirar lentes de contacto antes de instilar y esperar 15 min antes de reinsertar (p. 2745)."
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada conocida con inhibidores de calcineurina (ciclosporina); ambos se emplean para queratoconjuntivitis seca inflamatoria (pp. 2745, 2753).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), pp. 2745, 2752-2753.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-NEURAMINIDASA",
     "name_es": "Inhibidores de la neuraminidasa viral (influenza)",
     "clinical_domain": "infectious_disease",
@@ -2188,6 +2390,24 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-RHO-CINASA",
+    "name_es": "Inhibidores de la Rho cinasa (ROCK) para uso oftálmico",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-74",
+    "source_pages": "2738-2740, 2753",
+    "category": "Antiglaucomatoso tópico - Inhibidor de Rho cinasa",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhiben la proteína cinasa de serina-treonina Rho (ROCK) en la red trabecular y el conducto de Schlemm, disminuyendo la densidad de fibras de tensión de actina y aumentando el flujo de salida trabecular del humor acuoso; también favorecen la adhesión y proliferación endotelial corneal (pp. 2738-2739, 2753).",
+    "class_guardia_alerts": [
+      "Hiperemia conjuntival frecuente, hemorragia subconjuntival, blefaritis, epífora y córnea verticillata pardo-dorada (pp. 2739-2740).",
+      "Rara vez producen edema epitelial corneal reticular (Cuadro 74-10, pp. 2739-2740)."
+    ],
+    "cross_reactivity_notes": "No se documenta reactividad cruzada con otras clases antiglaucomatosas; perfil local de hiperemia compartido entre netarsudil y ripasudil (Cuadro 74-10, p. 2739).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), pp. 2738-2740, 2753.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-SECRECION-ACTH",
     "name_es": "Inhibidores hipofisarios de la secreción de ACTH",
     "parent_family_id": null,
@@ -2241,6 +2461,42 @@
     "cross_reactivity_notes": "No muestran reactividad cruzada con anticuerpos anti-heparina/PF4 en TIH.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1328-1329, 1348.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-TYK2-DERM",
+    "name_es": "Inhibidores selectivos de tirosina cinasa 2 (TYK2) dermatológicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2800-2802",
+    "category": "Dermatología sistémica - Inmunomodulador oral dirigido (vía JAK-STAT/TYK2)",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Inhibición selectiva oral de TYK2 (miembro de la familia JAK) que bloquea la señalización dependiente de citocinas (IL-23, IL-12, IFN tipo I) implicadas en la patogenia de la psoriasis en placa (pp. 2800-2802).",
+    "class_guardia_alerts": [
+      "Descartar tuberculosis activa y latente antes de iniciar y completar vacunaciones; evitar vacunas vivas durante el tratamiento (p. 2801; FDA Sotyktu).",
+      "Evitar combinación con otros inmunodepresores sistémicos potentes; no recomendado en insuficiencia hepática grave (Child-Pugh C) (p. 2801; FDA Sotyktu)."
+    ],
+    "cross_reactivity_notes": "Comparte la familia de cinasas JAK-STAT con inhibidores JAK1/2/3, aunque con selectividad alostérica por TYK2; vigilar infecciones graves y perfil lipídico/CPK (pp. 2800-2802).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2800-2802.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INMUNOMODULADORES-TOPICOS-DERM",
+    "name_es": "Inmunomoduladores tópicos dermatológicos (TLR-7 y catequinas)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2790, 2794, 2814-2815",
+    "category": "Dermatología tópica - Inmunomoduladores locales",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Modificadores tópicos de la respuesta inmunitaria cutánea: imiquimod activa el receptor tipo toll 7 (TLR-7) induciendo IFN-α, TNF-α e IL-1/6/8/10/12; sinecatequinas ejercen actividad antioxidante, proapoptósica e inmunomoduladora local en verrugas anogenitales (pp. 2790, 2794, 2814).",
+    "class_guardia_alerts": [
+      "Las reacciones inflamatorias locales (eritema, ardor, erosión/ulceración, edema) ocurren en casi todos los pacientes y suelen correlacionarse con la respuesta clínica; limitar paquetes/ciclo en imiquimod (≤36 sobres/ciclo en queratosis actínica) (p. 2794).",
+      "Imiquimod puede provocar síntomas sistémicos seudogripales por absorción o liberación de citocinas (p. 2814)."
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada química entre imiquimod (imidazoquinolina) y sinecatequinas (extracto de té verde); evitar aplicación concomitante por irritación aditiva (p. 2794).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2790, 2794, 2814-2815.",
     "validation_status": "validated"
   },
   {
@@ -2807,6 +3063,44 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-RETINOIDES-SISTEMICOS",
+    "name_es": "Retinoides sistémicos (agonistas RAR/RXR orales)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2770-2773, 2810",
+    "category": "Dermatología sistémica - Retinoides orales",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Derivados naturales y sintéticos de la vitamina A que activan receptores nucleares RAR (α, β, γ) y/o RXR (α, β, γ), formando heterodímeros que se unen a elementos de respuesta al ácido retinoico (RARE) para modular proliferación, diferenciación epidérmica, secreción sebácea y apoptosis (pp. 2770-2771).",
+    "class_guardia_alerts": [
+      "TERATÓGENOS POTENTES SIN DOSIS SEGURA: contraindicación absoluta en embarazo, deseo gestacional o lactancia; exigir pruebas de embarazo negativas y anticoncepción estricta (1 mes tras isotretinoína; 3 años tras acitretina/etretinato) (pp. 2770-2773, 2810).",
+      "NO DAR junto con tetraciclinas por riesgo de seudotumor cerebral (hipertensión intracraneal benigna) (p. 2772).",
+      "Vigilar hipertrigliceridemia/hiperlipidemia, transaminasas, leucopenia, hipotiroidismo (bexaroteno), síntomas mucocutáneos y alteraciones óseas con uso prolongado (pp. 2771-2773)."
+    ],
+    "cross_reactivity_notes": "Toxicidad mucocutánea, metabólica (lípidos/hepática), hipertensión intracraneal con tetraciclinas y teratogenicidad son efectos de clase; acitretina se esterifica con etanol a etretinato (t1/2 80-160 días) (pp. 2770-2773).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2770-2773, 2810.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-RETINOIDES-TOPICOS",
+    "name_es": "Retinoides tópicos dermatológicos (RAR/RXR)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2769-2772, 2810",
+    "category": "Dermatología tópica - Retinoides cutáneos",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Activan receptores nucleares RAR (α, β, γ) y/o RXR en queratinocitos y dermis; normalizan la queratinización folicular, reducen Cutibacterium acnes e inflamación, e inhiben la proteína activadora 1 (AP-1) y metaloproteinasas en fotoenvejecimiento; los agonistas RXR (alitretinoína, bexaroteno) inducen apoptosis en lesiones malignas cutáneas (pp. 2769-2772).",
+    "class_guardia_alerts": [
+      "Evitar su uso durante el embarazo pese a baja absorción sistémica; alitretinoína y bexaroteno en gel pueden causar daño fetal (Cuadro 75-4 pp. 2769-2770, 2772).",
+      "Causan eritema, descamación, xerosis y fotosensibilidad con riesgo de quemaduras solares graves; iniciar en noches alternas con emolientes y fotoprotección (pp. 2772, 2810).",
+      "Tretinoína convencional es fotolábil e inactivada por peróxido de benzoílo (separar horarios o usar adapaleno/microesferas); evitar DEET con alitretinoína/bexaroteno (pp. 2772, 2810)."
+    ],
+    "cross_reactivity_notes": "Irritación cutánea y fotosensibilidad son compartidas por toda la clase en grado variable (tazaroteno ++++ > bexaroteno +++ > tretinoína/alitretinoína ++ > adapaleno/trifaroteno +; Cuadro 75-4 pp. 2769-2770).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2769-2772, 2810.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-SALICILATOS",
     "name_es": "Salicilatos",
     "parent_family_id": "FAM-NSAID",
@@ -2884,6 +3178,23 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-TERAPIA-FOTODINAMICA-OCULAR",
+    "name_es": "Fotosensibilizadores para terapia fotodinámica ocular",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-74",
+    "source_pages": "2750-2751",
+    "category": "Oftalmología retiniana - Terapia fotodinámica",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Fármacos fotosensibilizadores administrados por vía intravenosa que, al activarse en la circulación coroidea por un láser frío no térmico en presencia de O2, generan radicales libres, daño endotelial selectivo, activación plaquetaria y oclusión trombótica de membranas neovasculares coroideas (Cuadro 74-15, p. 2751).",
+    "class_guardia_alerts": [
+      "Fotosensibilización cutánea y ocular intensa durante 5 días: evitar luz solar directa o luces interiores brillantes (p. 2751)."
+    ],
+    "cross_reactivity_notes": "Derivado porfirínico; precaución en porfiria y ante hipersensibilidad a porfirinas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), pp. 2750-2751.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-TETRACICLINAS",
     "name_es": "Tetraciclinas",
     "clinical_domain": "infectious_disease",
@@ -2915,6 +3226,24 @@
     "cross_reactivity_notes": "Los efectos adversos principales (retención hídrica, insuficiencia cardiaca, fracturas, edema macular) son efectos de clase PPARγ; la hepatotoxicidad idiosincrásica grave que motivó el retiro de troglitazona es rara con pioglitazona y rosiglitazona (pp. 1939-1940).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1938-1940, 1949, 1951, 1956.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TOPICOS-DERM-DIVERSOS",
+    "name_es": "Agentes dermatológicos tópicos diversos (TRPV1, ODC, barrera y antipsoriásicos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2806, 2808, 2816",
+    "category": "Dermatología tópica - Misceláneos (dolor neuropático, hirsutismo, psoriasis, barrera)",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Agentes tópicos con mecanismos específicos: desensibilización de canales TRPV1 y depleción de sustancia P (capsaicina), inhibición de ornitina descarboxilasa folicular (eflornitina), barrera física contra urushiol (bentoquatam) y acción antiproliferativa local en psoriasis/alopecia areata (antralina) (pp. 2806, 2808).",
+    "class_guardia_alerts": [
+      "Capsaicina en parche de alta concentración (8%) debe ser administrada exclusivamente por profesionales de salud con guantes de nitrilo en área ventilada; nunca sobre piel lesionada (p. 2808; FDA Qutenza).",
+      "Antralina provoca dermatitis irritativa intensa y manchas persistentes en piel, pelo, uñas y textiles (p. 2808)."
+    ],
+    "cross_reactivity_notes": "Grupo heterogéneo sin reactividad cruzada inmunitaria compartida entre sus miembros (pp. 2806, 2808).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2806, 2808, 2816.",
     "validation_status": "validated"
   },
   {
