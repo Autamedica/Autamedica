@@ -502,6 +502,26 @@ class PharmacyDispatchRepositoryImplTest {
     }
 
     @Test
+    fun `reconfirmDoctorPresence decodes online and last_seen_at from heartbeat_my_doctor_presence RPC`() = runTest {
+        authenticateDoctor("doc-user-presence-1")
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody("""{"online":true,"last_seen_at":"2026-12-30T14:22:00Z"}"""),
+        )
+
+        val result = repository.reconfirmDoctorPresence()
+
+        assertThat(result.isSuccess).isTrue()
+        val confirmation = result.getOrThrow()
+        assertThat(confirmation.online).isTrue()
+        assertThat(confirmation.lastSeenAt).isEqualTo("2026-12-30T14:22:00Z")
+        val request = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+        assertThat(request?.path).contains("rpc/heartbeat_my_doctor_presence")
+    }
+
+    @Test
     fun `forbidden consultation finish never falls back to direct clinical updates`() = runTest {
         authenticateDoctor("doc-uuid-1")
         mockWebServer.enqueue(

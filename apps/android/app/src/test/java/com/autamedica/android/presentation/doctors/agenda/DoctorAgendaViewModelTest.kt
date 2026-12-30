@@ -5,23 +5,33 @@ import com.autamedica.android.presentation.doctors.agenda.components.buildSchedu
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.domain.model.DispatchClaimResult
 import com.autamedica.android.domain.model.DoctorAvailabilitySlot
 import com.autamedica.android.domain.model.DoctorBookingInfo
+import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorOnDutyPharmacyState
+import com.autamedica.android.domain.model.DoctorPresenceConfirmation
 import com.autamedica.android.domain.model.DoctorProfile
 import com.autamedica.android.domain.model.DoctorStats
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.domain.model.PatientDetail
 import com.autamedica.android.domain.model.PatientSummary
 import com.autamedica.android.domain.model.PharmacyClaimResult
 import com.autamedica.android.domain.model.PharmacyConsultationRequest
+import com.autamedica.android.domain.model.PharmacyDispatchRequest
+import com.autamedica.android.domain.model.PortalNotification
 import com.autamedica.android.domain.model.RequestStatusResponse
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.DoctorRepository
+import com.autamedica.android.domain.repository.NotificationRepository
+import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.autamedica.android.domain.repository.PharmacyOnDemandRepository
+import com.autamedica.android.domain.repository.TelemedicineRepository
+import com.autamedica.android.domain.repository.TelemedicineSessionInfo
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -29,6 +39,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -407,6 +420,130 @@ class DoctorAgendaViewModelTest {
         )
         assertThat(arStart).isEqualTo("2026-12-07T14:15:00-03:00")
         assertThat(arEnd).isEqualTo("2026-12-07T15:00:00-03:00")
+    }
+
+    @Test
+    fun `agenda surfaces 1-tap presence confirmation, live attendance state and paid notices`() = runTest {
+        val liveAppointment = Appointment(
+            id = "agenda-live-1",
+            patientId = "pat-1",
+            doctorId = "doc-profile-1",
+            startTime = java.time.OffsetDateTime.now().plusMinutes(10).toString(),
+            endTime = null,
+            durationMinutes = 30,
+            type = AppointmentType.TELEMEDICINE,
+            status = AppointmentStatus.CONFIRMED,
+            notes = "Control",
+            meetingUrl = "room-agenda-1",
+        )
+        appointmentRepository.appointments.clear()
+        appointmentRepository.appointments.add(liveAppointment)
+
+        val dispatchRepo = object : PharmacyDispatchRepository {
+            private val emptyOffers = MutableStateFlow<List<PharmacyDispatchRequest>>(emptyList())
+            override suspend fun getDoctorDutyStatus(doctorId: String): Result<DoctorDutyStatus> =
+                Result.success(DoctorDutyStatus(doctorId = doctorId))
+            override suspend fun setDoctorDutyStatus(
+                doctorId: String,
+                isOnDuty: Boolean,
+                activeTiers: List<String>,
+            ): Result<Unit> = Result.success(Unit)
+            override suspend fun sendDoctorHeartbeat(doctorId: String): Result<Unit> = Result.success(Unit)
+            override suspend fun reconfirmDoctorPresence(): Result<DoctorPresenceConfirmation> =
+                Result.success(DoctorPresenceConfirmation(online = true, lastSeenAt = "2026-12-30T16:00:00Z"))
+            override fun observeSearchingRequests(): StateFlow<List<PharmacyDispatchRequest>> = emptyOffers.asStateFlow()
+            override suspend fun claimPharmacyRequest(requestId: String, doctorId: String): Result<DispatchClaimResult> =
+                Result.failure(NotImplementedError())
+            override suspend fun updateDispatchRequestStatus(requestId: String, status: String): Result<Unit> =
+                Result.success(Unit)
+            override suspend fun finishPharmacyRequest(doctorId: String, requestId: String): Result<Unit> =
+                Result.success(Unit)
+            override suspend fun createPatientDispatchRequest(
+                patientDni: String,
+                patientPhone: String,
+                patientName: String?,
+                tierRequested: String,
+                symptomSummary: String?,
+                patientCpf: String?,
+                careCountry: String?,
+                referralCode: String?,
+                acceptedTeleconsultation: Boolean,
+            ): Result<PharmacyDispatchRequest> = Result.failure(NotImplementedError())
+            override fun observePatientRequest(requestId: String): Flow<PharmacyDispatchRequest> = flowOf()
+            override suspend fun getActiveOnDutyDoctors(): Result<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>> =
+                Result.success(emptyList())
+            override fun observeActiveOnDutyDoctors(): Flow<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>> =
+                flowOf(emptyList())
+        }
+        val telemedicineRepo = object : TelemedicineRepository {
+            override suspend fun getSession(sessionId: String): Result<TelemedicineSessionInfo> =
+                Result.failure(NotImplementedError())
+            override suspend fun getJoinableAppointmentIds(appointments: List<Appointment>): Result<Set<String>> =
+                Result.success(setOf(liveAppointment.id))
+            override suspend fun getLiveAttendanceStates(
+                appointments: List<Appointment>,
+            ): Result<Map<String, LiveAttendanceState>> =
+                Result.success(mapOf(liveAppointment.id to LiveAttendanceState.IN_ATTENDANCE))
+            override suspend fun updateCallStatus(callId: String, status: String): Result<Unit> =
+                Result.success(Unit)
+        }
+        val noticesFlow = MutableStateFlow(
+            listOf(
+                PortalNotification(
+                    id = "paid-agenda-1",
+                    userId = "user-1",
+                    audience = "doctor",
+                    type = "event_appointment_payment_confirmed",
+                    title = "Consulta confirmada",
+                    body = "Paciente confirmó consulta pagada.",
+                    readAt = null,
+                ),
+            ),
+        )
+        val notificationRepo = object : NotificationRepository {
+            override suspend fun registerFcmToken(token: String): Result<Unit> = Result.success(Unit)
+            override suspend fun clearFcmToken(): Result<Unit> = Result.success(Unit)
+            override fun getCachedToken(): String? = null
+            override suspend fun getNotifications(limit: Int): Result<List<PortalNotification>> =
+                Result.success(noticesFlow.value)
+            override fun observeNotifications(): StateFlow<List<PortalNotification>> = noticesFlow.asStateFlow()
+            override fun observeUnreadCount(): StateFlow<Int> = MutableStateFlow(1).asStateFlow()
+            override suspend fun markAsRead(id: String): Result<Unit> {
+                noticesFlow.value = noticesFlow.value.map {
+                    if (it.id == id) it.copy(readAt = "2026-12-30T16:05:00Z") else it
+                }
+                return Result.success(Unit)
+            }
+            override suspend fun markAllAsRead(): Result<Unit> = Result.success(Unit)
+            override suspend fun startRealtimeListener() {}
+            override fun showLocalNotification(title: String, body: String, category: String, deepLink: String?) {}
+        }
+
+        val viewModel = DoctorAgendaViewModel(
+            appointmentRepository = appointmentRepository,
+            doctorRepository = doctorRepository,
+            authRepository = authRepository,
+            pharmacyOnDemandRepository = pharmacyOnDemandRepository,
+            pharmacyDispatchRepository = dispatchRepo,
+            telemedicineRepository = telemedicineRepo,
+            notificationRepository = notificationRepo,
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.liveAttendanceStates[liveAppointment.id])
+            .isEqualTo(LiveAttendanceState.IN_ATTENDANCE)
+        assertThat(viewModel.uiState.value.paidAppointmentNotices.map { it.id })
+            .containsExactly("paid-agenda-1")
+
+        viewModel.reconfirmPresence()
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.presenceLastConfirmedAt).isEqualTo("2026-12-30T16:00:00Z")
+        assertThat(viewModel.uiState.value.presenceError).isNull()
+
+        viewModel.markPaidAppointmentNoticeRead("paid-agenda-1")
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.paidAppointmentNotices).isEmpty()
     }
 
     @Test

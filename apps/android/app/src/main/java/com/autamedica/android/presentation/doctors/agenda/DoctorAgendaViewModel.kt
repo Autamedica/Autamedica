@@ -13,13 +13,20 @@ import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentTransitionRules
 import com.autamedica.android.domain.model.DoctorAvailabilitySlot
 import com.autamedica.android.domain.model.DoctorOnDutyPharmacyState
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.domain.model.PortalNotification
 import com.autamedica.android.domain.model.SchedulingConflictException
+import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
+import com.autamedica.android.domain.model.selectUnreadPaidAppointmentNotices
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.DoctorRepository
+import com.autamedica.android.domain.repository.NotificationRepository
+import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.autamedica.android.domain.repository.PharmacyOnDemandRepository
+import com.autamedica.android.domain.repository.TelemedicineRepository
 import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.presentation.common.UiErrorMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -77,6 +84,11 @@ data class DoctorAgendaUiState(
     val doctorPatients: List<PatientSummary> = emptyList(),
     val pharmacyOnDutyState: DoctorOnDutyPharmacyState = DoctorOnDutyPharmacyState(),
     val claimingPharmacyRequestId: String? = null,
+    val liveAttendanceStates: Map<String, LiveAttendanceState> = emptyMap(),
+    val paidAppointmentNotices: List<PortalNotification> = emptyList(),
+    val isReconfirmingPresence: Boolean = false,
+    val presenceLastConfirmedAt: String? = null,
+    val presenceError: String? = null,
     val error: String? = null,
 ) {
     val canCreateAppointment: Boolean
@@ -164,6 +176,9 @@ class DoctorAgendaViewModel @Inject constructor(
     private val doctorRepository: DoctorRepository,
     private val authRepository: AuthRepository,
     private val pharmacyOnDemandRepository: PharmacyOnDemandRepository,
+    private val pharmacyDispatchRepository: PharmacyDispatchRepository? = null,
+    private val telemedicineRepository: TelemedicineRepository? = null,
+    private val notificationRepository: NotificationRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DoctorAgendaUiState())
@@ -172,6 +187,7 @@ class DoctorAgendaViewModel @Inject constructor(
     private var identityJob: Job? = null
     private var appointmentsJob: Job? = null
     private var availabilityJob: Job? = null
+    private var notificationsJob: Job? = null
     private var pendingFocusAppointmentId: String? = null
 
     init {
@@ -217,6 +233,56 @@ class DoctorAgendaViewModel @Inject constructor(
                     SecureLog.error("[DoctorAgenda] Failed claiming request $requestId", error)
                     _uiState.update { it.copy(claimingPharmacyRequestId = null, error = UiErrorMapper.map(error, copyForDoctor("No se pudo aceptar la solicitud", "Não foi possível aceitar a solicitação"))) }
                 }
+        }
+    }
+
+    fun reconfirmPresence() {
+        val state = _uiState.value
+        val dispatchRepo = pharmacyDispatchRepository ?: return
+        if (!state.access.canPractice || state.doctorId.isBlank() || state.isReconfirmingPresence) return
+
+        _uiState.update { it.copy(isReconfirmingPresence = true, presenceError = null) }
+        viewModelScope.launch {
+            dispatchRepo.reconfirmDoctorPresence()
+                .onSuccess { confirmation ->
+                    if (state.pharmacyOnDutyState.isOnDuty) {
+                        runCatching { dispatchRepo.sendDoctorHeartbeat(state.doctorId) }
+                    }
+                    _uiState.update { current ->
+                        current.copy(
+                            isReconfirmingPresence = false,
+                            presenceLastConfirmedAt = confirmation.lastSeenAt ?: OffsetDateTime.now().toString(),
+                            presenceError = null,
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    SecureLog.warn("[DoctorAgenda] Presence reconfirmation failed: ${error.message}")
+                    _uiState.update { current ->
+                        current.copy(
+                            isReconfirmingPresence = false,
+                            presenceError = UiErrorMapper.map(
+                                error,
+                                copyForDoctor(
+                                    "No se pudo reconfirmar tu presencia",
+                                    "Não foi possível reconfirmar sua presença",
+                                ),
+                            ),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun markPaidAppointmentNoticeRead(notificationId: String) {
+        if (notificationId.isBlank()) return
+        _uiState.update { state ->
+            state.copy(
+                paidAppointmentNotices = state.paidAppointmentNotices.filterNot { it.id == notificationId },
+            )
+        }
+        viewModelScope.launch {
+            notificationRepository?.markAsRead(notificationId)
         }
     }
 
@@ -566,12 +632,31 @@ class DoctorAgendaViewModel @Inject constructor(
             ensureActive()
             val doctorId = access.profile?.id
             if (!access.canPractice || doctorId.isNullOrBlank()) {
+                notificationsJob?.cancel()
                 _uiState.value = DoctorAgendaUiState(access = access, isLoading = false)
                 return@launch
             }
             _uiState.update { it.copy(doctorId = doctorId, access = access) }
+            observePaidAppointmentNotices()
             loadAppointments()
             loadAvailability()
+        }
+    }
+
+    private fun observePaidAppointmentNotices() {
+        val repo = notificationRepository ?: return
+        notificationsJob?.cancel()
+        notificationsJob = viewModelScope.launch {
+            launch {
+                runCatching { repo.getNotifications() }
+            }
+            repo.observeNotifications().collect { notifications ->
+                _uiState.update { state ->
+                    state.copy(
+                        paidAppointmentNotices = selectUnreadPaidAppointmentNotices(notifications),
+                    )
+                }
+            }
         }
     }
 
@@ -600,10 +685,14 @@ class DoctorAgendaViewModel @Inject constructor(
                         }
                     }
 
+                    val liveAttendanceStates = resolveLiveAttendanceStates(appts)
+                    ensureActive()
+
                     _uiState.update {
                         it.copy(
                             appointments = appts,
                             patientNames = nameMap,
+                            liveAttendanceStates = liveAttendanceStates,
                             isLoading = false,
                             isRefreshing = false,
                             error = null,
@@ -726,6 +815,32 @@ class DoctorAgendaViewModel @Inject constructor(
                     _uiState.update { it.copy(isContextLoading = false) }
                 }
         }
+    }
+
+    private suspend fun resolveLiveAttendanceStates(
+        appointments: List<Appointment>,
+    ): Map<String, LiveAttendanceState> {
+        val candidates = appointments.filter {
+            it.isTelemedicineJoinCandidate() || it.status == AppointmentStatus.IN_PROGRESS
+        }
+        if (candidates.isEmpty()) return emptyMap()
+        val repo = telemedicineRepository
+        if (repo != null) {
+            return repo.getLiveAttendanceStates(candidates).getOrDefault(emptyMap())
+        }
+        return candidates.mapNotNull { apt ->
+            if (apt.status == AppointmentStatus.IN_PROGRESS) {
+                apt.id to LiveAttendanceState.IN_ATTENDANCE
+            } else {
+                null
+            }
+        }.toMap()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        notificationsJob?.cancel()
+        notificationsJob = null
     }
 }
 

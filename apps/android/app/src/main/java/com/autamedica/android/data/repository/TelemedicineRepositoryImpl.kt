@@ -3,6 +3,8 @@ package com.autamedica.android.data.repository
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.data.remote.invokeEdgeFunctionJson
 import com.autamedica.android.domain.model.Appointment
+import com.autamedica.android.domain.model.AppointmentStatus
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
 import com.autamedica.android.domain.repository.IceServerInfo
 import com.autamedica.android.domain.repository.TelemedicineRepository
@@ -240,10 +242,45 @@ class TelemedicineRepositoryImpl @Inject constructor(
             return@runCatching emptySet()
         }
 
+        val (liveSessions, legacyCalls) = fetchLiveSessionAndCallReferences(candidateAppointments)
+        deriveJoinableAppointmentIds(
+            appointments = candidateAppointments,
+            legacyCalls = legacyCalls,
+            liveSessions = liveSessions,
+        )
+    }.onFailure {
+        SecureLog.error("[Telemedicine] Failed resolving joinable appointments", it)
+    }
+
+    override suspend fun getLiveAttendanceStates(
+        appointments: List<Appointment>,
+    ): Result<Map<String, LiveAttendanceState>> = runCatching {
+        val candidateAppointments = appointments
+            .filter { it.isTelemedicineJoinCandidate() || it.status == AppointmentStatus.IN_PROGRESS }
+            .distinctBy { it.id }
+
+        if (candidateAppointments.isEmpty()) {
+            return@runCatching emptyMap()
+        }
+
+        val (liveSessions, legacyCalls) = fetchLiveSessionAndCallReferences(candidateAppointments)
+        deriveLiveAttendanceStates(
+            appointments = candidateAppointments,
+            legacyCalls = legacyCalls,
+            liveSessions = liveSessions,
+        )
+    }.onFailure {
+        SecureLog.error("[Telemedicine] Failed resolving live attendance states", it)
+    }
+
+    private suspend fun fetchLiveSessionAndCallReferences(
+        candidateAppointments: List<Appointment>,
+    ): Pair<List<LiveSessionReference>, List<LegacyCallReference>> {
+        val candidateIds = candidateAppointments.map { it.id }
         val liveSessions = supabaseClient.postgrest
             .from("telemedicine_sessions")
             .select(Columns.list("appointment_id", "status")) {
-                filter { isIn("appointment_id", candidateAppointments.map { it.id }) }
+                filter { isIn("appointment_id", candidateIds) }
             }
             .decodeList<LiveSessionAvailabilityDto>()
             .map { LiveSessionReference(appointmentId = it.appointmentId, status = it.status) }
@@ -253,13 +290,26 @@ class TelemedicineRepositoryImpl @Inject constructor(
             .distinct()
 
         val uuidIdentifiers = identifiers.filter { it.isUuid() }
+        val uuidAppointmentIds = candidateIds.filter { it.isUuid() }
 
         val legacyCalls = buildList {
+            if (uuidAppointmentIds.isNotEmpty()) {
+                runCatching {
+                    supabaseClient.postgrest
+                        .from("calls")
+                        .select(Columns.list("id", "room_id", "appointment_id", "status")) {
+                            filter { isIn("appointment_id", uuidAppointmentIds) }
+                        }
+                        .decodeList<CallAvailabilityDto>()
+                        .map { it.toReference() }
+                }.onSuccess { addAll(it) }
+            }
+
             if (uuidIdentifiers.isNotEmpty()) {
                 addAll(
                     supabaseClient.postgrest
                         .from("calls")
-                        .select(Columns.list("id", "room_id", "status")) {
+                        .select(Columns.list("id", "room_id", "appointment_id", "status")) {
                             filter { isIn("id", uuidIdentifiers) }
                         }
                         .decodeList<CallAvailabilityDto>()
@@ -271,7 +321,7 @@ class TelemedicineRepositoryImpl @Inject constructor(
                 addAll(
                     supabaseClient.postgrest
                         .from("calls")
-                        .select(Columns.list("id", "room_id", "status")) {
+                        .select(Columns.list("id", "room_id", "appointment_id", "status")) {
                             filter { isIn("room_id", identifiers) }
                         }
                         .decodeList<CallAvailabilityDto>()
@@ -280,13 +330,7 @@ class TelemedicineRepositoryImpl @Inject constructor(
             }
         }.distinctBy { it.id }
 
-        deriveJoinableAppointmentIds(
-            appointments = candidateAppointments,
-            legacyCalls = legacyCalls,
-            liveSessions = liveSessions,
-        )
-    }.onFailure {
-        SecureLog.error("[Telemedicine] Failed resolving joinable appointments", it)
+        return liveSessions to legacyCalls
     }
 
     private suspend fun findCallForIdentifier(identifier: String): CallDto? {
@@ -471,12 +515,14 @@ private data class CallDto(
 private data class CallAvailabilityDto(
     val id: String,
     @SerialName("room_id") val roomId: String,
+    @SerialName("appointment_id") val appointmentId: String? = null,
     val status: String,
 ) {
     fun toReference() = LegacyCallReference(
         id = id,
         roomId = roomId,
         status = status,
+        appointmentId = appointmentId,
     )
 }
 

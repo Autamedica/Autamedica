@@ -49,9 +49,11 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.presentation.doctors.agenda.agendaLocalDate
 import com.autamedica.android.presentation.doctors.agenda.agendaLocalHour
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
+import com.autamedica.android.presentation.doctors.common.LiveAttendanceStatusChip
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuTextPrimary
@@ -81,6 +83,7 @@ fun DoctorTimelineView(
     onBookSlot: ((hourStr: String) -> Unit)?,
     onStartCall: (appointmentId: String) -> Unit,
     modifier: Modifier = Modifier,
+    liveAttendanceStates: Map<String, LiveAttendanceState> = emptyMap(),
 ) {
     // Current time ticker (updates every 30s)
     var currentTime by remember { mutableStateOf(LocalTime.now()) }
@@ -229,6 +232,8 @@ fun DoctorTimelineView(
                             TimelineAppointmentCard(
                                 appointment = appt,
                                 patientName = getPatientName(appt),
+                                liveAttendanceState = liveAttendanceStates[appt.id]
+                                    ?: LiveAttendanceState.NONE,
                                 onClick = { onSelectAppointment(appt) },
                                 onStartCall = { onStartCall(appt.id) },
                             )
@@ -250,6 +255,7 @@ fun DoctorTimelineView(
 private fun TimelineAppointmentCard(
     appointment: Appointment,
     patientName: String,
+    liveAttendanceState: LiveAttendanceState,
     onClick: () -> Unit,
     onStartCall: () -> Unit,
 ) {
@@ -302,6 +308,11 @@ private fun TimelineAppointmentCard(
                     )
 
                     AppointmentStatusBadge(status = appointment.status)
+                }
+
+                if (liveAttendanceState != LiveAttendanceState.NONE) {
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
+                    LiveAttendanceStatusChip(state = liveAttendanceState)
                 }
 
                 Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
