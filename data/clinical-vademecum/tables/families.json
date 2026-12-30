@@ -171,6 +171,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-AGONISTAS-GNRH",
+    "name_es": "Agonistas de la hormona liberadora de gonadotropinas (GnRH / LHRH)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2692-2696, 2711-2712",
+    "category": "Hormonoterapia oncológica - Castración médica / Supresión ovárica",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Análogos sintéticos de acción prolongada 100 veces más potentes que la GnRH natural que, tras una liberación inicial transitoria de LH/FSH (destello hormonal de 1-2 semanas), inducen desensibilización y regulación a la baja de los receptores de GnRH en la adenohipófisis, logrando niveles de castración de testosterona (≤50 ng/100 mL) en varones a las 3-4 semanas o supresión estrogénica posmenopáusica en mujeres (pp. 2694-2696, 2711-2712).",
+    "class_guardia_alerts": [
+      "FENÓMENO DEL PICO DE TESTOSTERONA (tumor flare): en varones con cáncer prostático metastásico puede desencadenar dolor óseo agudo, compresión medular u obstrucción vesical durante 2-3 semanas; cubrir con antagonista AR oral durante 2-4 semanas o preferir antagonista de GnRH (pp. 2695-2696, 2711).",
+      "Aumento pequeño pero significativo del riesgo de diabetes mellitus y cardiopatía coronaria (bajo advertencia de la FDA desde 2010), además de osteoporosis, fracturas, pérdida de masa muscular, anemia, bochornos y disfunción sexual (pp. 2696, 2711).",
+      "En mujeres premenopáusicas con cáncer mamario ER+ se combinan con tamoxifeno, IA o fulvestrant; no presentan interacciones metabólicas CYP mayores documentadas (pp. 2692, 2696, 2711-2712)."
+    ],
+    "cross_reactivity_notes": "Todos los agonistas de GnRH de depósito (leuprolida, goserelina, triptorelina, histrelina, buserelina) comparten el mecanismo de regulación a la baja hipofisaria, el pico inicial de testosterona y el perfil de toxicidad por hipogonadismo (pp. 2695-2696, 2711-2712).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2692-2696, 2711-2712.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-AGONISTAS-MELATONINA",
     "name_es": "Agonistas de los receptores de melatonina (MT1/MT2)",
     "parent_family_id": null,
@@ -464,6 +483,25 @@
     "validation_status": "extracted_pending_review"
   },
   {
+    "id": "FAM-ANTAGONISTAS-GNRH",
+    "name_es": "Antagonistas del receptor de GnRH (LHRH)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2693-2694, 2696-2697, 2712",
+    "category": "Hormonoterapia oncológica - Antagonista directo de GnRH",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Antagonistas competitivos reversibles del receptor hipofisario de GnRH que bloquean de forma inmediata la secreción de LH y FSH sin estimular liberación inicial, reduciendo rápidamente la testosterona sérica a niveles de castración sin fenómeno de pico hormonal (pp. 2694, 2696-2697, 2712).",
+    "class_guardia_alerts": [
+      "Evitan el pico inicial de testosterona y la reactivación tumoral aguda; suprimen más eficazmente la FSH y muestran menor incidencia de eventos cardiovasculares mayores que los agonistas de GnRH (pp. 2697, 2712).",
+      "Riesgo de prolongación del intervalo QT/QTc por privación androgénica (documentado en degarelix y relugolix); evaluar ECG basal y electrolitos (pp. 2697, 2712).",
+      "Los antagonistas peptídicos antiguos (abarelix retirado, cetrorelix) se asocian a reacciones alérgicas sistémicas graves, ausentes en degarelix y en el antagonista oral no peptídico relugolix (p. 2697)."
+    ],
+    "cross_reactivity_notes": "Relugolix es no peptídico oral (metabolizado por CYP3A4 y sustrato de P-gp) mientras degarelix es peptídico subcutáneo (hidrólisis hepatobiliar sin CYP/P-gp); no existe reactividad alérgica cruzada con los péptidos antiguos retirados (p. 2697).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2693-2694, 2696-2697, 2712.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
     "name_es": "Antagonistas de receptores H1 de histamina de primera generacion",
     "parent_family_id": null,
@@ -717,22 +755,22 @@
     "validation_status": "validated"
   },
   {
-    "id": "FAM-ANTIANGIOGENICOS-VEGF",
-    "name_es": "Inhibidores biológicos de la angiogénesis tumoral (anti-VEGF, anti-VEGFR2 y trampa soluble VEGF)",
+    "id": "FAM-ANTIANDROGENOS-AR",
+    "name_es": "Antagonistas no esteroideos del receptor androgénico (AR) de 1.ª y 2.ª generación",
     "parent_family_id": null,
-    "source_chapter_id": "CH-72",
-    "source_pages": "2662-2664, 2683-2684",
-    "category": "Antineoplásico biológico - Antiangiogénico vía VEGF/VEGFR",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Anticuerpos monoclonales IgG1 contra VEGF (bevacizumab) o VEGFR2 (ramucirumab) y proteínas de fusión señuelo soluble VEGFR1/2-Fc (ziv-aflibercept) que bloquean la activación endotelial mediada por VEGF, inhibiendo permeabilidad vascular patológica y neovascularización tumoral (pp. 2662-2664).",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2693-2695, 2705-2707, 2712-2713",
+    "category": "Hormonoterapia oncológica - Antiandrógeno bloqueador del receptor AR",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Antagonistas competitivos no esteroideos que impiden la unión de testosterona y dihidrotestosterona (DHT) al receptor androgénico (AR), reduciendo su translocación nuclear, reclutamiento de coactivadores y transcripción génica dependiente de andrógenos; los agentes de 2.ª generación (enzalutamida, apalutamida, darolutamida) tienen 5 a 8 veces mayor afinidad que los de 1.ª generación (bicalutamida, flutamida, nilutamida) y se indican junto a ADT (pp. 2693-2695, 2705-2707).",
     "class_guardia_alerts": [
-      "Efectos cardiovasculares y vasculares de clase: hipertensión arterial, proteinuria, insuficiencia cardiaca congestiva, tromboembolia arterial (<4%) y leucoencefalopatía posterior reversible (pp. 2663-2664).",
-      "Riesgo de hemorragia grave (contraindicado en hemoptisis, metástasis cerebrales o diátesis hemorrágica) y perforación gastrointestinal potencialmente mortal (hasta 11% en cáncer ovárico) (pp. 2663-2664).",
-      "Alteración grave de la cicatrización (13% vs 3.4%): posponer cirugía programada y reanudación ≥4 semanas tras la última dosis o intervención (p. 2664)."
+      "Indicación estándar en combinación con ADT (castración médica o quirúrgica); bicalutamida en monoterapia es significativamente inferior a la castración (pp. 2694, 2705, 2707).",
+      "Interacciones PK críticas y divergentes dentro de la clase: enzalutamida y apalutamida son potentes inductores de CYP3A4/CYP2C19 (y CYP2C9 en enzalutamida) capaces de afectar hasta 50% de los fármacos; darolutamida no induce CYP pero inhibe BCRP/OATP1B1/1B3; bicalutamida inhibe CYP3A4 y desplaza cumarínicos (pp. 2706-2707, 2712-2713).",
+      "Toxicidades específicas de clase: convulsiones en enzalutamida (0.5%-2.2%) y apalutamida (0.2%, no observadas con exceso en darolutamida que no cruza BHE); QT prolongado en apalutamida; hepatotoxicidad letal rara en flutamida; neumonitis intersticial e intolerancia al alcohol en nilutamida (pp. 2706-2707)."
     ],
-    "cross_reactivity_notes": "Comparten toxicidad endotelial de clase (HTA, hemorragia, perforación GI y dehiscencia quirúrgica) entre anti-VEGF, anti-VEGFR2, trampa VEGF e inhibidores cinasa VEGFR de molécula pequeña (Cap. 71) (pp. 2662-2664).",
+    "cross_reactivity_notes": "La resistencia en CRPC suele ocurrir por amplificación, variantes de empalme (sin dominio ligando) o mutaciones somáticas del AR que generan resistencia cruzada parcial entre antiandrógenos y abiraterona; en cambio, los perfiles de toxicidad neurológica, hepática y de interacciones CYP difieren sustancialmente entre moléculas (pp. 2694-2695, 2706-2708).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2662-2664, 2683-2684.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2693-2695, 2705-2707, 2712-2713.",
     "validation_status": "validated"
   },
   {
@@ -1023,6 +1061,24 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANTIMICROBIANOS-DERM-TOPICOS",
+    "name_es": "Antimicrobianos y comedolíticos tópicos dermatológicos (acné/rosácea)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2781-2783, 2810-2811",
+    "category": "Dermatología tópica - Antiacneicos y antimicrobianos no sistémicos",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Agentes tópicos con actividad antibacteriana frente a Cutibacterium acnes, antiinflamatoria, comedolítica leve o inhibidora de tirosinasa utilizados en acné vulgar, rosácea papulopustulosa e hiperpigmentación posinflamatoria (pp. 2782, 2807, 2810).",
+    "class_guardia_alerts": [
+      "Asociar peróxido de benzoílo a antibióticos tópicos (clindamicina o eritromicina) en acné para prevenir resistencia bacteriana; nunca usar antibióticos tópicos en heridas quirúrgicas limpias (pp. 2782, 2810-2811).",
+      "Peróxido de benzoílo inactiva tretinoína convencional y causa tinción naranja-café al aplicarse simultáneamente con dapsona tópica o sulfacetamida (pp. 2772, 2810-2811)."
+    ],
+    "cross_reactivity_notes": "Irritación cutánea local y dermatitis por contacto irritativa/alérgica dependientes de concentración y vehículo (pp. 2782, 2810).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2781-2783, 2810-2811.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTIMUSCARINICOS",
     "name_es": "Antagonistas de los receptores muscarínicos",
     "parent_family_id": null,
@@ -1178,24 +1234,6 @@
     "validation_status": "validated"
   },
   {
-    "id": "FAM-ASPARAGINASAS",
-    "name_es": "Asparaginasas antineoplásicas (depletoras enzimáticas de L-asparagina)",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-72",
-    "source_pages": "2682",
-    "category": "Antineoplásico biológico - Enzima deplectora de aminoácido",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Enzimas bacterianas (E. coli nativa, pegilada o Erwinia chrysanthemi) que hidrolizan L-asparagina circulante (>90% de depleción), induciendo muerte selectiva de linfoblastos de LLA que carecen de asparagina sintasa y dependen de asparagina exógena (p. 2682).",
-    "class_guardia_alerts": [
-      "Reacciones de hipersensibilidad/anafilaxia (especialmente con derivados de E. coli; cambiar a Erwinia chrysanthemi si ocurre alergia) (p. 2682).",
-      "Toxicidad hepática y pancreatitis aguda potencialmente graves; vigilar amilasa/lipasa, transaminasas, bilirrubina y coagulación (p. 2682)."
-    ],
-    "cross_reactivity_notes": "Baja reactividad cruzada inmunológica entre asparaginasas derivadas de E. coli y la enzima de Erwinia chrysanthemi, permitiendo sustitución segura tras hipersensibilidad a E. coli (p. 2682).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), p. 2682.",
-    "validation_status": "validated"
-  },
-  {
     "id": "FAM-AZOLES",
     "name_es": "Antimicóticos azólicos sistémicos",
     "clinical_domain": "infectious_disease",
@@ -1324,6 +1362,24 @@
     "cross_reactivity_notes": "Biológicos proteicos dirigidos a dianas inmunológicas distintas (IgE, IL-5, IL-5Rα, IL-4Rα, TSLP) sin metabolismo por CYP; posible hipersensibilidad idiosincrásica a anticuerpos monoclonales o excipientes (pp. 1660-1664).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1660-1664, 1671-1672.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-BIOLOGICOS-DERM-IL17-IL13",
+    "name_es": "Anticuerpos monoclonales dermatológicos dirigidos a IL-17A/F e IL-13",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2795-2800, 2802, 2815",
+    "category": "Dermatología sistémica - Biológicos dirigidos (psoriasis / dermatitis atópica)",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales subcutáneos que neutralizan citocinas clave de la inflamación cutánea: inhibición dual de IL-17A e IL-17F en psoriasis (bimekizumab) o bloqueo selectivo de IL-13 en dermatitis atópica Th2 (tralokinumab, lebrikizumab) (pp. 2796, 2799, 2802).",
+    "class_guardia_alerts": [
+      "Inhibidores duales IL-17A/IL-17F (bimekizumab) conllevan mayor riesgo de candidiasis mucocutánea y posible agravamiento de enfermedad intestinal inflamatoria (EII) (pp. 2799-2800).",
+      "Inhibidores de IL-13 (tralokinumab, lebrikizumab) pueden causar conjuntivitis, queratitis e infecciones respiratorias altas; completar vacunas apropiadas antes de iniciar y evitar vacunas vivas (p. 2802; FDA Ebglyss)."
+    ],
+    "cross_reactivity_notes": "Riesgo de hipersensibilidad a anticuerpos monoclonales y reacciones en sitio de inyección; sin reactividad cruzada obligada entre ejes IL-17 e IL-13 (pp. 2799-2802).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2795-2800, 2802, 2815.",
     "validation_status": "validated"
   },
   {
@@ -1497,40 +1553,22 @@
     "validation_status": "validated"
   },
   {
-    "id": "FAM-CITOCINAS-INMUNO-ONCO",
-    "name_es": "Citocinas inmunoestimulantes antineoplásicas (interleucina-2 recombinante)",
+    "id": "FAM-CITOTOXICOS-TOPICOS-DERM",
+    "name_es": "Citotóxicos y antimitóticos tópicos dermatológicos",
     "parent_family_id": null,
-    "source_chapter_id": "CH-72",
-    "source_pages": "2671-2672",
-    "category": "Inmunoterapia oncológica - Citocina recombinante",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Interleucina-2 recombinante (aldesleukina) que se une al receptor heterotrimérico IL-2R (α/CD25, β, γ) acoplado a Jak1/Jak3 y STAT5, estimulando proliferación de linfocitos T activados, secreción de citocinas y citólisis antitumoral mediada por linfocitos T y NK (pp. 2671-2672).",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2790-2792, 2814",
+    "category": "Dermatología tópica - Citodestructivos y antiqueratosis actínica",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Agentes tópicos que detienen la mitosis mediante inhibición de la polimerización de microtúbulos (podofilox/podofilina; tirbanibulina también inhibe Src cinasa) o inducen necrosis/apoptosis de queratinocitos displásicos (mebutato de ingenol) para verrugas anogenitales y queratosis actínica (Cuadro 75-10 pp. 2790, 2792, 2814).",
     "class_guardia_alerts": [
-      "Síndrome de fuga capilar potencialmente mortal: hipotensión grave, edema pulmonar, confusión, taquicardia, oliguria/insuficiencia renal y arritmias (p. 2672).",
-      "Exige evaluación basal renal, hepática, cardiaca y respiratoria (FEV1 >2 L) y administración hospitalaria con capacidad de UCI (p. 2672).",
-      "La mayoría de las toxicidades revierten 24-48 h tras suspender el tratamiento (p. 2672)."
+      "Respetar estrictamente el área máxima de superficie y duración del ciclo (podofilox ≤10 cm² y ≤0.5 mL/día; tirbanibulina 5 días consecutivos) para evitar absorción sistémica y ulceración grave (p. 2792; FDA labels).",
+      "Podofilina/podofilox contraindicados en embarazo y mucosas bucales; preferir podofilox purificado sobre resina de podofilo (p. 2792).",
+      "Evitar contacto periocular y peribucal; lavado inmediato de manos tras la aplicación (p. 2792; FDA Klisyri)."
     ],
-    "cross_reactivity_notes": "Toxicidad hemodinámica mediada por citocinas; no intercambiar dosis altas hospitalarias con esquemas ambulatorios no equivalentes (p. 2672).",
+    "cross_reactivity_notes": "Reacciones inflamatorias locales intensas (eritema, dolor, ulceración, prurito) compartidas por los citodestructivos tópicos (pp. 2792, 2814).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2671-2672.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "FAM-CONJUGADOS-ADC-INMUNOTOXINAS",
-    "name_es": "Conjugados anticuerpo-fármaco (ADC), inmunotoxinas y radioinmunoconjugados oncológicos",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-72",
-    "source_pages": "2677-2679",
-    "category": "Antineoplásico biológico - Conjugado anticuerpo-citotoxina / inmunotoxina / radioconjugado",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Anticuerpos monoclonales o citocinas unidos covalentemente a cargamentos citotóxicos de alta potencia (calicheamicina, maitansinoide DM1, auristatinas MMAE/MMAF, camptotecinas/topoisomerasa I, exotoxina bacteriana o radioisótopos 131I/90Y) que se internalizan tras unirse al antígeno tumoral y liberan la toxina intracelularmente, con posible efecto colateral sobre el microambiente (pp. 2677-2679).",
-    "class_guardia_alerts": [
-      "Mielosupresión grave (neutropenia, trombocitopenia) y toxicidades específicas del cargamento: enfermedad venooclusiva hepática (ozogamicinas), neumonitis intersticial mortal (deruxtecán), neuropatía periférica e interacciones CYP3A4 (MMAE), queratopatía corneal (MMAF), síndrome de fuga capilar (tagraxofusp) y leucemia secundaria (radioconjugados) (pp. 2677-2679).",
-      "NUNCA sustituir un ADC por su anticuerpo desnudo ni intercambiar ADC anti-HER2 entre sí (pp. 2677-2678)."
-    ],
-    "cross_reactivity_notes": "Los ADC con MMAE (brentuximab, polatuzumab, enfortumab) comparten metabolismo CYP3A4 y neuropatía sensitiva periférica; los ADC con ozogamicina (gemtuzumab, inotuzumab) comparten hepatotoxicidad y síndrome venooclusivo hepático (pp. 2677-2678).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2677-2679.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2790-2792, 2814.",
     "validation_status": "validated"
   },
   {
@@ -1570,6 +1608,25 @@
     "cross_reactivity_notes": "Esteroides de metabolismo local rápido como etabonato de loteprednol reducen pero no eliminan el riesgo de hipertensión ocular inducida por esteroides (pp. 2728, 2744).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), pp. 2724, 2728, 2730, 2732, 2742-2744.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CORTICOESTEROIDES-TOPICOS-DERM",
+    "name_es": "Glucocorticoides tópicos dermatológicos (Clases 1 a 7)",
+    "parent_family_id": "FAM-CORTICOESTEROIDES",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2767-2768, 2809-2810",
+    "category": "Dermatología tópica - Corticoesteroides cutáneos",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Agonistas del receptor nuclear de glucocorticoides en epidermis y dermis con acción antiinflamatoria, antipruriginosa, vasoconstrictora e inmunosupresora local; se clasifican en 7 clases decrecientes de potencia según ensayo de vasoconstricción (Cuadro 75-3 pp. 2767-2768; Cap. 50).",
+    "class_guardia_alerts": [
+      "RIESGO DE ABSORCIÓN SISTÉMICA Y SUPRESIÓN DEL EJE HPA: máximo con clases 1-2 superpotentes/potentes, uso >2-3 semanas, superficies extensas, oclusión, barrera dañada o pacientes pediátricos (mayor relación superficie/masa) (pp. 2765, 2767-2768, 2809-2810).",
+      "NO usar compuestos fluorados ni potentes en cara, párpados, axilas, ingles ni genitales por riesgo de atrofia cutánea, estrías, telangiectasias, púrpura, dermatitis peribucal y rosácea esteroidea (pp. 2768, 2809-2810).",
+      "Aplicar 1 a 2 veces al día; mayor frecuencia no incrementa la respuesta clínica (p. 2768)."
+    ],
+    "cross_reactivity_notes": "Comparten toxicidad local (atrofia, estrías, foliculitis) y supresión sistémica del eje HPA dependiente de potencia, vehículo, oclusión y área corporal (pp. 2767-2768).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2767-2768, 2809-2810.",
     "validation_status": "validated"
   },
   {
@@ -1625,6 +1682,24 @@
     "cross_reactivity_notes": "Perfil farmacológico y de seguridad similar entre cromoglicato sódico y nedocromil sódico; administración inhalada obligatoria para efecto en vías respiratorias (pp. 1634, 1663).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1634, 1663.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-DESPIGMENTANTES-DERM",
+    "name_es": "Agentes despigmentantes dermatológicos (inhibidores de tirosinasa y fenólicos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2806-2807",
+    "category": "Dermatología tópica - Tratamiento de hiperpigmentación",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhiben la tirosinasa (enzima inicial de la melanogénesis) y/o degradan melanosomas y melanocitos mediante radicales reactivos de oxígeno para tratar hiperpigmentación epidérmica o despigmentación final en vitíligo extenso (pp. 2806-2807).",
+    "class_guardia_alerts": [
+      "La protección solar estricta es indispensable en todo régimen despigmentante (p. 2806).",
+      "Hidroquinona puede causar dermatitis y ocronosis exógena; monobenzona causa despigmentación PERMANENTE e irreversible y NUNCA debe usarse para melasma ni hiperpigmentación posinflamatoria (p. 2807)."
+    ],
+    "cross_reactivity_notes": "Derivados fenólicos/hidroquinona comparten potencial irritativo y sensibilizante cutáneo (p. 2807).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2806-2807.",
     "validation_status": "validated"
   },
   {
@@ -1720,6 +1795,24 @@
     "cross_reactivity_notes": "Antagonistas D2 centrales o periféricos (haloperidol, risperidona, metoclopramida) bloquean su eficacia terapéutica (p. 761).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 21 (Tratamiento de los trastornos degenerativos del SNC), pp. 758-767.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ECTOPARASITICIDAS-DERM",
+    "name_es": "Ectoparasiticidas tópicos (escabicidas y pediculicidas)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2789, 2812-2813",
+    "category": "Dermatología tópica - Antiparasitarios cutáneos",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Agentes tópicos que inducen neurotoxicidad y parálisis del ácaro o piojo (permetrina en canales de Na+, lindano hiperestimulación neuronal, spinosad estimulación SNC), asfixia por bloqueo de espiráculos (alcohol bencílico) o inhibición de metaloproteinasas ovicidas/pediculicidas (abametapir) (pp. 2789, 2812-2813).",
+    "class_guardia_alerts": [
+      "LINDANO es estrictamente de segunda línea con advertencia en recuadro negro por neurotoxicidad/convulsiones: CONTRAINDICADO en prematuros y trastornos convulsivos; evitar en <50 kg o barrera cutánea alterada (dermatitis atópica, psoriasis) (pp. 2789, 2812).",
+      "Respetar edades mínimas aprobadas (permetrina ≥2 meses; alcohol bencílico, abametapir y spinosad ≥6 meses) y evitar contacto ocular o ingestión (p. 2789)."
+    ],
+    "cross_reactivity_notes": "Permetrina puede presentar reacción cruzada con plantas de la familia del girasol (Asteraceae) causando dermatitis alérgica por contacto (p. 2812).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2789, 2812-2813.",
     "validation_status": "validated"
   },
   {
@@ -1872,6 +1965,25 @@
     "cross_reactivity_notes": "Clase químicamente homogénea de 4-quinolonas fluoradas; evitar exposición sistémica a la clase si existió tendinopatía, neuropatía irreversible o reacción grave previa por quinolonas.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2138, 2140.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-FOTOQUIMIOTERAPIA-DERM",
+    "name_es": "Fotosensibilizantes para fotoquimioterapia dermatológica (PUVA y PDT)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2774-2777",
+    "category": "Dermatología - Fotoquimioterapia (PUVA / Terapia fotodinámica)",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Agentes fotosensibilizantes exógenos activados por radiación UVA2 (320-340 nm, psoralenos como metoxsaleno con fotoadición al DNA y especies reactivas de oxígeno) o luz visible azul/roja (profármacos de protoporfirina IX en terapia fotodinámica) para inducir efectos antiproliferativos, inmunodepresores o citotoxicidad selectiva (Cuadro 75-6 pp. 2774-2777).",
+    "class_guardia_alerts": [
+      "EVITAR coadministración de fármacos fotosensibilizantes sistémicos (fenotiazinas, tiazidas, sulfonamidas, AINEs, sulfonilureas, tetraciclinas, benzodiacepinas) durante PUVA o PDT por riesgo de fototoxicidad grave (p. 2774).",
+      "Protección ocular con lentes bloqueadores de UVA en PUVA (daño retiniano/cataratas) y fotoprotección cutánea estricta ≥48 h tras PDT (t1/2 de porfirinas ~30 h) (pp. 2775-2777).",
+      "Riesgo dosis-dependiente de cáncer cutáneo no melanoma tras >200-250 sesiones de PUVA; no combinar PUVA con ciclosporina (pp. 2776, 2793)."
+    ],
+    "cross_reactivity_notes": "Fototoxicidad aguda (eritema, edema, vesiculación) es inherente a todos los esquemas PUVA y PDT; las contraindicaciones en embarazo no descartan riesgo fetal (Cuadro 75-6 p. 2775).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2774-2777.",
     "validation_status": "validated"
   },
   {
@@ -2104,6 +2216,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-AROMATASA",
+    "name_es": "Inhibidores de la aromatasa (CYP19A1) esteroideos y no esteroideos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2691-2692, 2700-2704, 2711",
+    "category": "Hormonoterapia oncológica - Inhibidor de la síntesis de estrógenos",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Bloquean la enzima aromatasa (CYP19A1) responsable de convertir androstenediona y testosterona en estrona y estradiol en tejidos periféricos y tumorales (>95% de reducción en la aromatización corporal total tras 1 mes): tipo 1 esteroideos (exemestano, formestano) se unen covalentemente e inactivan de manera irreversible el sitio del sustrato; tipo 2 no esteroideos (anastrozol, letrozol) se unen reversiblemente al grupo hem de CYP19A1 (pp. 2701-2703).",
+    "class_guardia_alerts": [
+      "CONTRAINDICADOS como monoterapia en mujeres premenopáusicas con función ovárica intacta: aumentan gonadotropinas y pierden eficacia si no se asocian a supresión ovárica (agonista GnRH u ooforectomía) (pp. 2702, 2711).",
+      "Depleción estrogénica profunda: causan pérdida significativa de densidad mineral ósea (columna lumbar y cadera), osteoporosis, fracturas, artralgias, sequedad vaginal y disfunción sexual; considerar bisfosfonatos (pp. 2703, 2711).",
+      "No coadministrar con estrógenos exógenos (reducen la eficacia del IA) ni simultáneamente con tamoxifeno (reduce 27% niveles de anastrozol); tóxicos para el feto en embarazo (pp. 2703-2704, 2711)."
+    ],
+    "cross_reactivity_notes": "Los IA no esteroideos tipo 2 (anastrozol, letrozol) y el inactivador esteroideo irreversible tipo 1 (exemestano) comparten eficacia clínica y toxicidad ósea/articular; tras progresión con un IA tipo 2 no esteroideo puede existir respuesta a exemestano combinado con everolimús (pp. 2703-2704).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2691-2692, 2700-2704, 2711.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-C1-ESTERASA",
     "name_es": "Inhibidores de la esterasa C1 del complemento (derivados de plasma y recombinante)",
     "parent_family_id": null,
@@ -2142,25 +2273,6 @@
     "validation_status": "validated"
   },
   {
-    "id": "FAM-INHIBIDORES-CHECKPOINT-INMUNE",
-    "name_es": "Inhibidores del punto de verificación inmunitaria (anti-CTLA-4, anti-PD-1, anti-PD-L1, anti-LAG3)",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-72",
-    "source_pages": "2665-2670, 2684",
-    "category": "Inmunoterapia oncológica - Inhibidor de punto de verificación inmunitaria",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Anticuerpos monoclonales IgG1/IgG2/IgG4 que neutralizan receptores o ligandos coinhibidores (CTLA-4 durante el cebado de linfocitos T; PD-1/PD-L1 en el microambiente tumoral; LAG3 en agotamiento T), liberando la respuesta citotóxica antitumoral mediada por linfocitos T (pp. 2665-2670).",
-    "class_guardia_alerts": [
-      "Toxicidad inflamatoria autoinmune multiorgánica (irAE): dermatitis, colitis, hepatitis, neumonitis, nefritis, hipofisitis, distiroidismo, insuficiencia suprarrenal, diabetes tipo 1, miastenia grave, Guillain-Barré y miocarditis letal (pp. 2667-2670).",
-      "Combinar anti-CTLA-4 + anti-PD-1 incrementa irAE grado 3-4 y eleva miocarditis fulminante (0.17% vs <0.01% en monoterapia anti-PD-1) (p. 2670).",
-      "Pausar ante reacciones moderadas (grado 2), administrar corticoides sistémicos en dosis altas y suspender definitivamente en reacciones graves (pp. 2667-2670)."
-    ],
-    "cross_reactivity_notes": "La toxicidad autoinmune es mecanismo-dependiente y compartida por toda la clase, mayor con anti-CTLA-4 (>70% de pacientes) y bloqueos duales que con monoterapia anti-PD-1/PD-L1 (pp. 2667-2670).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2665-2670, 2684.",
-    "validation_status": "validated"
-  },
-  {
     "id": "FAM-INHIBIDORES-CINASA-ONCO",
     "name_es": "Inhibidores de proteínas cinasas antineoplásicos",
     "clinical_domain": "general",
@@ -2173,6 +2285,25 @@
     "cross_reactivity_notes": "Comparten metabolismo CYP3A4 e inhibición/interacciones con sustratos de índice estrecho; toxicidad fetal y contraindicación de lactancia durante el tratamiento (pp. 2613-2614).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 71 pp. 2592-2593, 2612-2614, 2624",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-CYP17A1",
+    "name_es": "Inhibidores de la síntesis de andrógenos (inhibidores de CYP17A1)",
+    "parent_family_id": "FAM-INHIBIDORES-ESTEROIDOGENESIS",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2693-2695, 2707-2708, 2713",
+    "category": "Hormonoterapia oncológica - Inhibidor de esteroidogénesis androgénica",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Inhibición irreversible y selectiva de las actividades 17α-hidroxilasa y 17,20-liasa de la enzima CYP17A1 en testículo, glándula suprarrenal y tejido tumoral prostático, bloqueando la conversión de pregnenolona y progesterona en precursores androgénicos (DHEA, androstenediona) hasta llevar la testosterona circulante a niveles casi indetectables (pp. 2693, 2707-2708).",
+    "class_guardia_alerts": [
+      "EXCESO MINERALOCORTICOIDE POR ELEVACIÓN DE ACTH: administrar siempre junto con prednisona (o dexametasona) para compensar la supresión de cortisol y mitigar hipertensión, hipopotasemia, retención hídrica y arritmias (pp. 2694, 2708, 2713).",
+      "Efecto alimentario marcado: tomar en ayunas (1000 mg/día) porque los alimentos elevan intensamente Cmáx y AUC; alternativa NCCN avalada en Goodman: 250 mg/día con desayuno bajo en grasa (p. 2708).",
+      "Interacciones CYP múltiples: sustrato de CYP3A4 (evitar inductores potentes) e inhibidor de CYP2D6 y CYP2C8 (vigilar o ajustar β-bloqueantes, opioides profármacos, antidepresivos, amiodarona, AINE y glitazonas); hepatotoxicidad y mayor mortalidad a corto plazo en ancianos con cardiopatía preexistente (pp. 2708, 2713)."
+    ],
+    "cross_reactivity_notes": "Acetato de abiraterona posee mayor potencia, selectividad por CYP17A1 y beneficio en supervivencia que el ketoconazol fuera de etiqueta (CH-61), con menor toxicidad general aunque comparte el requerimiento de reemplazo glucocorticoide (p. 2708).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2693-2695, 2707-2708, 2713.",
     "validation_status": "validated"
   },
   {
@@ -2428,6 +2559,42 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-TYK2-DERM",
+    "name_es": "Inhibidores selectivos de tirosina cinasa 2 (TYK2) dermatológicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2800-2802",
+    "category": "Dermatología sistémica - Inmunomodulador oral dirigido (vía JAK-STAT/TYK2)",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Inhibición selectiva oral de TYK2 (miembro de la familia JAK) que bloquea la señalización dependiente de citocinas (IL-23, IL-12, IFN tipo I) implicadas en la patogenia de la psoriasis en placa (pp. 2800-2802).",
+    "class_guardia_alerts": [
+      "Descartar tuberculosis activa y latente antes de iniciar y completar vacunaciones; evitar vacunas vivas durante el tratamiento (p. 2801; FDA Sotyktu).",
+      "Evitar combinación con otros inmunodepresores sistémicos potentes; no recomendado en insuficiencia hepática grave (Child-Pugh C) (p. 2801; FDA Sotyktu)."
+    ],
+    "cross_reactivity_notes": "Comparte la familia de cinasas JAK-STAT con inhibidores JAK1/2/3, aunque con selectividad alostérica por TYK2; vigilar infecciones graves y perfil lipídico/CPK (pp. 2800-2802).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2800-2802.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INMUNOMODULADORES-TOPICOS-DERM",
+    "name_es": "Inmunomoduladores tópicos dermatológicos (TLR-7 y catequinas)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2790, 2794, 2814-2815",
+    "category": "Dermatología tópica - Inmunomoduladores locales",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Modificadores tópicos de la respuesta inmunitaria cutánea: imiquimod activa el receptor tipo toll 7 (TLR-7) induciendo IFN-α, TNF-α e IL-1/6/8/10/12; sinecatequinas ejercen actividad antioxidante, proapoptósica e inmunomoduladora local en verrugas anogenitales (pp. 2790, 2794, 2814).",
+    "class_guardia_alerts": [
+      "Las reacciones inflamatorias locales (eritema, ardor, erosión/ulceración, edema) ocurren en casi todos los pacientes y suelen correlacionarse con la respuesta clínica; limitar paquetes/ciclo en imiquimod (≤36 sobres/ciclo en queratosis actínica) (p. 2794).",
+      "Imiquimod puede provocar síntomas sistémicos seudogripales por absorción o liberación de citocinas (p. 2814)."
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada química entre imiquimod (imidazoquinolina) y sinecatequinas (extracto de té verde); evitar aplicación concomitante por irritación aditiva (p. 2794).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2790, 2794, 2814-2815.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INMUNOSUPRESORES-CNI-MTOR",
     "name_es": "Inmunosupresores inhibidores de calcineurina y mTOR",
     "clinical_domain": "immunology",
@@ -2513,44 +2680,6 @@
     "cross_reactivity_notes": "Sin reactividad cruzada inmunitaria con β-lactámicos ni glucopéptidos.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2171-2172, 2175.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "FAM-MAB-ANTI-EGFR-HER2-PDGFR",
-    "name_es": "Anticuerpos monoclonales inhibidores de receptores de factores de crecimiento (EGFR, HER2, PDGFRα)",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-72",
-    "source_pages": "2657-2662, 2682-2683",
-    "category": "Antineoplásico biológico - Anticuerpo monoclonal anti-receptor de factor de crecimiento",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Anticuerpos monoclonales IgG1 o IgG2 dirigidos contra dominios extracelulares de receptores tirosina cinasa transmembrana (EGFR/HER1, HER2/ErbB2, PDGFRα); bloquean la unión de ligando o la dimerización del receptor, inhiben vías MAPK y PI3K/Akt y, en isotipos IgG1, median citotoxicidad celular dependiente de anticuerpos (ADCC) (pp. 2653, 2657-2662).",
-    "class_guardia_alerts": [
-      "Anti-EGFR (cetuximab, panitumumab, necitumumab): exantema acneiforme muy frecuente (hasta 90%), reacciones infusionales (3%), neumopatía intersticial e hipomagnesemia (pp. 2659-2660).",
-      "Anti-HER2 (trastuzumab, pertuzumab, margetuximab): riesgo de disfunción ventricular izquierda e insuficiencia cardiaca (hasta 20% con doxorrubicina); vigilar ECG y FEVI basal y periódica (pp. 2660-2661).",
-      "Las IgG atraviesan la placenta y pueden causar daño embriofetal (pp. 2659-2662)."
-    ],
-    "cross_reactivity_notes": "Reacciones infusionales e hipersensibilidad más frecuentes con anticuerpos quiméricos (cetuximab, margetuximab) que con humanizados o completamente humanos (panitumumab); en anti-HER2 no intercambiar anticuerpos no conjugados con ADC anti-HER2 (pp. 2655, 2659-2661, 2677-2678).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2657-2662, 2682-2683.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "FAM-MAB-CITOLITICOS-ONCO",
-    "name_es": "Anticuerpos monoclonales citolíticos contra antígenos tumorales de superficie y biespecíficos",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-72",
-    "source_pages": "2672-2676, 2684-2685",
-    "category": "Antineoplásico biológico - Anticuerpo monoclonal citolítico / biespecífico",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Anticuerpos monoclonales IgG1 no conjugados (anti-CD20, CD52, CD19, GD2, CD38, SLAMF7, CCR4) y biespecíficos (BiTE anti-CD19/CD3 y dual anti-EGFR/MET) que eliminan células neoplásicas por CDC, ADCC, ADCP o formación de sinapsis citotóxica directa con linfocitos T (pp. 2672-2676).",
-    "class_guardia_alerts": [
-      "Reacciones agudas a la infusión potencialmente mortales: requieren premedicación (antihistamínico, paracetamol y/o corticoides) e infusión escalonada lenta (pp. 2673-2676).",
-      "Anti-CD20 y anti-CD52: depleción profunda de linfocitos B/T, reactivación de hepatitis B, virus JC (LMP) y CMV; exigir cribado VHB y profilaxis oportunista en alemtuzumab (pp. 2673-2675).",
-      "Blinatumomab (BiTE): síndrome de liberación de citocinas, neurotoxicidad grave, fiebre neutropénica y septicemia; anti-GD2: dolor neuropático/neurotoxicidad grave (pp. 2675-2676)."
-    ],
-    "cross_reactivity_notes": "Todos los anti-CD20 comparten riesgo de reactivación de VHB y síndrome de lisis tumoral; los anti-CD38 comparten neutropenia e infecciones respiratorias y los anti-GD2 comparten neurotoxicidad grave (pp. 2673-2675).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2672-2676, 2684-2685.",
     "validation_status": "validated"
   },
   {
@@ -3029,6 +3158,44 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-RETINOIDES-SISTEMICOS",
+    "name_es": "Retinoides sistémicos (agonistas RAR/RXR orales)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2770-2773, 2810",
+    "category": "Dermatología sistémica - Retinoides orales",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Derivados naturales y sintéticos de la vitamina A que activan receptores nucleares RAR (α, β, γ) y/o RXR (α, β, γ), formando heterodímeros que se unen a elementos de respuesta al ácido retinoico (RARE) para modular proliferación, diferenciación epidérmica, secreción sebácea y apoptosis (pp. 2770-2771).",
+    "class_guardia_alerts": [
+      "TERATÓGENOS POTENTES SIN DOSIS SEGURA: contraindicación absoluta en embarazo, deseo gestacional o lactancia; exigir pruebas de embarazo negativas y anticoncepción estricta (1 mes tras isotretinoína; 3 años tras acitretina/etretinato) (pp. 2770-2773, 2810).",
+      "NO DAR junto con tetraciclinas por riesgo de seudotumor cerebral (hipertensión intracraneal benigna) (p. 2772).",
+      "Vigilar hipertrigliceridemia/hiperlipidemia, transaminasas, leucopenia, hipotiroidismo (bexaroteno), síntomas mucocutáneos y alteraciones óseas con uso prolongado (pp. 2771-2773)."
+    ],
+    "cross_reactivity_notes": "Toxicidad mucocutánea, metabólica (lípidos/hepática), hipertensión intracraneal con tetraciclinas y teratogenicidad son efectos de clase; acitretina se esterifica con etanol a etretinato (t1/2 80-160 días) (pp. 2770-2773).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2770-2773, 2810.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-RETINOIDES-TOPICOS",
+    "name_es": "Retinoides tópicos dermatológicos (RAR/RXR)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2769-2772, 2810",
+    "category": "Dermatología tópica - Retinoides cutáneos",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Activan receptores nucleares RAR (α, β, γ) y/o RXR en queratinocitos y dermis; normalizan la queratinización folicular, reducen Cutibacterium acnes e inflamación, e inhiben la proteína activadora 1 (AP-1) y metaloproteinasas en fotoenvejecimiento; los agonistas RXR (alitretinoína, bexaroteno) inducen apoptosis en lesiones malignas cutáneas (pp. 2769-2772).",
+    "class_guardia_alerts": [
+      "Evitar su uso durante el embarazo pese a baja absorción sistémica; alitretinoína y bexaroteno en gel pueden causar daño fetal (Cuadro 75-4 pp. 2769-2770, 2772).",
+      "Causan eritema, descamación, xerosis y fotosensibilidad con riesgo de quemaduras solares graves; iniciar en noches alternas con emolientes y fotoprotección (pp. 2772, 2810).",
+      "Tretinoína convencional es fotolábil e inactivada por peróxido de benzoílo (separar horarios o usar adapaleno/microesferas); evitar DEET con alitretinoína/bexaroteno (pp. 2772, 2810)."
+    ],
+    "cross_reactivity_notes": "Irritación cutánea y fotosensibilidad son compartidas por toda la clase en grado variable (tazaroteno ++++ > bexaroteno +++ > tretinoína/alitretinoína ++ > adapaleno/trifaroteno +; Cuadro 75-4 pp. 2769-2770).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2769-2772, 2810.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-SALICILATOS",
     "name_es": "Salicilatos",
     "parent_family_id": "FAM-NSAID",
@@ -3044,6 +3211,44 @@
     "cross_reactivity_notes": "Hipersensibilidad seudoalérgica presenta reactividad cruzada con otros NSAID COX-1; incluso dosis <80 mg de AAS pueden desencadenarla. Los pacientes con hipersensibilidad a salicilatos rara vez muestran sensibilidad al paracetamol.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1555-1565.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-SERD",
+    "name_es": "Reductores selectivos de los receptores estrogénicos (SERD / antiestrógenos puros)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2691-2693, 2700, 2710",
+    "category": "Hormonoterapia oncológica - Antiestrógeno puro SERD",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Antiestrógenos puros esteroideos (prototipo: fulvestrant) que se unen a los receptores estrogénicos con afinidad >100 veces superior al tamoxifeno, bloquean la dimerización del ER y exponen una región que dirige al receptor a degradación proteasómica, suprimiendo la transcripción dependiente de estrógenos sin actividad agonista en ningún tejido (pp. 2692, 2700, 2710).",
+    "class_guardia_alerts": [
+      "Carece de efectos agonistas estrogénicos en endometrio; mantiene sensibilidad parcial en tumores metastásicos resistentes con mutaciones adquiridas de ERα (pp. 2700, 2710).",
+      "Administración exclusivamente intramuscular con esquema de impregnación en el primer mes (días 1, 15, 29 y luego mensual); la inyección lenta reduce reacciones en el sitio de aplicación (~10%) (pp. 2692, 2700).",
+      "Metabolismo hepático con participación principal de CYP3A4 y t1/2 plasmática ~40 días; no se han documentado interacciones medicamentosas mayores en Goodman 14e (pp. 2700, 2710)."
+    ],
+    "cross_reactivity_notes": "Fulvestrant es el único SERD aprobado por la FDA en Goodman 14e y carece de actividad agonista uterina propia de los SERM (p. 2700).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2691-2693, 2700, 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-SERM-ONCOLOGICOS",
+    "name_es": "Moduladores selectivos de los receptores estrogénicos (SERM) en oncología",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2691-2693, 2697-2700, 2710",
+    "category": "Hormonoterapia oncológica - Antiestrógeno SERM",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Inhibidores competitivos de la unión de estrógenos (17β-estradiol) a los receptores estrogénicos ERα/ERβ que reacomodan la hélice 12 del dominio de unión al ligando: en el tejido mamario reclutan correpresores transcripcionales (antagonismo), mientras en endometrio, hueso, hígado y coagulación pueden reclutar coactivadores (agonismo estrogénico parcial dependiente de tejido) (pp. 2692-2693, 2697-2698).",
+    "class_guardia_alerts": [
+      "Efectos agonistas estrogénicos de clase: mayor riesgo de tromboembolia venosa (TVP/embolia pulmonar, acentuado con edad y cirugía) e hiperplasia/carcinoma endometrial (2 a 3 veces con tamoxifeno >2 años en posmenopáusicas) (pp. 2698-2699, 2710).",
+      "Interacciones críticas sobre CYP3A4 (inductores potentes reducen AUC/Cmáx) y anticoagulantes cumarínicos (warfarina: potenciación del INR por CYP2C9); toremifeno prolonga además el intervalo QT (pp. 2698, 2700, 2710).",
+      "Efectos adversos frecuentes por antagonismo mamario/sistémico: bochornos, secreción/sangrado vaginal, irregularidades menstruales y cataratas; suspender temporalmente antes de cirugía programada (pp. 2699, 2710)."
+    ],
+    "cross_reactivity_notes": "Tamoxifeno y toremifeno son trifeniletilenos con perfil farmacológico y efectos adversos similares (salvo prolongación del intervalo QT documentada en toremifeno); la progresión bajo un SERM suele mostrar resistencia cruzada entre trifeniletilenos y motiva cambio a IA o SERD (pp. 2699-2700, 2710).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2691-2693, 2697-2700, 2710.",
     "validation_status": "validated"
   },
   {
@@ -3123,25 +3328,6 @@
     "validation_status": "validated"
   },
   {
-    "id": "FAM-TERAPIAS-CELULARES-CAR-T",
-    "name_es": "Terapias celulares adoptivas (linfocitos T CAR, TIL, vacuna celular) y virus oncolítico",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-72",
-    "source_pages": "2679-2682",
-    "category": "Inmunoterapia oncológica - Terapia celular adoptiva / linfocitos T CAR / virus oncolítico",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Linfocitos T autólogos modificados genéticamente para expresar receptores de antígeno quiméricos (CAR anti-CD19 o anti-BCMA) que reconocen células tumorales de modo independiente del MHC, linfocitos infiltrantes tumorales (TIL), inmunoterapia celular PAP-GM-CSF y virus herpes oncolítico intralesional productor de GM-CSF (T-VEC) (pp. 2679-2682).",
-    "class_guardia_alerts": [
-      "Linfocitos T CAR: síndrome de liberación de citocinas (fiebre, hipotensión, taquicardia, disnea) y neurotoxicidad potencialmente mortal; confirmar disponibilidad inmediata de tocilizumab (anti-IL-6R) y corticoides (p. 2681).",
-      "Terapias T CAR no aprobadas para linfoma primario del SNC; usar solo infusión autóloga verificando identidad sin filtro leucorreductor (pp. 2680-2681).",
-      "T-VEC es exclusivamente intralesional (nunca IV) y sensible a antivirales antiherpéticos como aciclovir (pp. 2681-2682)."
-    ],
-    "cross_reactivity_notes": "Todos los productos T CAR anti-CD19 comparten síndrome de liberación de citocinas, neurotoxicidad y mecanismo de escape por pérdida de CD19 (pp. 2680-2681).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2679-2682.",
-    "validation_status": "validated"
-  },
-  {
     "id": "FAM-TETRACICLINAS",
     "name_es": "Tetraciclinas",
     "clinical_domain": "infectious_disease",
@@ -3173,6 +3359,24 @@
     "cross_reactivity_notes": "Los efectos adversos principales (retención hídrica, insuficiencia cardiaca, fracturas, edema macular) son efectos de clase PPARγ; la hepatotoxicidad idiosincrásica grave que motivó el retiro de troglitazona es rara con pioglitazona y rosiglitazona (pp. 1939-1940).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1938-1940, 1949, 1951, 1956.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TOPICOS-DERM-DIVERSOS",
+    "name_es": "Agentes dermatológicos tópicos diversos (TRPV1, ODC, barrera y antipsoriásicos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2806, 2808, 2816",
+    "category": "Dermatología tópica - Misceláneos (dolor neuropático, hirsutismo, psoriasis, barrera)",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Agentes tópicos con mecanismos específicos: desensibilización de canales TRPV1 y depleción de sustancia P (capsaicina), inhibición de ornitina descarboxilasa folicular (eflornitina), barrera física contra urushiol (bentoquatam) y acción antiproliferativa local en psoriasis/alopecia areata (antralina) (pp. 2806, 2808).",
+    "class_guardia_alerts": [
+      "Capsaicina en parche de alta concentración (8%) debe ser administrada exclusivamente por profesionales de salud con guantes de nitrilo en área ventilada; nunca sobre piel lesionada (p. 2808; FDA Qutenza).",
+      "Antralina provoca dermatitis irritativa intensa y manchas persistentes en piel, pelo, uñas y textiles (p. 2808)."
+    ],
+    "cross_reactivity_notes": "Grupo heterogéneo sin reactividad cruzada inmunitaria compartida entre sus miembros (pp. 2806, 2808).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2806, 2808, 2816.",
     "validation_status": "validated"
   },
   {
@@ -3261,6 +3465,156 @@
     "cross_reactivity_notes": "Las presentaciones multivitamínicas con factor intrínseco oral no son fiables en anemia perniciosa grave; el ácido folínico (leucovorina) rescata antagonistas DHFR (metotrexato) y no aporta ventaja frente a ácido fólico en deficiencia nutricional común (pp. 1709, 1714).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 45 pp. 1704-1715, 1717-1718",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIANGIOGENICOS-VEGF",
+    "name_es": "Inhibidores biológicos de la angiogénesis tumoral (anti-VEGF, anti-VEGFR2 y trampa soluble VEGF)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2662-2664, 2683-2684",
+    "category": "Antineoplásico biológico - Antiangiogénico vía VEGF/VEGFR",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales IgG1 contra VEGF (bevacizumab) o VEGFR2 (ramucirumab) y proteínas de fusión señuelo soluble VEGFR1/2-Fc (ziv-aflibercept) que bloquean la activación endotelial mediada por VEGF, inhibiendo permeabilidad vascular patológica y neovascularización tumoral (pp. 2662-2664).",
+    "class_guardia_alerts": [
+      "Efectos cardiovasculares y vasculares de clase: hipertensión arterial, proteinuria, insuficiencia cardiaca congestiva, tromboembolia arterial (<4%) y leucoencefalopatía posterior reversible (pp. 2663-2664).",
+      "Riesgo de hemorragia grave (contraindicado en hemoptisis, metástasis cerebrales o diátesis hemorrágica) y perforación gastrointestinal potencialmente mortal (hasta 11% en cáncer ovárico) (pp. 2663-2664).",
+      "Alteración grave de la cicatrización (13% vs 3.4%): posponer cirugía programada y reanudación ≥4 semanas tras la última dosis o intervención (p. 2664)."
+    ],
+    "cross_reactivity_notes": "Comparten toxicidad endotelial de clase (HTA, hemorragia, perforación GI y dehiscencia quirúrgica) entre anti-VEGF, anti-VEGFR2, trampa VEGF e inhibidores cinasa VEGFR de molécula pequeña (Cap. 71) (pp. 2662-2664).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2662-2664, 2683-2684.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ASPARAGINASAS",
+    "name_es": "Asparaginasas antineoplásicas (depletoras enzimáticas de L-asparagina)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2682",
+    "category": "Antineoplásico biológico - Enzima deplectora de aminoácido",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Enzimas bacterianas (E. coli nativa, pegilada o Erwinia chrysanthemi) que hidrolizan L-asparagina circulante (>90% de depleción), induciendo muerte selectiva de linfoblastos de LLA que carecen de asparagina sintasa y dependen de asparagina exógena (p. 2682).",
+    "class_guardia_alerts": [
+      "Reacciones de hipersensibilidad/anafilaxia (especialmente con derivados de E. coli; cambiar a Erwinia chrysanthemi si ocurre alergia) (p. 2682).",
+      "Toxicidad hepática y pancreatitis aguda potencialmente graves; vigilar amilasa/lipasa, transaminasas, bilirrubina y coagulación (p. 2682)."
+    ],
+    "cross_reactivity_notes": "Baja reactividad cruzada inmunológica entre asparaginasas derivadas de E. coli y la enzima de Erwinia chrysanthemi, permitiendo sustitución segura tras hipersensibilidad a E. coli (p. 2682).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), p. 2682.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CITOCINAS-INMUNO-ONCO",
+    "name_es": "Citocinas inmunoestimulantes antineoplásicas (interleucina-2 recombinante)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2671-2672",
+    "category": "Inmunoterapia oncológica - Citocina recombinante",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Interleucina-2 recombinante (aldesleukina) que se une al receptor heterotrimérico IL-2R (α/CD25, β, γ) acoplado a Jak1/Jak3 y STAT5, estimulando proliferación de linfocitos T activados, secreción de citocinas y citólisis antitumoral mediada por linfocitos T y NK (pp. 2671-2672).",
+    "class_guardia_alerts": [
+      "Síndrome de fuga capilar potencialmente mortal: hipotensión grave, edema pulmonar, confusión, taquicardia, oliguria/insuficiencia renal y arritmias (p. 2672).",
+      "Exige evaluación basal renal, hepática, cardiaca y respiratoria (FEV1 >2 L) y administración hospitalaria con capacidad de UCI (p. 2672).",
+      "La mayoría de las toxicidades revierten 24-48 h tras suspender el tratamiento (p. 2672)."
+    ],
+    "cross_reactivity_notes": "Toxicidad hemodinámica mediada por citocinas; no intercambiar dosis altas hospitalarias con esquemas ambulatorios no equivalentes (p. 2672).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2671-2672.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CONJUGADOS-ADC-INMUNOTOXINAS",
+    "name_es": "Conjugados anticuerpo-fármaco (ADC), inmunotoxinas y radioinmunoconjugados oncológicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2677-2679",
+    "category": "Antineoplásico biológico - Conjugado anticuerpo-citotoxina / inmunotoxina / radioconjugado",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales o citocinas unidos covalentemente a cargamentos citotóxicos de alta potencia (calicheamicina, maitansinoide DM1, auristatinas MMAE/MMAF, camptotecinas/topoisomerasa I, exotoxina bacteriana o radioisótopos 131I/90Y) que se internalizan tras unirse al antígeno tumoral y liberan la toxina intracelularmente, con posible efecto colateral sobre el microambiente (pp. 2677-2679).",
+    "class_guardia_alerts": [
+      "Mielosupresión grave (neutropenia, trombocitopenia) y toxicidades específicas del cargamento: enfermedad venooclusiva hepática (ozogamicinas), neumonitis intersticial mortal (deruxtecán), neuropatía periférica e interacciones CYP3A4 (MMAE), queratopatía corneal (MMAF), síndrome de fuga capilar (tagraxofusp) y leucemia secundaria (radioconjugados) (pp. 2677-2679).",
+      "NUNCA sustituir un ADC por su anticuerpo desnudo ni intercambiar ADC anti-HER2 entre sí (pp. 2677-2678)."
+    ],
+    "cross_reactivity_notes": "Los ADC con MMAE (brentuximab, polatuzumab, enfortumab) comparten metabolismo CYP3A4 y neuropatía sensitiva periférica; los ADC con ozogamicina (gemtuzumab, inotuzumab) comparten hepatotoxicidad y síndrome venooclusivo hepático (pp. 2677-2678).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2677-2679.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-CHECKPOINT-INMUNE",
+    "name_es": "Inhibidores del punto de verificación inmunitaria (anti-CTLA-4, anti-PD-1, anti-PD-L1, anti-LAG3)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2665-2670, 2684",
+    "category": "Inmunoterapia oncológica - Inhibidor de punto de verificación inmunitaria",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales IgG1/IgG2/IgG4 que neutralizan receptores o ligandos coinhibidores (CTLA-4 durante el cebado de linfocitos T; PD-1/PD-L1 en el microambiente tumoral; LAG3 en agotamiento T), liberando la respuesta citotóxica antitumoral mediada por linfocitos T (pp. 2665-2670).",
+    "class_guardia_alerts": [
+      "Toxicidad inflamatoria autoinmune multiorgánica (irAE): dermatitis, colitis, hepatitis, neumonitis, nefritis, hipofisitis, distiroidismo, insuficiencia suprarrenal, diabetes tipo 1, miastenia grave, Guillain-Barré y miocarditis letal (pp. 2667-2670).",
+      "Combinar anti-CTLA-4 + anti-PD-1 incrementa irAE grado 3-4 y eleva miocarditis fulminante (0.17% vs <0.01% en monoterapia anti-PD-1) (p. 2670).",
+      "Pausar ante reacciones moderadas (grado 2), administrar corticoides sistémicos en dosis altas y suspender definitivamente en reacciones graves (pp. 2667-2670)."
+    ],
+    "cross_reactivity_notes": "La toxicidad autoinmune es mecanismo-dependiente y compartida por toda la clase, mayor con anti-CTLA-4 (>70% de pacientes) y bloqueos duales que con monoterapia anti-PD-1/PD-L1 (pp. 2667-2670).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2665-2670, 2684.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MAB-ANTI-EGFR-HER2-PDGFR",
+    "name_es": "Anticuerpos monoclonales inhibidores de receptores de factores de crecimiento (EGFR, HER2, PDGFRα)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2657-2662, 2682-2683",
+    "category": "Antineoplásico biológico - Anticuerpo monoclonal anti-receptor de factor de crecimiento",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales IgG1 o IgG2 dirigidos contra dominios extracelulares de receptores tirosina cinasa transmembrana (EGFR/HER1, HER2/ErbB2, PDGFRα); bloquean la unión de ligando o la dimerización del receptor, inhiben vías MAPK y PI3K/Akt y, en isotipos IgG1, median citotoxicidad celular dependiente de anticuerpos (ADCC) (pp. 2653, 2657-2662).",
+    "class_guardia_alerts": [
+      "Anti-EGFR (cetuximab, panitumumab, necitumumab): exantema acneiforme muy frecuente (hasta 90%), reacciones infusionales (3%), neumopatía intersticial e hipomagnesemia (pp. 2659-2660).",
+      "Anti-HER2 (trastuzumab, pertuzumab, margetuximab): riesgo de disfunción ventricular izquierda e insuficiencia cardiaca (hasta 20% con doxorrubicina); vigilar ECG y FEVI basal y periódica (pp. 2660-2661).",
+      "Las IgG atraviesan la placenta y pueden causar daño embriofetal (pp. 2659-2662)."
+    ],
+    "cross_reactivity_notes": "Reacciones infusionales e hipersensibilidad más frecuentes con anticuerpos quiméricos (cetuximab, margetuximab) que con humanizados o completamente humanos (panitumumab); en anti-HER2 no intercambiar anticuerpos no conjugados con ADC anti-HER2 (pp. 2655, 2659-2661, 2677-2678).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2657-2662, 2682-2683.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MAB-CITOLITICOS-ONCO",
+    "name_es": "Anticuerpos monoclonales citolíticos contra antígenos tumorales de superficie y biespecíficos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2672-2676, 2684-2685",
+    "category": "Antineoplásico biológico - Anticuerpo monoclonal citolítico / biespecífico",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales IgG1 no conjugados (anti-CD20, CD52, CD19, GD2, CD38, SLAMF7, CCR4) y biespecíficos (BiTE anti-CD19/CD3 y dual anti-EGFR/MET) que eliminan células neoplásicas por CDC, ADCC, ADCP o formación de sinapsis citotóxica directa con linfocitos T (pp. 2672-2676).",
+    "class_guardia_alerts": [
+      "Reacciones agudas a la infusión potencialmente mortales: requieren premedicación (antihistamínico, paracetamol y/o corticoides) e infusión escalonada lenta (pp. 2673-2676).",
+      "Anti-CD20 y anti-CD52: depleción profunda de linfocitos B/T, reactivación de hepatitis B, virus JC (LMP) y CMV; exigir cribado VHB y profilaxis oportunista en alemtuzumab (pp. 2673-2675).",
+      "Blinatumomab (BiTE): síndrome de liberación de citocinas, neurotoxicidad grave, fiebre neutropénica y septicemia; anti-GD2: dolor neuropático/neurotoxicidad grave (pp. 2675-2676)."
+    ],
+    "cross_reactivity_notes": "Todos los anti-CD20 comparten riesgo de reactivación de VHB y síndrome de lisis tumoral; los anti-CD38 comparten neutropenia e infecciones respiratorias y los anti-GD2 comparten neurotoxicidad grave (pp. 2673-2675).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2672-2676, 2684-2685.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TERAPIAS-CELULARES-CAR-T",
+    "name_es": "Terapias celulares adoptivas (linfocitos T CAR, TIL, vacuna celular) y virus oncolítico",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-72",
+    "source_pages": "2679-2682",
+    "category": "Inmunoterapia oncológica - Terapia celular adoptiva / linfocitos T CAR / virus oncolítico",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Linfocitos T autólogos modificados genéticamente para expresar receptores de antígeno quiméricos (CAR anti-CD19 o anti-BCMA) que reconocen células tumorales de modo independiente del MHC, linfocitos infiltrantes tumorales (TIL), inmunoterapia celular PAP-GM-CSF y virus herpes oncolítico intralesional productor de GM-CSF (T-VEC) (pp. 2679-2682).",
+    "class_guardia_alerts": [
+      "Linfocitos T CAR: síndrome de liberación de citocinas (fiebre, hipotensión, taquicardia, disnea) y neurotoxicidad potencialmente mortal; confirmar disponibilidad inmediata de tocilizumab (anti-IL-6R) y corticoides (p. 2681).",
+      "Terapias T CAR no aprobadas para linfoma primario del SNC; usar solo infusión autóloga verificando identidad sin filtro leucorreductor (pp. 2680-2681).",
+      "T-VEC es exclusivamente intralesional (nunca IV) y sensible a antivirales antiherpéticos como aciclovir (pp. 2681-2682)."
+    ],
+    "cross_reactivity_notes": "Todos los productos T CAR anti-CD19 comparten síndrome de liberación de citocinas, neurotoxicidad y mecanismo de escape por pérdida de CD19 (pp. 2680-2681).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 72 (Anton Wellstein; Michael B. Atkins), pp. 2679-2682.",
     "validation_status": "validated"
   }
 ]

@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 20,
-    "pending_units": 58,
-    "completed_pages": 722,
+    "completed_units": 22,
+    "pending_units": 56,
+    "completed_pages": 813,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 25.64,
-    "page_coverage_pct": 24.21,
+    "unit_coverage_pct": 28.21,
+    "page_coverage_pct": 27.26,
     "wave_1_completed": 17,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 759,
+    "validated_monograph_drugs": 840,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 627,
-    "publication_pending_no_adult_dosing": 134,
+    "publication_approved_published": 671,
+    "publication_pending_no_adult_dosing": 171,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 134,
+    "publication_pending_total": 171,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 178,
-    "interactions_count": 1209,
-    "patient_context_rules_count": 596,
-    "adverse_reactions_count": 412,
-    "therapeutic_alternatives_count": 268,
+    "families_count": 197,
+    "interactions_count": 1321,
+    "patient_context_rules_count": 646,
+    "adverse_reactions_count": 450,
+    "therapeutic_alternatives_count": 294,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -1587,13 +1587,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "completed_validated",
+      "drugs_extracted": 25,
+      "interactions_count": 67,
+      "context_rules_count": 24,
+      "adverse_rx_count": 18,
+      "alternatives_count": 12,
+      "validation_notes": "Extracción completa verificada de Cap. 73 (pp. PDF 2689-2717, Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel; APP-01 pp. 2959-2960; Cap. 18 p. 629; Cap. 46 p. 1755; Cap. 48 pp. 1844-1845; Cap. 49 p. 1871): inventario real congelado en 25 principios activos primarios (0 previos + 25 nuevos: 12 con dosis adulta numérica en Goodman 14e [Tamoxifeno, Fulvestrant, Anastrozol, Letrozol, Exemestano, Degarelix, Relugolix, Enzalutamida, Apalutamida, Darolutamida, Bicalutamida, Acetato de abiraterona], 8 con NULL en Goodman rellenados estrictamente desde openFDA con set_id/fecha [Toremifeno, Acetato de megestrol, Leuprolida, Goserelina, Triptorelina, Cetrorelix, Nilutamida, Flutamida], y 5 bloqueados explícitamente en NULL [Histrelina (implante adulto Vantas discontinuado; única etiqueta FDA activa Supprelin LA es pediátrica), Buserelina (no comercializada en EE. UU.), Abarelix (retirado), Aminoglutetimida (en desuso), Formestano (en desuso)]), 7 familias nuevas (FAM-SERM-ONCOLOGICOS, FAM-SERD, FAM-INHIBIDORES-AROMATASA, FAM-AGONISTAS-GNRH, FAM-ANTAGONISTAS-GNRH, FAM-ANTIANDROGENOS-AR, FAM-INHIBIDORES-CYP17A1; reutiliza FAM-MODULADORES-UTERINOS-PROGESTAGENOS de CH-48 para Megestrol), 67 interacciones clasificadas con las 6 etiquetas de acción #1431 (NO DAR / EVITAR / NO SIRVE / AJUSTAR DOSIS / SEPARAR HORARIOS / VIGILAR) y condición en la misma línea, 24 reglas de contexto, 18 RAM y 12 alternativas terapéuticas. Fármacos existentes en otros capítulos (Prednisona/Dexametasona/Hidrocortisona CH-50, Ketoconazol CH-61, Finasterida CH-49, Everolimús CH-39, Ribociclib CH-71) se preservan intactos; Raloxifeno/Medroxiprogesterona (CH-48), Nafarelina (CH-46/CH-48), Dutasterida (CH-49) y Palbociclib/Abemaciclib/Alpelisib (CH-71) quedan diferidos a sus capítulos primarios sin duplicar. Todo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 73: Hormonas, antagonistas de receptor hormonal y fármacos relacionados para el tratamiento del cáncer, pp. PDF 2689–2717."
     },
     {
@@ -1629,13 +1629,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "completed_validated",
+      "drugs_extracted": 56,
+      "interactions_count": 45,
+      "context_rules_count": 26,
+      "adverse_rx_count": 20,
+      "alternatives_count": 14,
+      "validation_notes": "Extracción completa verificada de Cap. 75 (pp. 2760-2821, Matthew J. Sewell; Dean S. Morrell): inventario real congelado en 56 principios activos primarios nuevos (0 previos en CH-75; 10 con dosis adulta numérica en Goodman 14e [Isotretinoína, Acitretina, Etretinato, Bexaroteno, Flurandrenolida, Calcipotriol, Metoxsaleno, Mafenida, Bimekizumab, Tralokinumab], 14 con NULL en Goodman rellenados estrictamente desde etiquetas Rx verificadas en openFDA con setid/fecha [Tazaroteno, Clobetasol, Halobetasol, Ácido aminolevulínico, Sareciclina, Permetrina, Spinosad, Podofilox, Imiquimod, Tirbanibulina, Apremilast, Deucravacitinib, Lebrikizumab, Capsaicina], y 32 tópicos cualitativos o retirados/no comercializados bloqueados explícitamente en NULL sin inventar dosis), 12 familias nuevas (reutilizando FAM-VITAMINA-D, FAM-SULFONAMIDAS, FAM-FLUOROQUINOLONAS, FAM-TETRACICLINAS, FAM-INMUNOSUPRESORES-CNI-MTOR y FAM-INHIBIDORES-PDE4), 45 interacciones clasificadas con las 6 etiquetas de acción médica (#1431: NO DAR / EVITAR / NO SIRVE / AJUSTAR DOSIS / SEPARAR HORARIOS / VIGILAR) + condición en la misma línea y mapeo documentado a severity_tier (0 duplicados semánticos, 0 familias huérfanas, 0 stubs), 26 reglas de contexto paciente (incluyendo retinoides, metotrexato dermatológico y tópicos con absorción sistémica), 20 RAM y 14 alternativas terapéuticas. Moléculas ya cargadas en otros capítulos (Metotrexato, Ciclosporina, Tacrolimús, Ácido salicílico, Betametasona, Hidrocortisona, Triamcinolona, Mometasona, Fluticasona, Fluocinolona/Bimatoprost/Verteporfina [CH-74], Ivermectina, Dupilumab, etc.) se reutilizan sin modificar; moléculas primarias de capítulos pendientes (CH-39, CH-32, CH-49, CH-61, CH-62, CH-65, CH-66, CH-70/71/72, CH-12) quedan diferidas sin duplicar. Todo lo nuevo permanece en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 75: Farmacología dermatológica, pp. PDF 2760–2821."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-30T03:18:45.481142+00:00"
+  "validated_at": "2026-12-30T04:34:57.381040+00:00"
 }

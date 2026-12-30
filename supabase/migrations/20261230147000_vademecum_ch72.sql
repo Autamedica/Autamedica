@@ -7,7 +7,7 @@
 --
 -- GOVERNANCE GUARD:
 --   * Every new/updated row stays in publication_status = 'pending_clinical_approval'.
---   * 0 rows approved or published; existing 299 published rows remain untouched.
+--   * 0 rows approved or published; existing published baseline (299 replay / 604 qx) remains untouched.
 --   * 14 blocked molecules (withdrawn/discontinued, combo-only, mCi/kg radioisotope,
 --     and viable-cell-count cellular therapies) keep guardia_adult_dosing = NULL
 --     and dosing_source = NULL (dose gate intact).
@@ -17,6 +17,20 @@ BEGIN;
 
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '120s';
+
+-- 0) Capture pre-existing approved_published baseline (299 in clean replay, 604 in qx).
+DO $capture_pub_baseline$
+DECLARE
+    v_pub_before int;
+BEGIN
+    SELECT count(*) INTO v_pub_before
+    FROM public.vademecum_active_ingredients
+    WHERE publication_status = 'approved_published';
+    IF v_pub_before NOT IN (299, 604) THEN
+        RAISE EXCEPTION 'CH-72 migration unexpected approved_published baseline before insert (expected 299 replay or 604 qx, got %)', v_pub_before;
+    END IF;
+    PERFORM set_config('autamedica.ch72_pub_before', v_pub_before::text, true);
+END $capture_pub_baseline$;
 
 -- 1) Update CH-72 chapter metadata (status='completed_validated', pending_clinical_approval).
 INSERT INTO public.vademecum_chapters (id, chapter_number, is_appendix, title, pdf_page_start, pdf_page_end, guardia_wave, guardia_domains, status, drugs_extracted, interactions_count, context_rules_count, adverse_rx_count, alternatives_count, validation_notes, bibliographic_ref, publication_status, content_hash) VALUES ('CH-72', 72, false, 'CAPÍTULO 72: Anticuerpos, linfocitos T CAR y proteínas para tratar el cáncer', 2652, 2688, 'wave_2_specialty_clinical', ARRAY['farmacoterapia_clínica_especialidad']::text[], 'completed_validated', 58, 54, 22, 20, 12, 'Extracción completa verificada de Cap. 72 (pp. 2652-2688, Anton Wellstein; Michael B. Atkins; con referencia cruzada a Cap. 38 pp. 1418-1419): inventario real congelado en 58 principios activos primarios nuevos (0 previos; 5 con dosis adulta numérica directa en Goodman 14e [Ipilimumab, Pembrolizumab, Ofatumumab, Alemtuzumab, Gemtuzumab ozogamicina], 39 con NULL en Goodman rellenados estrictamente desde etiquetas openFDA monoterapia con set_id/fecha verificados [Cetuximab, Panitumumab, Trastuzumab, Pertuzumab, Margetuximab, Bevacizumab, Ramucirumab, Ziv-aflibercept, Tremelimumab, Nivolumab, Cemiplimab, Dostarlimab, Atezolizumab, Durvalumab, Avelumab, Aldesleukina, Rituximab, Obinutuzumab, Tafasitamab, Naxitamab, Dinutuximab, Daratumumab, Isatuximab, Elotuzumab, Mogamulizumab, Blinatumomab, Amivantamab, Ado-trastuzumab emtansina, Fam-trastuzumab deruxtecán, Inotuzumab ozogamicina, Brentuximab vedotina, Belantamab mafodotina, Polatuzumab vedotina, Enfortumab vedotina, Sacituzumab govitecán, Tagraxofusp, Talimogén laherparepvec, Pegaspargasa, Asparaginasa de Erwinia chrysanthemi], y 14 bloqueados explícitamente en NULL preservando el dose gate intacto [Necitumumab, Olaratumab, Relatlimab, Moxetumomab pasudotox, Tositumomab y yodo-131 tositumomab, Ibritumomab tiuxetán, Tisagenlecleucel, Lisocabtagene maraleucel, Brexucabtagene autoleucel, Axicabtagene ciloleucel, Idecabtagene vicleucel, Sipuleucel-T, Lifileucel, L-Asparaginasa]), 8 familias nuevas, 54 interacciones clasificadas con las 6 etiquetas de acción #1431 (NO DAR 6 / EVITAR 26 / NO SIRVE 5 / AJUSTAR DOSIS 5 / SEPARAR HORARIOS 4 / VIGILAR 8) sin duplicar pares ni crear stubs, 22 reglas de contexto, 20 RAM y 12 alternativas terapéuticas justificadas. Todo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).', 'Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 72: Anticuerpos, linfocitos T CAR y proteínas para tratar el cáncer, pp. PDF 2652–2688.', 'pending_clinical_approval', '3d7260548cce929e') ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, drugs_extracted = EXCLUDED.drugs_extracted, interactions_count = EXCLUDED.interactions_count, context_rules_count = EXCLUDED.context_rules_count, adverse_rx_count = EXCLUDED.adverse_rx_count, alternatives_count = EXCLUDED.alternatives_count, validation_notes = EXCLUDED.validation_notes, publication_status = CASE WHEN public.vademecum_chapters.content_hash IS DISTINCT FROM EXCLUDED.content_hash AND public.vademecum_chapters.publication_status = 'approved_published' THEN 'pending_clinical_approval' ELSE public.vademecum_chapters.publication_status END, approved_by = CASE WHEN public.vademecum_chapters.content_hash IS DISTINCT FROM EXCLUDED.content_hash AND public.vademecum_chapters.publication_status = 'approved_published' THEN NULL ELSE public.vademecum_chapters.approved_by END, approved_at = CASE WHEN public.vademecum_chapters.content_hash IS DISTINCT FROM EXCLUDED.content_hash AND public.vademecum_chapters.publication_status = 'approved_published' THEN NULL ELSE public.vademecum_chapters.approved_at END, content_hash = EXCLUDED.content_hash, updated_at = now();
@@ -217,6 +231,7 @@ DECLARE
     v_ch_ctx int;
     v_ch_adr int;
     v_ch_alt int;
+    v_pub_before int;
     v_pub_total int;
     v_new_pend int;
     v_new_goodman int;
@@ -238,10 +253,11 @@ BEGIN
             v_ch_status, v_ch_pub, v_ch_drugs, v_ch_ints, v_ch_ctx, v_ch_adr, v_ch_alt;
     END IF;
 
+    v_pub_before := current_setting('autamedica.ch72_pub_before')::int;
     SELECT count(*) INTO v_pub_total
     FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published';
-    IF v_pub_total <> 299 THEN
-        RAISE EXCEPTION 'CH-72 migration must publish 0 rows (expected 299 approved_published, got %)', v_pub_total;
+    IF v_pub_total <> v_pub_before OR v_pub_total NOT IN (299, 604) THEN
+        RAISE EXCEPTION 'CH-72 migration must publish 0 rows (expected unchanged baseline % [299 replay / 604 qx], got %)', v_pub_before, v_pub_total;
     END IF;
 
     SELECT

@@ -6,32 +6,32 @@
     "families.json": {
       "added": 8,
       "updated": 0,
-      "total_in_table": 178
+      "total_in_table": 197
     },
     "active_ingredients.json": {
       "added": 58,
       "updated": 0,
-      "total_in_table": 761
+      "total_in_table": 842
     },
     "interactions.json": {
       "added": 54,
       "updated": 0,
-      "total_in_table": 1209
+      "total_in_table": 1321
     },
     "patient_context_rules.json": {
       "added": 22,
       "updated": 0,
-      "total_in_table": 596
+      "total_in_table": 646
     },
     "adverse_reactions.json": {
       "added": 20,
       "updated": 0,
-      "total_in_table": 412
+      "total_in_table": 450
     },
     "therapeutic_alternatives.json": {
       "added": 12,
       "updated": 0,
-      "total_in_table": 268
+      "total_in_table": 294
     }
   },
   "issue_ref": "#1470",
