@@ -2,7 +2,8 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DrugSelectorBuilder } from "./DrugSelectorBuilder";
+import { DrugSelectorBuilder, formatPvpReferencia } from "./DrugSelectorBuilder";
+import type { DrugChipItem } from "./drug-selector-fuzzy";
 import { FarmalinkAuditPreview } from "./FarmalinkAuditPreview";
 
 vi.mock("@autamedica/ui", () => ({ motionDistance: { subtle: 0 } }));
@@ -34,10 +35,52 @@ describe("selector de medicamentos #1122", () => {
     vi.unstubAllGlobals();
   });
 
-  async function renderSelector(contraindications: string[] = []) {
+  async function renderSelector(
+    contraindications: string[] = [],
+    items: DrugChipItem[] = [],
+  ) {
     await act(async () => root.render(createElement(DrugSelectorBuilder, {
-      items: [], onChange, contraindications,
+      items, onChange, contraindications,
     })));
+  }
+
+  const arItemsWithPvp = [
+    {
+      codProducto: "00246",
+      principioActivo: "PREDNISOLONA",
+      marca: "DELTISONA",
+      presentacion: "COMP X 20",
+      laboratorio: "SANOFI",
+      catalogVersion: "2026.12-AR",
+      pvpReferencia: 12450.5,
+    },
+    {
+      codProducto: "00999",
+      principioActivo: "PREDNISOLONA",
+      marca: null,
+      presentacion: "GOTAS X 15 ML",
+      laboratorio: null,
+      catalogVersion: "2026.12-AR",
+      pvpReferencia: null,
+    },
+    {
+      codProducto: "01000",
+      principioActivo: "PREDNISOLONA",
+      marca: null,
+      presentacion: "COMP X 10",
+      laboratorio: null,
+      catalogVersion: "2026.12-AR",
+      pvpReferencia: 0,
+    },
+  ];
+
+  function stubArPresentationsFetch() {
+    const network = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ success: true, data: { items: arItemsWithPvp } }),
+    }));
+    vi.stubGlobal("fetch", network);
+    return network;
   }
 
   async function typeQuery(text: string) {
@@ -91,6 +134,49 @@ describe("selector de medicamentos #1122", () => {
     expect(button("Agregar")).toBeUndefined();
     expect(button("Ibuprofeno")).toBeUndefined();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("formatea PVP referencia solo cuando es un precio positivo", () => {
+    expect(formatPvpReferencia(12450.5)).toContain("PVP referencia");
+    expect(formatPvpReferencia(12450.5)).toContain("12.450,50");
+    expect(formatPvpReferencia(12450.5)).toContain("precio de lista sin cobertura");
+    for (const invalid of [null, undefined, 0, -10, Number.NaN]) {
+      expect(formatPvpReferencia(invalid)).toBeNull();
+    }
+  });
+
+  it("muestra PVP referencia en el dropdown AR solo en la presentación con precio positivo", async () => {
+    stubArPresentationsFetch();
+    await renderSelector();
+    await typeQuery("prednisolona");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    const dropdown = container.querySelector('[data-testid="farmalink-ar-presentations-dropdown"]');
+    expect(dropdown).not.toBeNull();
+    expect(dropdown?.textContent).toContain("PVP referencia");
+    expect(dropdown?.textContent).toContain("12.450,50");
+    expect(dropdown?.textContent).toContain("precio de lista sin cobertura");
+    expect(dropdown?.textContent?.match(/PVP referencia/g)).toHaveLength(1);
+  });
+
+  it("muestra PVP referencia en el picker AR del medicamento activo solo con precio positivo", async () => {
+    stubArPresentationsFetch();
+    await renderSelector([], [{
+      id: "chip-1",
+      name: "Prednisolona",
+      dosage: "",
+      frequency: "",
+      duration: "",
+      instructions: "",
+    }]);
+    await act(async () => button("Buscar presentación AR")?.click());
+    const panel = container.querySelector('[data-testid="farmalink-ar-presentation-panel"]');
+    expect(panel).not.toBeNull();
+    expect(panel?.textContent).toContain("PVP referencia");
+    expect(panel?.textContent).toContain("12.450,50");
+    expect(panel?.textContent).toContain("precio de lista sin cobertura");
+    expect(panel?.textContent?.match(/PVP referencia/g)).toHaveLength(1);
   });
 
   it("la auditoría consulta datos simulados sin emitir, exportar ni acceder a la red", async () => {

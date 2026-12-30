@@ -5,6 +5,7 @@ import {
   extractCodProductoFromCatalogItemId,
   lookupFarmalinkArPresentationByCode,
   normalizeFarmalinkCode,
+  normalizePvpReferencia,
   sanitizeArPresentationSearchQuery,
   searchFarmalinkArPresentations,
 } from './farmalink-ar-presentations.service';
@@ -41,8 +42,12 @@ function makeSearchClient(
 ) {
   let capturedOrFilter = '';
   let capturedLimit = 0;
+  let capturedSelect = '';
   const query = {
-    select: () => query,
+    select: (columns: string) => {
+      capturedSelect = columns;
+      return query;
+    },
     or: (expr: string) => {
       capturedOrFilter = expr;
       return query;
@@ -60,6 +65,7 @@ function makeSearchClient(
     client,
     getCapturedOrFilter: () => capturedOrFilter,
     getCapturedLimit: () => capturedLimit,
+    getCapturedSelect: () => capturedSelect,
   };
 }
 
@@ -83,7 +89,7 @@ describe('farmalink-ar-presentations service', () => {
   });
 
   it('queries public.farmalink_ar_presentations and omits codDroga from browser options', async () => {
-    const { client, getCapturedOrFilter, getCapturedLimit } = makeSearchClient([
+    const { client, getCapturedOrFilter, getCapturedLimit, getCapturedSelect } = makeSearchClient([
       {
         cod_producto: '00246',
         cod_droga: '07804',
@@ -93,6 +99,7 @@ describe('farmalink-ar-presentations service', () => {
         laboratorio: 'LAB_A',
         estado_match: 'matched',
         catalog_version: '2026.12-AR',
+        pvp_referencia: '12450.50',
       },
       {
         cod_producto: '00999',
@@ -117,15 +124,42 @@ describe('farmalink-ar-presentations service', () => {
           presentacion: 'COMP X 10',
           laboratorio: 'LAB_A',
           catalogVersion: '2026.12-AR',
+          pvpReferencia: 12450.5,
         },
       ],
     });
     expect(getCapturedOrFilter()).toBe('principio_activo.ilike.%fixture a%,marca.ilike.%fixture a%');
     expect(getCapturedLimit()).toBe(25);
+    expect(getCapturedSelect()).toContain('pvp_referencia');
+    expect(getCapturedSelect()).not.toContain('cod_droga');
     if (result.ok) {
       expect(Object.prototype.hasOwnProperty.call(result.items[0], 'codDroga')).toBe(false);
       expect(Object.prototype.hasOwnProperty.call(result.items[0], 'cod_droga')).toBe(false);
     }
+  });
+
+  it('exposes pvpReferencia only as a positive number, otherwise null', async () => {
+    expect(normalizePvpReferencia(12450.5)).toBe(12450.5);
+    expect(normalizePvpReferencia('12450.50')).toBe(12450.5);
+    for (const invalid of [null, undefined, 0, -1, '0', '', 'sin precio', Number.NaN]) {
+      expect(normalizePvpReferencia(invalid)).toBeNull();
+    }
+
+    const base = {
+      principio_activo: 'FIXTURE_A',
+      marca: 'BRAND_A',
+      presentacion: 'COMP X 10',
+      laboratorio: 'LAB_A',
+      estado_match: 'matched',
+      catalog_version: '2026.12-AR',
+    };
+    const { client } = makeSearchClient([
+      { ...base, cod_producto: '00246', pvp_referencia: null },
+      { ...base, cod_producto: '00247', pvp_referencia: 0 },
+      { ...base, cod_producto: '00248', pvp_referencia: -10 },
+    ]);
+    const result = await searchFarmalinkArPresentations(client, 'fixture', 10);
+    expect(result.ok && result.items.map((item) => item.pvpReferencia)).toEqual([null, null, null]);
   });
 
   it('fails closed on invalid codes or database errors during lookup by cod_producto', async () => {
@@ -199,6 +233,7 @@ describe('GET /api/doctors/prescriptions/ar-presentations', () => {
         laboratorio: 'SANOFI',
         estado_match: 'matched',
         catalog_version: '2026.12-AR',
+        pvp_referencia: 12450.5,
       },
     ]);
     routeMocks.adminClient.mockReturnValue(client);
@@ -218,6 +253,7 @@ describe('GET /api/doctors/prescriptions/ar-presentations', () => {
         presentacion: 'COMP X 20',
         laboratorio: 'SANOFI',
         catalogVersion: '2026.12-AR',
+        pvpReferencia: 12450.5,
       },
     ]);
     expect(body.data.items[0]).not.toHaveProperty('codDroga');

@@ -12,6 +12,20 @@ interface FarmalinkArPresentationOption {
   presentacion: string;
   laboratorio: string | null;
   catalogVersion: string;
+  pvpReferencia?: number | null;
+}
+
+/**
+ * Reference PVP label for AR presentations. Only a finite positive price is
+ * shown (list price, no coverage); anything else renders nothing.
+ */
+export function formatPvpReferencia(value: number | null | undefined): string | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+  const formatted = new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: "ARS",
+  }).format(value);
+  return `PVP referencia ${formatted} · precio de lista sin cobertura`;
 }
 import {
   MotionStatePanel,
@@ -673,6 +687,11 @@ export function DrugSelectorBuilder({
                     {option.presentacion}
                     {option.laboratorio ? ` · ${option.laboratorio}` : ""}
                   </span>
+                  {formatPvpReferencia(option.pvpReferencia) && (
+                    <span className="block truncate text-[11px] font-medium text-[#0284C7]">
+                      {formatPvpReferencia(option.pvpReferencia)}
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
                   Cód. {option.codProducto}
@@ -817,6 +836,11 @@ export function DrugSelectorBuilder({
                               {option.presentacion}
                               {option.laboratorio ? ` · ${option.laboratorio}` : ""}
                             </span>
+                            {formatPvpReferencia(option.pvpReferencia) && (
+                              <span className="block truncate text-[11px] font-medium text-[#0284C7]">
+                                {formatPvpReferencia(option.pvpReferencia)}
+                              </span>
+                            )}
                           </span>
                           <span className="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
                             Cód. {option.codProducto}

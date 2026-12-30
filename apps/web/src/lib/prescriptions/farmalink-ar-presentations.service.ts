@@ -38,6 +38,7 @@ export interface FarmalinkArPresentationRow {
   estado_match: string;
   fuente: string;
   catalog_version: string;
+  pvp_referencia?: number | string | null;
 }
 
 export interface FarmalinkArPresentationOption {
@@ -47,6 +48,7 @@ export interface FarmalinkArPresentationOption {
   presentacion: string;
   laboratorio: string | null;
   catalogVersion: string;
+  pvpReferencia: number | null;
 }
 
 export interface FarmalinkArLookupResult {
@@ -104,6 +106,21 @@ export function isEligibleFarmalinkArRow(row: unknown): row is FarmalinkArPresen
     if (!state || BLOCKED_MATCH_STATES.has(state)) return false;
   }
   return true;
+}
+
+/**
+ * Reference PVP (list price, no coverage) as exposed to doctor clients.
+ * Only a finite positive number is a real price; null/zero/negative/invalid
+ * database values become `null` so no surface invents or shows a fake price.
+ */
+export function normalizePvpReferencia(value: unknown): number | null {
+  const parsed =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim()
+        ? Number(value.trim())
+        : Number.NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
 export function sanitizeArPresentationSearchQuery(raw: string): string {
@@ -229,7 +246,7 @@ export async function searchFarmalinkArPresentations(
     const { data, error } = await (supabase as unknown as SupabaseClient)
       .from(FARMALINK_AR_PRESENTATIONS_TABLE)
       .select(
-        'cod_producto, principio_activo, marca, presentacion, laboratorio, estado_match, catalog_version',
+        'cod_producto, principio_activo, marca, presentacion, laboratorio, estado_match, catalog_version, pvp_referencia',
       )
       .or(`principio_activo.ilike.${pattern},marca.ilike.${pattern}`)
       .order('principio_activo', { ascending: true })
@@ -264,6 +281,7 @@ export async function searchFarmalinkArPresentations(
             ? record.laboratorio.trim()
             : null,
         catalogVersion,
+        pvpReferencia: normalizePvpReferencia(record.pvp_referencia),
       });
     }
 
