@@ -55,19 +55,26 @@ describe("doctor prescription backend mappings", () => {
 
   it("passes the selected AR presentation to issuance and clears stale references on correction", () => {
     const ref = {
-      country: "AR", catalog_item_id: "fixture", catalog_version: "v1", catalog_source: "fixture",
-      effective_date: "2026-01-01", active_ingredient: "Fixture", presentation: "Tabletas",
-      sale_condition: null, atc_code: null, display_text: "Fixture", free_text_exception: false,
+      country: "AR", catalog_item_id: "farmalink:00246", catalog_version: "2026.12-AR", catalog_source: "Farmalink AR",
+      effective_date: "2026-12-01", active_ingredient: "Fixture", presentation: "Tabletas",
+      commercial_name: "Marca Fixture", laboratory: "Lab Fixture", farmalink_cod_producto: "00246",
+      sale_condition: null, atc_code: null, display_text: "Fixture · Marca Fixture · Tabletas", free_text_exception: false,
     } as const;
     const current = { medication_name: "Fixture", dosage: "500 MG", vademecum_ref: ref };
     expect(__testables.buildClinicalDataFromPayload(current)).toMatchObject({
       items: [expect.objectContaining({
-        catalog_country: "AR", catalog_item_id: "fixture", catalog_version: "v1", presentation: "Tabletas",
+        catalog_country: "AR",
+        catalog_item_id: "farmalink:00246",
+        catalog_version: "2026.12-AR",
+        presentation: "Tabletas",
+        commercial_name: "Marca Fixture",
+        farmalink_cod_producto: "00246",
       })],
     });
     const changed = __testables.buildClinicalDataFromPayload({ medication_name: "Other" }, current);
     expect(changed).toMatchObject({ vademecum_ref: null, items: [expect.objectContaining({ generic_name: "Other" })] });
     expect(changed).not.toHaveProperty("items.0.catalog_item_id");
+    expect(changed).not.toHaveProperty("items.0.farmalink_cod_producto");
   });
 
   it("requires diagnosis and dosage before saving strict-validation medications", () => {

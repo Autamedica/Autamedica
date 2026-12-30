@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 18,
-    "pending_units": 60,
-    "completed_pages": 643,
+    "completed_units": 19,
+    "pending_units": 59,
+    "completed_pages": 685,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 23.08,
-    "page_coverage_pct": 21.56,
+    "unit_coverage_pct": 24.36,
+    "page_coverage_pct": 22.97,
     "wave_1_completed": 17,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 666,
+    "validated_monograph_drugs": 701,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 554,
-    "publication_pending_no_adult_dosing": 114,
+    "publication_approved_published": 583,
+    "publication_pending_no_adult_dosing": 120,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 114,
+    "publication_pending_total": 120,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 164,
-    "interactions_count": 1110,
-    "patient_context_rules_count": 554,
-    "adverse_reactions_count": 374,
-    "therapeutic_alternatives_count": 244,
+    "families_count": 170,
+    "interactions_count": 1155,
+    "patient_context_rules_count": 574,
+    "adverse_reactions_count": 392,
+    "therapeutic_alternatives_count": 256,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -1608,13 +1608,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "completed_validated",
+      "drugs_extracted": 35,
+      "interactions_count": 45,
+      "context_rules_count": 20,
+      "adverse_rx_count": 18,
+      "alternatives_count": 12,
+      "validation_notes": "Extracción completa verificada de Cap. 74 (Farmacología ocular, pp. PDF 2718-2759, Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano; con referencias cruzadas explícitas a Caps. 11, 14, 25, 29, 42, 43, 44, 50, 57, 60, 61, 62): inventario real congelado desde 0 previos en 35 principios activos primarios nuevos (9 con dosis adulta numérica en Goodman 14e [Bimatoprost, Homatropina, Ciclopentolato, Tropicamida, Acetónido de fluocinolona, Pegaptanib, Aflibercept, Ranibizumab, Brolucizumab], 20 con NULL en Goodman rellenados estrictamente desde etiquetas monoterapia de openFDA con set_id/fecha verificados [Latanoprost, Travoprost, Tafluprost, Latanoprosteno bunod, Dorzolamida, Brinzolamida, Netarsudil, Levobunolol, Nafazolina, Tetrahidrozolina, Difluprednato, Fluorometolona, Etabonato de loteprednol, Bromfenaco, Nepafenaco, Lifitegrast, Cenegermin, Besifloxacina, Natamicina, Verteporfina], y 6 bloqueados explícitamente en NULL por carecer de dosis numérica en Goodman y de etiqueta monoterapia activa en openFDA/DailyMed [Ripasudil, Lodoxamida, Ocriplasmina, Hidroxianfetamina, Antazolina, Propamidina]), 6 familias nuevas (FAM-ANALOGOS-PROSTAGLANDINAS-OCULARES, FAM-INHIBIDORES-RHO-CINASA, FAM-CORTICOESTEROIDES-OFTALMICOS, FAM-INHIBIDORES-LFA1-OCULARES, FAM-ANTAGONISTAS-VEGF-OCULARES, FAM-TERAPIA-FOTODINAMICA-OCULAR; reutilizando sin modificar familias existentes de CH-11/14/29/42/43/44/57/61), 45 interacciones clasificadas con las seis etiquetas de acción médica (#1431: 4 NO DAR, 12 EVITAR, 6 NO SIRVE, 4 AJUSTAR DOSIS, 4 SEPARAR HORARIOS, 15 VIGILAR; condición en la misma línea y mapeo documentado a severity_tier), 20 reglas de contexto paciente, 18 RAM (incluidos efectos oculares de fármacos sistémicos citados en pp. 2748-2749) y 12 alternativas terapéuticas justificadas. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx, dose gate intacto).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 74: Farmacología ocular, pp. PDF 2718–2759."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-29T07:15:32.857014+00:00"
+  "validated_at": "2026-12-30T01:00:55.750972+00:00"
 }

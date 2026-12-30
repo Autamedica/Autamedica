@@ -1083,6 +1083,10 @@ export function PrescriptionCreateModal({
 
   const [patientCountryConfirmed, setPatientCountryConfirmed] = useState(false);
   const [patientConsentDeclared, setPatientConsentDeclared] = useState(false);
+  const editingVademecumRef =
+    editingPrescription && "vademecum_ref" in editingPrescription
+      ? (editingPrescription.vademecum_ref ?? null)
+      : null;
   const [drugItems, setDrugItems] = useState<DrugChipItem[]>([
     {
       id: "primary-drug",
@@ -1091,6 +1095,20 @@ export function PrescriptionCreateModal({
       frequency: initialFrequency,
       duration: initialDuration,
       instructions: initialInstructions,
+      ...(editingVademecumRef
+        ? {
+            catalogItemId: editingVademecumRef.catalog_item_id ?? undefined,
+            catalogCountry: editingVademecumRef.country,
+            catalogVersion: editingVademecumRef.catalog_version,
+            saleCondition: editingVademecumRef.sale_condition ?? undefined,
+            presentation: editingVademecumRef.presentation ?? undefined,
+            commercialName: editingVademecumRef.commercial_name ?? undefined,
+            laboratory: editingVademecumRef.laboratory ?? undefined,
+            farmalinkCodProducto: editingVademecumRef.farmalink_cod_producto ?? undefined,
+            atcCode: editingVademecumRef.atc_code ?? undefined,
+            isCustomEntry: editingVademecumRef.free_text_exception,
+          }
+        : {}),
     },
   ]);
   const [issuedConfirmation, setIssuedConfirmation] = useState<IssuedConfirmationState | null>(null);

@@ -44,6 +44,15 @@ export const PrescriptionVademecumRefSchema = z.object({
   effective_date: z.string().trim().min(1).max(40),
   active_ingredient: z.string().trim().min(1).max(200),
   presentation: z.string().trim().max(200).nullable().optional(),
+  commercial_name: z.string().trim().max(200).nullable().optional(),
+  laboratory: z.string().trim().max(200).nullable().optional(),
+  farmalink_cod_producto: z
+    .string()
+    .trim()
+    .regex(/^\d{1,12}$/)
+    .refine((value) => !/^0+$/.test(value), 'invalid_farmalink_cod_producto')
+    .nullable()
+    .optional(),
   sale_condition: z
     .enum(['otc', 'rx_simple', 'rx_archived', 'controlled_psychotropic', 'controlled_special'])
     .nullable()

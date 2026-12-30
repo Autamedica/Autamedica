@@ -358,24 +358,109 @@ describe('Farmalink branded PDF contract', () => {
 
 describe('Farmalink AR presentation lookup', () => {
   const ref = {
-    catalog_country: 'AR', catalog_item_id: 'fixture', catalog_version: 'v1',
-    generic_name: 'Fixture', dosage: '500 MG', presentation: 'Comprimidos',
+    catalog_country: 'AR',
+    catalog_item_id: 'farmalink:00246',
+    catalog_version: '2026.12-AR',
+    farmalink_cod_producto: '00246',
+    generic_name: 'FIXTURE',
+    dosage: '500 MG',
+    presentation: 'Comprimidos',
   };
-  const row = {
-    catalogItemId: 'fixture', catalogVersion: 'v1',
-    genericName: 'Fixture', dosage: '500 MG', presentation: 'Comprimidos',
-    codProducto: '00123', codDroga: '00001',
+  const dbRow = {
+    cod_producto: '00246',
+    cod_droga: '07804',
+    principio_activo: 'FIXTURE',
+    marca: null as string | null,
+    presentacion: 'Comprimidos',
+    laboratorio: 'LAB FIXTURE',
+    estado_match: 'matched',
+    fuente: 'farmalink_ar_master',
+    catalog_version: '2026.12-AR',
   };
 
-  it('keeps the production AR crosswalk empty until an authorized master source is loaded', () => {
-    expect(__testables.FARMALINK_AR_PRESENTATIONS).toHaveLength(0);
+  function createPresentationDb(
+    rows: Array<typeof dbRow>,
+    options: { error?: { message: string } | null } = {},
+  ): SupabaseClient {
+    return {
+      from(table: string) {
+        if (table !== 'farmalink_ar_presentations') {
+          throw new Error(`Unexpected table ${table}`);
+        }
+        const filters: Array<{ column: string; value: unknown }> = [];
+        const query = {
+          select() {
+            return query;
+          },
+          eq(column: string, value: unknown) {
+            filters.push({ column, value });
+            return query;
+          },
+          limit(max: number) {
+            const matched = rows
+              .filter((entry) =>
+                filters.every((filter) => entry[filter.column as keyof typeof dbRow] === filter.value),
+              )
+              .slice(0, max);
+            return Promise.resolve({
+              data: options.error ? null : matched,
+              error: options.error ?? null,
+            });
+          },
+          async maybeSingle() {
+            if (options.error) return { data: null, error: options.error };
+            const matched = rows.filter((entry) =>
+              filters.every((filter) => entry[filter.column as keyof typeof dbRow] === filter.value),
+            );
+            return { data: matched[0] ?? null, error: null };
+          },
+        };
+        return query;
+      },
+    } as unknown as SupabaseClient;
+  }
+
+  it('resolves exact codProducto and codDroga from private farmalink_ar_presentations preserving leading zeroes', async () => {
+    const supabase = createPresentationDb([dbRow]);
+    await expect(__testables.resolveFarmalinkArCodes(supabase, ref, undefined)).resolves.toEqual({
+      productCode: '00246',
+      drugCode: '07804',
+    });
   });
 
-  it('fails closed without inferring codes from ATC, AlfaBeta, brands or global default env vars', () => {
+  it('resolves an explicit codProducto without codDroga via the server Supabase client', async () => {
+    const supabase = createPresentationDb([dbRow]);
+    await expect(
+      __testables.resolveFarmalinkArCodes(supabase, { generic_name: 'FIXTURE' }, { codProducto: '246' }),
+    ).resolves.toEqual({
+      productCode: '00246',
+      drugCode: '07804',
+    });
+  });
+
+  it('resolves an AR catalog selection without explicit codProducto only when a single exact row exists', async () => {
+    const supabase = createPresentationDb([dbRow]);
+    const catalogOnlyItem = {
+      catalog_country: 'AR',
+      catalog_item_id: 'DRG-FIXTURE',
+      catalog_version: '2026.12-AR',
+      generic_name: 'FIXTURE',
+      dosage: '500 MG',
+      presentation: 'Comprimidos',
+    };
+    await expect(__testables.resolveFarmalinkArCodes(supabase, catalogOnlyItem, undefined)).resolves.toEqual({
+      productCode: '00246',
+      drugCode: '07804',
+    });
+  });
+
+  it('fails closed when private table is empty or DB query fails without inferring from ATC, AlfaBeta, brands or env defaults', async () => {
     primeRuntimeEnv({
       FARMALINK_DEFAULT_PRODUCT_CODE: '56800',
       FARMALINK_DEFAULT_DRUG_CODE: '01033',
     });
+    const emptyDb = createPresentationDb([]);
+    const errorDb = createPresentationDb([dbRow], { error: { message: 'permission denied' } });
     const arCatalogItem = {
       ...ref,
       generic_name: 'AMOXICILINA',
@@ -395,9 +480,12 @@ describe('Farmalink AR presentation lookup', () => {
       farmalink: nonCodeMetadata,
     };
     try {
-      expect(() =>
-        __testables.resolveFarmalinkArCodes(arCatalogItem, nonCodeMetadata),
-      ).toThrow('items.0.farmalinkCodes');
+      await expect(
+        __testables.resolveFarmalinkArCodes(emptyDb, arCatalogItem, nonCodeMetadata),
+      ).rejects.toThrow('items.0.farmalinkCodes');
+      await expect(
+        __testables.resolveFarmalinkArCodes(errorDb, ref, undefined),
+      ).rejects.toThrow('items.0.farmalinkCodes');
       expect(() =>
         __testables.buildFarmalinkPrescriptionMapInput({
           clinicalData: { diagnosis: 'Control' },
@@ -415,23 +503,91 @@ describe('Farmalink AR presentation lookup', () => {
     }
   });
 
-  it('matches a single exact presentation and preserves both leading zeroes', () => {
-    expect(__testables.resolveFarmalinkArCodes(ref, undefined, [row]))
-      .toEqual({ productCode: '00123', drugCode: '00001' });
-  });
-
   it.each([
-    { catalog_country: 'BR' }, { catalog_version: 'v2' }, { catalog_item_id: null },
-    { free_text_exception: true }, { generic_name: 'Other' }, { dosage: '250 MG' },
-    { presentation: 'Other' }, { commercial_name: 'Other' },
-  ])('does not infer Farmalink codes for %o', (change) => {
-    expect(() => __testables.resolveFarmalinkArCodes({ ...ref, ...change }, undefined, [row])).toThrow();
+    { catalog_country: 'BR' },
+    { catalog_version: 'v2' },
+    { free_text_exception: true },
+    { generic_name: 'Other' },
+    { presentation: 'Other' },
+    { commercial_name: 'Other' },
+  ])('does not infer Farmalink codes for mismatched or free-text item %o', async (change) => {
+    const supabase = createPresentationDb([dbRow]);
+    await expect(
+      __testables.resolveFarmalinkArCodes(supabase, { ...ref, ...change }, undefined),
+    ).rejects.toThrow();
   });
 
-  it('rejects ambiguous matches and partial pairs instead of mixing sources', () => {
-    expect(() => __testables.resolveFarmalinkArCodes(ref, undefined, [row, row])).toThrow();
-    expect(() => __testables.resolveFarmalinkArCodes({}, { codDroga: '1' }, [row])).toThrow();
-    expect(() => __testables.resolveFarmalinkArCodes(ref, item.farmalink, [])).toThrow();
+  it('rejects ambiguous matches, null catalog_item_id without codProducto, and partial pairs', async () => {
+    const ambiguousDb = createPresentationDb([
+      dbRow,
+      { ...dbRow, cod_producto: '00247', cod_droga: '07805' },
+    ]);
+    const catalogOnlyItem = {
+      catalog_country: 'AR',
+      catalog_item_id: 'DRG-FIXTURE',
+      catalog_version: '2026.12-AR',
+      generic_name: 'FIXTURE',
+      presentation: 'Comprimidos',
+    };
+    await expect(
+      __testables.resolveFarmalinkArCodes(ambiguousDb, catalogOnlyItem, undefined),
+    ).rejects.toThrow('items.0.farmalinkCodes');
+    await expect(
+      __testables.resolveFarmalinkArCodes(
+        createPresentationDb([dbRow]),
+        { ...catalogOnlyItem, catalog_item_id: null },
+        undefined,
+      ),
+    ).rejects.toThrow('items.0.farmalinkCodes');
+    await expect(
+      __testables.resolveFarmalinkArCodes(createPresentationDb([dbRow]), {}, { codDroga: '1' }),
+    ).rejects.toThrow('items.0.farmalinkCodes');
+    await expect(
+      __testables.resolveFarmalinkArCodes(createPresentationDb([]), ref, item.farmalink),
+    ).rejects.toThrow('items.0.farmalinkCodes');
+  });
+
+  it('blocks registerFarmalinkIfEnabled with farmalink_codes_missing before RPC or fetch when no private table match exists', async () => {
+    const rpc = vi.fn();
+    const altaReceta = vi.fn();
+    vi.spyOn(FarmalinkClient, 'fromEnv').mockReturnValue({ altaReceta } as unknown as FarmalinkClient);
+    const supabase = {
+      rpc,
+      from: createPresentationDb([]).from,
+    } as unknown as SupabaseClient;
+
+    const result = await __testables.registerFarmalinkIfEnabled({
+      enabled: true,
+      supabase,
+      prescriptionId: 'rx-ar-missing-row',
+      actorUserId: 'user-1',
+      clinicalData: { diagnosis: 'Control' },
+      doctor: {
+        ...doctor,
+        license_type: 'MN',
+        enrollment_jurisdiction: 'CABA',
+        dni: '22333444',
+        official_birth_date: '1980-01-01',
+      },
+      doctorName: 'Dr. Eduardo Marques',
+      item: ref,
+      patient,
+      patientName: 'Maria Gonzalez',
+      now: '2026-12-30T12:00:00.000Z',
+      expiresAt: '2027-01-29T12:00:00.000Z',
+      runtimeEnv: {
+        FARMALINK_ENABLED: 'true',
+        FARMALINK_BASE_URL: 'https://servicios.farmalink.com.ar',
+        FARMALINK_ORG_ID: '182',
+        FARMALINK_IP_ORIGIN: '198.51.100.10',
+        FARMALINK_PARTICULAR_COD_ENTIDAD: '9901',
+        FARMALINK_PARTICULAR_PAN: '99001234567',
+      },
+    });
+
+    expect(result).toEqual({ ok: false, error: { code: 'farmalink_codes_missing' } });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(altaReceta).not.toHaveBeenCalled();
   });
 
   it('distinguishes local-only AR issuance from unrelated jurisdictions', () => {

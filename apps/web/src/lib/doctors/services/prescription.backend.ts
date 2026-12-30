@@ -619,6 +619,12 @@ function buildClinicalDataFromPayload(
               catalog_item_id: resolvedVademecumRef.catalog_item_id,
               catalog_country: resolvedVademecumRef.country,
               catalog_version: resolvedVademecumRef.catalog_version,
+              ...(resolvedVademecumRef.commercial_name
+                ? { commercial_name: resolvedVademecumRef.commercial_name }
+                : {}),
+              ...(resolvedVademecumRef.farmalink_cod_producto
+                ? { farmalink_cod_producto: resolvedVademecumRef.farmalink_cod_producto }
+                : {}),
               sale_condition: resolvedVademecumRef.sale_condition,
               atc_code: resolvedVademecumRef.atc_code,
               display_text: resolvedVademecumRef.display_text,
