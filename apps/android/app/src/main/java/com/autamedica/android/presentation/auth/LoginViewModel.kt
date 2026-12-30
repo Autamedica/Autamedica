@@ -8,14 +8,12 @@ import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.NotificationRepository
-import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -257,16 +255,8 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    /** Register FCM token in Supabase after successful login (fire-and-forget) */
+    /** Schedule singleton-scoped FCM token sync so navigation off LoginScreen cannot cancel it. */
     private fun registerFcmToken() {
-        viewModelScope.launch {
-            try {
-                val token = FirebaseMessaging.getInstance().token.await()
-                notificationRepository.registerFcmToken(token)
-                Timber.d("[FCM] Token registered")
-            } catch (e: Exception) {
-                SecureLog.warn("[FCM] Failed to register FCM token (non-fatal)", e)
-            }
-        }
+        notificationRepository.scheduleFcmTokenSync(force = true)
     }
 }

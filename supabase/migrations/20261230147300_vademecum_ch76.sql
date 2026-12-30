@@ -6,8 +6,8 @@
 --
 -- GOVERNANCE GUARD:
 --   * Every new/updated row stays in publication_status = 'pending_clinical_approval'.
---   * 0 rows approved or published; existing published baseline (299 clean replay /
---     >= 299 qx, incl. DRG-N-ACETILCISTEINA) remains untouched.
+--   * 0 rows approved or published; existing published baseline (299 replay /
+--     733 qx, incl. DRG-N-ACETILCISTEINA) remains untouched.
 --   * 5 blocked molecules (Succímero, DMPS, Edetato disódico, N-acetilpenicilamina,
 --     Oltipraz) keep guardia_adult_dosing = NULL and dosing_source = NULL (dose gate).
 --   * All 34 new interactions carry the 6 medical action labels (#1431) in action_now.
@@ -18,7 +18,7 @@ BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '120s';
 
--- 0) Capture pre-existing approved_published baseline (299 in clean CI replay; real qx baseline >= 299).
+-- 0) Capture pre-existing approved_published baseline (299 in clean replay, 733 in qx).
 DO $capture_pub_baseline$
 DECLARE
     v_pub_before int;
@@ -26,8 +26,8 @@ BEGIN
     SELECT count(*) INTO v_pub_before
     FROM public.vademecum_active_ingredients
     WHERE publication_status = 'approved_published';
-    IF v_pub_before < 299 THEN
-        RAISE EXCEPTION 'CH-76 migration unexpected approved_published baseline before insert (expected >= 299, got %)', v_pub_before;
+    IF v_pub_before NOT IN (299, 733) THEN
+        RAISE EXCEPTION 'CH-76 migration unexpected approved_published baseline before insert (expected 299 replay or 733 qx, got %)', v_pub_before;
     END IF;
     PERFORM set_config('autamedica.ch76_pub_before', v_pub_before::text, true);
 END $capture_pub_baseline$;
@@ -177,8 +177,8 @@ BEGIN
     v_pub_before := current_setting('autamedica.ch76_pub_before')::int;
     SELECT count(*) INTO v_pub_total
     FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published';
-    IF v_pub_total <> v_pub_before THEN
-        RAISE EXCEPTION 'CH-76 migration must publish 0 rows (expected unchanged baseline %, got %)', v_pub_before, v_pub_total;
+    IF v_pub_total <> v_pub_before OR v_pub_total NOT IN (299, 733) THEN
+        RAISE EXCEPTION 'CH-76 migration must publish 0 rows (expected unchanged baseline % [299 replay / 733 qx], got %)', v_pub_before, v_pub_total;
     END IF;
 
     SELECT

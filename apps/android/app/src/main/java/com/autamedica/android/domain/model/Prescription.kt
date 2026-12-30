@@ -145,7 +145,45 @@ data class PrescriptionItem(
     val duration: String,
     val instructions: String = "",
     val vademecumDrugId: String? = null,
+    val quantity: Int = 1,
+    val commercialName: String? = null,
+    val presentation: String? = null,
+    val laboratory: String? = null,
+    val farmalinkCodProducto: String? = null,
+    val catalogCountry: String? = null,
+    val catalogItemId: String? = null,
+    val catalogVersion: String? = null,
 )
+
+/**
+ * Real Argentine presentation returned by `GET /api/doctors/prescriptions/ar-presentations`
+ * (backed by private server-only `public.farmalink_ar_presentations`).
+ *
+ * `pvpReferenceArs` is populated ONLY when the endpoint explicitly exposes a positive numeric
+ * reference price; Android never invents or estimates prices locally.
+ */
+data class ArPresentationOption(
+    val codProducto: String,
+    val principioActivo: String,
+    val marca: String? = null,
+    val presentacion: String,
+    val laboratorio: String? = null,
+    val catalogVersion: String,
+    val pvpReferenceArs: Double? = null,
+    val pvpUpdatedAt: String? = null,
+) {
+    val catalogItemId: String
+        get() = "farmalink:$codProducto"
+
+    /** Primary card title: commercial brand when present, otherwise active ingredient. */
+    val displayTitle: String
+        get() = marca?.trim()?.takeIf { it.isNotEmpty() } ?: principioActivo.trim()
+
+    /** True when the commercial brand adds information beyond the active ingredient. */
+    val hasDistinctBrand: Boolean
+        get() = !marca.isNullOrBlank() &&
+            !marca.trim().equals(principioActivo.trim(), ignoreCase = true)
+}
 
 /**
  * Request payload for doctors issuing a new digital prescription.

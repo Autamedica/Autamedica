@@ -4,16 +4,21 @@ import com.autamedica.android.R
 import com.autamedica.android.data.repository.RenaperIdentityClient
 import com.autamedica.android.domain.model.ArgentinePatientIdentityException
 import com.autamedica.android.domain.model.ArgentinePatientIdentityReason
+import com.autamedica.android.domain.model.NotificationPreferences
 import com.autamedica.android.domain.model.PatientProfileSnapshot
+import com.autamedica.android.domain.model.PortalNotification
 import com.autamedica.android.domain.model.RenaperIdentity
 import com.autamedica.android.domain.model.RenaperSexId
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AuthRepository
+import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.domain.repository.UserRegistrationResult
 import com.autamedica.android.domain.repository.WalletBalanceDetails
 import com.autamedica.android.domain.repository.WalletRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.google.common.truth.Truth.assertThat
 import io.github.jan.supabase.SupabaseClient
 import io.mockk.mockk
@@ -122,6 +127,40 @@ private class FakeRenaperAuthRepository(private val user: User) : AuthRepository
     override suspend fun getCurrentUser(): User? = user
 }
 
+private class FakeRenaperNotificationRepository(
+    var preferences: NotificationPreferences = NotificationPreferences(emailEnabled = true, pushEnabled = true),
+    var updateError: Throwable? = null,
+    var activePushToken: Boolean = true,
+) : NotificationRepository {
+    val updateCalls = mutableListOf<Triple<UserRole, Boolean, Boolean>>()
+
+    override suspend fun registerFcmToken(token: String): Result<Unit> = Result.success(Unit)
+    override suspend fun clearFcmToken(): Result<Unit> = Result.success(Unit)
+    override fun getCachedToken(): String? = null
+    override fun hasActiveFcmToken(): Boolean = activePushToken
+    override suspend fun getNotifications(limit: Int): Result<List<PortalNotification>> = Result.success(emptyList())
+    override fun observeNotifications(): StateFlow<List<PortalNotification>> = MutableStateFlow(emptyList())
+    override fun observeUnreadCount(): StateFlow<Int> = MutableStateFlow(0)
+    override suspend fun markAsRead(id: String): Result<Unit> = Result.success(Unit)
+    override suspend fun markAllAsRead(): Result<Unit> = Result.success(Unit)
+    override suspend fun startRealtimeListener() = Unit
+    override fun showLocalNotification(title: String, body: String, category: String, deepLink: String?) = Unit
+
+    override suspend fun getNotificationPreferences(role: UserRole): Result<NotificationPreferences> =
+        Result.success(preferences)
+
+    override suspend fun updateNotificationPreferences(
+        role: UserRole,
+        emailEnabled: Boolean,
+        pushEnabled: Boolean,
+    ): Result<NotificationPreferences> {
+        updateCalls += Triple(role, emailEnabled, pushEnabled)
+        updateError?.let { return Result.failure(it) }
+        preferences = NotificationPreferences(emailEnabled = emailEnabled, pushEnabled = pushEnabled)
+        return Result.success(preferences)
+    }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelRenaperTest {
     private val testDispatcher = StandardTestDispatcher()
@@ -147,13 +186,16 @@ class ProfileViewModelRenaperTest {
     private fun buildViewModel(
         snapshot: PatientProfileSnapshot?,
         renaperClient: FakeRenaperIdentityClient = FakeRenaperIdentityClient(),
+        user: User = patientUser,
+        notificationRepo: FakeRenaperNotificationRepository = FakeRenaperNotificationRepository(),
     ): Pair<ProfileViewModel, FakeRenaperProfileRepository> {
-        val repo = FakeRenaperProfileRepository(user = patientUser, snapshot = snapshot)
+        val repo = FakeRenaperProfileRepository(user = user, snapshot = snapshot)
         val vm = ProfileViewModel(
             profileRepository = repo,
             walletRepository = FakeRenaperWalletRepository(),
-            authRepository = FakeRenaperAuthRepository(patientUser),
+            authRepository = FakeRenaperAuthRepository(user),
             renaperIdentityClient = renaperClient,
+            notificationRepository = notificationRepo,
         )
         return vm to repo
     }
@@ -400,4 +442,89 @@ class ProfileViewModelRenaperTest {
             advanceUntilIdle()
             assertThat(vm.uiState.value.dniSaveErrorRes).isEqualTo(R.string.renaper_dni_editor_error_generic)
         }
+
+    @Test
+    fun `notification preferences load and update email and push for patient`() = runTest(testDispatcher) {
+        val notificationRepo = FakeRenaperNotificationRepository(
+            preferences = NotificationPreferences(emailEnabled = true, pushEnabled = false),
+            activePushToken = true,
+        )
+        val (vm, _) = buildViewModel(
+            snapshot = PatientProfileSnapshot(careCountry = "AR"),
+            notificationRepo = notificationRepo,
+        )
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.notificationPreferences)
+            .isEqualTo(NotificationPreferences(emailEnabled = true, pushEnabled = false))
+        assertThat(vm.uiState.value.hasActivePushToken).isTrue()
+
+        vm.updatePushNotifications(true)
+        advanceUntilIdle()
+
+        assertThat(notificationRepo.updateCalls).containsExactly(Triple(UserRole.PATIENT, true, true))
+        assertThat(vm.uiState.value.notificationPreferences)
+            .isEqualTo(NotificationPreferences(emailEnabled = true, pushEnabled = true))
+        assertThat(vm.uiState.value.notificationPreferencesSaved).isTrue()
+        assertThat(vm.uiState.value.notificationPreferencesError).isNull()
+
+        vm.updateEmailNotifications(false)
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.notificationPreferences)
+            .isEqualTo(NotificationPreferences(emailEnabled = false, pushEnabled = true))
+    }
+
+    @Test
+    fun `notification preference save failure rolls back optimistic toggle`() = runTest(testDispatcher) {
+        val notificationRepo = FakeRenaperNotificationRepository(
+            preferences = NotificationPreferences(emailEnabled = true, pushEnabled = true),
+            updateError = IllegalStateException("network_timeout"),
+        )
+        val (vm, _) = buildViewModel(
+            snapshot = PatientProfileSnapshot(careCountry = "AR"),
+            notificationRepo = notificationRepo,
+        )
+        advanceUntilIdle()
+
+        vm.updateEmailNotifications(false)
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.notificationPreferences)
+            .isEqualTo(NotificationPreferences(emailEnabled = true, pushEnabled = true))
+        assertThat(vm.uiState.value.notificationPreferencesSaved).isFalse()
+        assertThat(vm.uiState.value.notificationPreferencesError).isNotNull()
+    }
+
+    @Test
+    fun `doctor notification preferences load opt-in state and persist updates`() = runTest(testDispatcher) {
+        val doctorUser = User(
+            id = "doctor-1",
+            email = "doctor@example.com",
+            role = UserRole.DOCTOR,
+            firstName = "Diego",
+            lastName = "Sosa",
+        )
+        val notificationRepo = FakeRenaperNotificationRepository(
+            preferences = NotificationPreferences.defaultsFor(UserRole.DOCTOR),
+            activePushToken = false,
+        )
+        val (vm, _) = buildViewModel(
+            snapshot = null,
+            user = doctorUser,
+            notificationRepo = notificationRepo,
+        )
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.notificationPreferences)
+            .isEqualTo(NotificationPreferences(emailEnabled = false, pushEnabled = false))
+        assertThat(vm.uiState.value.hasActivePushToken).isFalse()
+
+        vm.updatePushNotifications(true)
+        advanceUntilIdle()
+
+        assertThat(notificationRepo.updateCalls).containsExactly(Triple(UserRole.DOCTOR, false, true))
+        assertThat(vm.uiState.value.notificationPreferences)
+            .isEqualTo(NotificationPreferences(emailEnabled = false, pushEnabled = true))
+    }
 }

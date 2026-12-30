@@ -168,7 +168,7 @@ class NotificationRouteResolverTest {
             )
         ).isEqualTo(Route.VideoCall("call-or-appointment-1", "", true))
         assertThat(NotificationRouteResolver.resolve(notificationType = "event_appointment_scheduled"))
-            .isEqualTo(Route.DoctorAgenda)
+            .isEqualTo(Route.DoctorAgenda())
         assertThat(NotificationRouteResolver.resolve(notificationType = "event_appointment_cancelled"))
             .isEqualTo(Route.Main)
         assertThat(NotificationRouteResolver.resolve(notificationType = "appointment_reminder"))
@@ -400,5 +400,45 @@ class NotificationRouteResolverTest {
             .isEqualTo(Route.PatientCertificates)
         assertThat(NotificationRouteResolver.parseDeepLink("autamedica://ordenes"))
             .isEqualTo(Route.PatientOrders)
+    }
+
+    @Test
+    fun `paid appointment notification resolves to exact appointment in DoctorAgenda`() {
+        assertThat(
+            NotificationRouteResolver.resolve(
+                notificationType = "event_appointment_payment_confirmed",
+                entityId = "paid-appt-101",
+            ),
+        ).isEqualTo(Route.DoctorAgenda(appointmentId = "paid-appt-101"))
+
+        assertThat(
+            NotificationRouteResolver.resolve(
+                appointmentId = "paid-appt-202",
+                notificationType = "event_appointment_payment_confirmed",
+            ),
+        ).isEqualTo(Route.DoctorAgenda(appointmentId = "paid-appt-202"))
+
+        assertThat(
+            NotificationRouteResolver.resolve(
+                notificationType = "appointment_payment_confirmed",
+                deepLink = "https://doctor.autamedica.com/doctors/appointments?appointment=paid-appt-303",
+            ),
+        ).isEqualTo(Route.DoctorAgenda(appointmentId = "paid-appt-303"))
+    }
+
+    @Test
+    fun `doctor appointment deep links extract exact appointment id from path or query`() {
+        assertThat(
+            NotificationRouteResolver.parseDeepLink("https://doctor.autamedica.com/doctors/appointments/appt-path-1"),
+        ).isEqualTo(Route.DoctorAgenda(appointmentId = "appt-path-1"))
+        assertThat(
+            NotificationRouteResolver.parseDeepLink("https://doctor.autamedica.com/doctors/appointments?appointment=appt-query-2"),
+        ).isEqualTo(Route.DoctorAgenda(appointmentId = "appt-query-2"))
+        assertThat(
+            NotificationRouteResolver.parseDeepLink("autamedica://doctors/appointments/appt-scheme-3"),
+        ).isEqualTo(Route.DoctorAgenda(appointmentId = "appt-scheme-3"))
+        assertThat(
+            NotificationRouteResolver.parseDeepLink("/doctors/appointments"),
+        ).isEqualTo(Route.DoctorAgenda())
     }
 }

@@ -1,0 +1,1492 @@
+{
+  "chapter_id": "CH-71",
+  "completed_at": "2026-12-30T03:47:05.843930+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 71 (Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía, pp. PDF 2587-2651, Anton Wellstein; Giuseppe Giaccone; más entradas PK del Apéndice I pp. 2909, 2921, 2950, 2954, 2957-2959, 2961): inventario real congelado desde base previa (1 familia [FAM-INHIBIDORES-CINASA-ONCO], 3 fármacos [Midostaurina, Ribociclib, Venetoclax], 5 interacciones, 1 regla de contexto y 3 RAM preservados intactos con updated=0) hasta 16 familias (+15 nuevas), 91 principios activos primarios (+88 nuevos: 7 con dosis adulta numérica en Goodman 14e [Bortezomib, Talidomida, Lenalidomida, Temsirolimús, Imatinib, Regorafenib, Rucaparib], 75 con NULL en Goodman rellenados estrictamente desde etiquetas monoterapia de openFDA con set_id/fecha verificados, y 6 bloqueados explícitamente en NULL por carecer de dosis numérica en Goodman y de etiqueta monoterapia activa en openFDA/DailyMed [Mobocertinib, Infigratinib, Copanlisib, Umbralisib, Panobinostat, Omacetaxina]), 77 interacciones (+72 nuevas clasificadas con las seis etiquetas de acción médica #1431: 12 NO DAR, 18 EVITAR, 9 NO SIRVE, 14 AJUSTAR DOSIS, 6 SEPARAR HORARIOS, 13 VIGILAR; condición en la misma línea y mapeo documentado a severity_tier), 29 reglas de contexto paciente (+28 nuevas), 27 RAM (+24 nuevas) y 14 alternativas terapéuticas justificadas (+14 nuevas). Everolimus y Sirolimus (CH-39) reutilizados sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx, dose gate intacto).",
+  "merge_stats": {
+    "families.json": {
+      "added": 15,
+      "updated": 0,
+      "total_in_table": 197
+    },
+    "active_ingredients.json": {
+      "added": 88,
+      "updated": 0,
+      "total_in_table": 847
+    },
+    "interactions.json": {
+      "added": 72,
+      "updated": 0,
+      "total_in_table": 1272
+    },
+    "patient_context_rules.json": {
+      "added": 28,
+      "updated": 0,
+      "total_in_table": 628
+    },
+    "adverse_reactions.json": {
+      "added": 24,
+      "updated": 0,
+      "total_in_table": 436
+    },
+    "therapeutic_alternatives.json": {
+      "added": 14,
+      "updated": 0,
+      "total_in_table": 284
+    }
+  },
+  "issue_ref": "#1468",
+  "action_classification_ref": "#1431",
+  "action_label_severity_mapping": {
+    "NO DAR": "contraindicated",
+    "EVITAR": "major_action_required",
+    "NO SIRVE": "major_action_required",
+    "AJUSTAR DOSIS": "major_action_required",
+    "SEPARAR HORARIOS": "moderate_monitor",
+    "VIGILAR": "moderate_monitor"
+  },
+  "action_label_counts": {
+    "NO DAR": 12,
+    "NO SIRVE": 9,
+    "SEPARAR HORARIOS": 6,
+    "AJUSTAR DOSIS": 14,
+    "EVITAR": 18,
+    "VIGILAR": 13
+  },
+  "action_label_interactions": [
+    {
+      "interaction_id": "INT-CH71-001",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — riesgo de prolongación grave del QTc, torsades de pointes y muerte súbita con t1/2 de 19 días de vandetanib.",
+      "source_pages": "2624, 2644"
+    },
+    {
+      "interaction_id": "INT-CH71-002",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — contraindicación por prolongación crítica del QTc y riesgo de muerte súbita con antiarrítmicos clase IA.",
+      "source_pages": "2624, 2644"
+    },
+    {
+      "interaction_id": "INT-CH71-003",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — alto riesgo de bloqueo AV completo, prolongación QTc letal y torsades de pointes durante infusión de trióxido de arsénico.",
+      "source_pages": "2605"
+    },
+    {
+      "interaction_id": "INT-CH71-004",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — riesgo letal de torsades de pointes y bloqueo AV completo al combinar con antiarrítmicos clase IA.",
+      "source_pages": "2605"
+    },
+    {
+      "interaction_id": "INT-CH71-005",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — prolongación grave del intervalo QT y riesgo de muerte súbita; sustituir por imatinib o bosutinib si requiere antiarrítmico.",
+      "source_pages": "2618, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-006",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — eventos isquémicos cardiacos letales, arritmias graves y cambios ECG exacerbados por antiarrítmicos que prolongan el QT.",
+      "source_pages": "2637, 2647"
+    },
+    {
+      "interaction_id": "INT-CH71-007",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — vemurafenib inhibe CYP1A2 y eleva peligrosamente las concentraciones de tizanidina (índice estrecho: hipotensión y sedación graves).",
+      "source_pages": "2607, 2641"
+    },
+    {
+      "interaction_id": "INT-CH71-008",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — idelalisib inhibe potentemente CYP3A y eleva de forma marcada las concentraciones plasmáticas de midazolam (sedación y depresión respiratoria).",
+      "source_pages": "2620-2621"
+    },
+    {
+      "interaction_id": "INT-CH71-009",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — prohibir jugo de toronja durante temsirolimús por inhibición de CYP3A4 y acumulación de su metabolito activo sirolimús (t1/2 53 h).",
+      "source_pages": "2622, 2644"
+    },
+    {
+      "interaction_id": "INT-CH71-010",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — evitar inhibidores fuertes de CYP3A4 por acumulación prolongada del metabolito activo sirolimús (t1/2 53 h) y neumonitis/mielosupresión.",
+      "source_pages": "2622, 2644"
+    },
+    {
+      "interaction_id": "INT-CH71-011",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — rifampicina induce fuertemente CYP3A4 y compromete la exposición terapéutica de romidepsina; evitar asociación.",
+      "source_pages": "2637"
+    },
+    {
+      "interaction_id": "INT-CH71-012",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — suprimir jugo de toronja durante todo el tratamiento con palbociclib por aumento de exposición vía inhibición intestinal de CYP3A4.",
+      "source_pages": "2613"
+    },
+    {
+      "interaction_id": "INT-CH71-013",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — los IBP reducen 50% la biodisponibilidad de erlotinib por pH gástrico elevado; suspender IBP o cambiar a gefitinib/afatinib/osimertinib.",
+      "source_pages": "2595, 2641"
+    },
+    {
+      "interaction_id": "INT-CH71-014",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — pH gástrico neutro sostenido por IBP desploma la biodisponibilidad de dasatinib; suspender IBP o cambiar a imatinib/bosutinib.",
+      "source_pages": "2617, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-015",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — los IBP elevan el pH gástrico, reducen la solubilidad y alteran significativamente la absorción de ponatinib; suspender IBP.",
+      "source_pages": "2618, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-016",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — rifampicina reduce 70% el AUC de imatinib por inducción potente de CYP3A4 generando niveles subterapéuticos; sustituir rifampicina.",
+      "source_pages": "2617"
+    },
+    {
+      "interaction_id": "INT-CH71-017",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — inductores fuertes de CYP3A4 reducen las concentraciones plasmáticas y la eficacia antitumoral de gefitinib; sustituir el inductor o usar afatinib.",
+      "source_pages": "2595-2596"
+    },
+    {
+      "interaction_id": "INT-CH71-018",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — inductores fuertes de CYP2C8/CYP3A4 aceleran la depuración de dabrafenib y causan pérdida de eficacia; reemplazar por fármaco no inductor.",
+      "source_pages": "2608"
+    },
+    {
+      "interaction_id": "INT-CH71-019",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — inductores fuertes de CYP3A (rifampicina, fenitoína, carbamazepina) desploman la exposición de palbociclib; evitar y usar alternativa no inductora.",
+      "source_pages": "2613"
+    },
+    {
+      "interaction_id": "INT-CH71-020",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — inductores fuertes de CYP3A (rifampicina, carbamazepina, fenitoína) reducen drásticamente la exposición de ibrutinib; sustituir inductor.",
+      "source_pages": "2615"
+    },
+    {
+      "interaction_id": "INT-CH71-021",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — los estimulantes del SNC como metilfenidato contrarrestan los efectos depresores/sedantes de talidomida y generan antagonismo sintomático.",
+      "source_pages": "2635"
+    },
+    {
+      "interaction_id": "INT-CH71-022",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — espaciar antiácidos de Al/Mg/Ca al menos 2 h antes o 2 h después de dasatinib para evitar caída de absorción por pH neutro.",
+      "source_pages": "2617, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-023",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — evitar supresión ácida continua y, si es imprescindible, sustituir por antiácido espaciado ≥2 h o separar toma >10 h tras famotidina.",
+      "source_pages": "2617, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-024",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — separar antiácidos al menos 2 h antes o después de ponatinib porque el aumento del pH gástrico reduce su solubilidad.",
+      "source_pages": "2618, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-025",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — espaciar bloqueadores H2 de la toma de ponatinib (administrar ponatinib ≥2 h antes o ≥10 h después) o reemplazar por antiácido espaciado.",
+      "source_pages": "2618, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-026",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — separar antiácidos varias horas (≥2 h) de la dosis en ayuno de erlotinib para preservar la solubilidad gástrica ácida.",
+      "source_pages": "2595"
+    },
+    {
+      "interaction_id": "INT-CH71-027",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — espaciar antiácidos ≥2 h de la toma de gefitinib para evitar alteración de su absorción por elevación del pH gástrico.",
+      "source_pages": "2595"
+    },
+    {
+      "interaction_id": "INT-CH71-028",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — reducir la dosis de afatinib (10 mg menos según tolerancia) o separar horarios si se administra con inhibidores de P-gp.",
+      "source_pages": "2596, 2641"
+    },
+    {
+      "interaction_id": "INT-CH71-029",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — evitar inductores fuertes de CYP3A4; si son inevitables, incrementar dosis de osimertinib bajo oncología (etiqueta: a 160 mg/día).",
+      "source_pages": "2598"
+    },
+    {
+      "interaction_id": "INT-CH71-030",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — evitar inhibidores fuertes de CYP3A4; si son inevitables, reducir dosis de lapatinib bajo oncología y vigilar QTc y PFH.",
+      "source_pages": "2599"
+    },
+    {
+      "interaction_id": "INT-CH71-031",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — evitar inductores fuertes de CYP3A4; si son inevitables, titular al alza dosis de lapatinib según tolerancia bajo oncología.",
+      "source_pages": "2599"
+    },
+    {
+      "interaction_id": "INT-CH71-032",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — reducir dosis de ruxolitinib (ketoconazol duplica su t1/2 de 3 h a 6 h por inhibición fuerte de CYP3A4) y vigilar hemograma.",
+      "source_pages": "2611"
+    },
+    {
+      "interaction_id": "INT-CH71-033",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — reducir dosis de ruxolitinib con fluconazol (prolonga t1/2 hasta 6 h por inhibición dual CYP3A4/CYP2C9) y evitar fluconazol >200 mg/día.",
+      "source_pages": "2611"
+    },
+    {
+      "interaction_id": "INT-CH71-034",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — evitar inhibidores fuertes de CYP3A (itraconazol ↑ AUC 87%); si es inevitable, reducir dosis de palbociclib (a 75 mg/día) y vigilar neutropenia.",
+      "source_pages": "2613"
+    },
+    {
+      "interaction_id": "INT-CH71-035",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — reducir dosis de midazolam por inhibición de CYP3A4 por palbociclib y vigilar sedación prolongada.",
+      "source_pages": "2613"
+    },
+    {
+      "interaction_id": "INT-CH71-036",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — reducir dosis de tacrolimús (sustrato CYP3A4 de índice estrecho) y monitorizar niveles valle sanguíneos y función renal.",
+      "source_pages": "2613"
+    },
+    {
+      "interaction_id": "INT-CH71-037",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — reducir dosis de fentanilo y vigilar depresión respiratoria por inhibición de CYP3A4 mediada por palbociclib.",
+      "source_pages": "2613"
+    },
+    {
+      "interaction_id": "INT-CH71-038",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — evitar inhibidores fuertes de CYP3A (azoles, claritromicina); si es imprescindible (p. ej. posaconazol/voriconazol), reducir dosis de ibrutinib según protocolo.",
+      "source_pages": "2615"
+    },
+    {
+      "interaction_id": "INT-CH71-039",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — reducir dosis de ibrutinib ante coadministración con diltiazem (inhibidor moderado CYP3A4 frecuentemente usado para FA por ibrutinib).",
+      "source_pages": "2615"
+    },
+    {
+      "interaction_id": "INT-CH71-040",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — reducir dosis de ibrutinib si se administra con eritromicina (inhibidor moderado CYP3A) o elegir antibiótico sin inhibición CYP3A.",
+      "source_pages": "2615"
+    },
+    {
+      "interaction_id": "INT-CH71-041",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — reducir dosis de cabozantinib cuando se coadministra con inhibidores fuertes de CYP3A4 (t1/2 ~99 h prolonga la toxicidad).",
+      "source_pages": "2623"
+    },
+    {
+      "interaction_id": "INT-CH71-042",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A4 por aumento de toxicidad cutánea, diarrea y hepatotoxicidad de erlotinib; reducir dosis solo si es inevitable.",
+      "source_pages": "2595, 2641"
+    },
+    {
+      "interaction_id": "INT-CH71-043",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — ketoconazol (inhibidor fuerte CYP3A4/P-gp) aumenta >2x la Cmáx de neratinib exacerbando diarrea grado 3-4 (>30%); evitar asociación.",
+      "source_pages": "2599"
+    },
+    {
+      "interaction_id": "INT-CH71-044",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — prolongación aditiva del intervalo QTc y disfunción VI; si es indispensable, realizar ECG seriados y corregir K+/Mg2+.",
+      "source_pages": "2598, 2641"
+    },
+    {
+      "interaction_id": "INT-CH71-045",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A4/5 por acumulación de crizotinib (t1/2 42 h) con bradicardia, QTc prolongado y hepatotoxicidad.",
+      "source_pages": "2600-2601, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-046",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — bradicardia sintomática aditiva y bloqueo nodal con crizotinib; evitar salvo necesidad estricta con monitorización de FC y ECG.",
+      "source_pages": "2600-2601, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-047",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A por acumulación de ceritinib (t1/2 41 h), hepatotoxicidad, bradicardia y prolongación QT.",
+      "source_pages": "2601, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-048",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A por mayor riesgo de insuficiencia cardiaca congestiva, prolongación QTc, neurotoxicidad y hepatotoxicidad.",
+      "source_pages": "2602"
+    },
+    {
+      "interaction_id": "INT-CH71-049",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — prolongación aditiva del intervalo QTc con selpercatinib; evitar salvo imposibilidad de alternativa y con ECG/electrolitos estrechos.",
+      "source_pages": "2604"
+    },
+    {
+      "interaction_id": "INT-CH71-050",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A4 porque aumentan exposición de glasdegib y riesgo de prolongación QTc; vigilar ECG si es inevitable.",
+      "source_pages": "2605"
+    },
+    {
+      "interaction_id": "INT-CH71-051",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — prolongación aditiva del intervalo QT con vemurafenib; preferir dabrafenib+trametinib si requiere antiarrítmico clase III.",
+      "source_pages": "2608-2609"
+    },
+    {
+      "interaction_id": "INT-CH71-052",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A por incremento marcado de exposición a cobimetinib (hemorragia y miocardiopatía); considerar trametinib.",
+      "source_pages": "2610, 2642"
+    },
+    {
+      "interaction_id": "INT-CH71-053",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A (ketoconazol, itraconazol, claritromicina) por acumulación de abemaciclib y diarrea/neutropenia graves.",
+      "source_pages": "2613"
+    },
+    {
+      "interaction_id": "INT-CH71-054",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A4 con nilotinib por riesgo elevado de prolongación QT, arritmias e isquemia vascular.",
+      "source_pages": "2617-2618, 2643"
+    },
+    {
+      "interaction_id": "INT-CH71-055",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — itraconazol (inhibidor fuerte CYP3A) eleva el AUC de gilteritinib (t1/2 113 h); preferir antifúngico alternativo o vigilar toxicidad estrechamente.",
+      "source_pages": "2624"
+    },
+    {
+      "interaction_id": "INT-CH71-056",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A por riesgo de hepatotoxicidad potencialmente letal, prolongación QT y crisis hipertensiva con pazopanib.",
+      "source_pages": "2626, 2645"
+    },
+    {
+      "interaction_id": "INT-CH71-057",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar inhibidores fuertes de CYP3A4 con olaparib por aumento de mielosupresión y neumonitis; si es inevitable, reducir dosis o usar niraparib/talazoparib.",
+      "source_pages": "2630, 2646"
+    },
+    {
+      "interaction_id": "INT-CH71-058",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — talidomida potencia intensamente la sedación del alcohol; prohibir etanol durante todo el tratamiento.",
+      "source_pages": "2634, 2646"
+    },
+    {
+      "interaction_id": "INT-CH71-059",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — talidomida potencia los efectos sedantes de los barbitúricos con riesgo de sedación grave; evitar asociación.",
+      "source_pages": "2634, 2646"
+    },
+    {
+      "interaction_id": "INT-CH71-060",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — monitorizar INR/TP estrechamente al iniciar o modificar erlotinib porque potencia el efecto anticoagulante de warfarina y aumenta riesgo de sangrado.",
+      "source_pages": "2595, 2641"
+    },
+    {
+      "interaction_id": "INT-CH71-061",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — controlar INR/tiempo de protrombina con frecuencia por alteraciones de la vía extrínseca de la coagulación durante gefitinib.",
+      "source_pages": "2596"
+    },
+    {
+      "interaction_id": "INT-CH71-062",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — intensificar vigilancia de INR y ajustar warfarina porque rucaparib inhibe CYP2C9 y eleva la exposición a S-warfarina.",
+      "source_pages": "2630"
+    },
+    {
+      "interaction_id": "INT-CH71-063",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — imatinib aumenta 3.5x el AUC de simvastatina por inhibición competitiva de CYP3A4; vigilar mialgias/CPK o rotar a estatina no-CYP3A4.",
+      "source_pages": "2617"
+    },
+    {
+      "interaction_id": "INT-CH71-064",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — asociar tromboprofilaxis obligatoria (anticoagulante o antiagregante según riesgo) y vigilar TVP, TEP, ACV e IAM durante esquema IMiD + corticoide.",
+      "source_pages": "2635"
+    },
+    {
+      "interaction_id": "INT-CH71-065",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — indicar tromboprofilaxis profiláctica y vigilar eventos tromboembólicos venosos y arteriales al combinar lenalidomida con glucocorticoides.",
+      "source_pages": "2635"
+    },
+    {
+      "interaction_id": "INT-CH71-066",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — vigilar parestesias, hipoestesia y debilidad distal en cada ciclo por neuropatía periférica sensitiva aditiva y reducir dosis precozmente.",
+      "source_pages": "2636"
+    },
+    {
+      "interaction_id": "INT-CH71-067",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — controlar presión arterial ortostática e hidratación antes y después de la inyección de bortezomib por riesgo de hipotensión y síncope.",
+      "source_pages": "2636"
+    },
+    {
+      "interaction_id": "INT-CH71-068",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — monitorizar neuropatía, trombocitopenia e hipotensión por inhibición de la hidroxilación secundaria de bortezomib vía CYP3A4.",
+      "source_pages": "2636, 2646"
+    },
+    {
+      "interaction_id": "INT-CH71-069",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — vigilar estrechamente citopenias, electrolitos y cambios en el ECG por incremento de exposición a romidepsina vía inhibición de CYP3A4.",
+      "source_pages": "2637"
+    },
+    {
+      "interaction_id": "INT-CH71-070",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — vigilar signos de hemorragia mayor y trombocitopenia porque ibrutinib altera la función plaquetaria de forma aditiva con antiagregantes.",
+      "source_pages": "2615"
+    },
+    {
+      "interaction_id": "INT-CH71-071",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — monitorizar concentraciones séricas de digoxina y signos de toxicidad digitálica porque vemurafenib inhibe el transportador P-gp.",
+      "source_pages": "2607"
+    },
+    {
+      "interaction_id": "INT-CH71-072",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — vigilar digoxinemia, electrolitos y ECG porque nilotinib inhibe P-gp y además prolonga el intervalo QT.",
+      "source_pages": "2617, 2643"
+    }
+  ],
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 71: Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía",
+    "authors": "Anton Wellstein; Giuseppe Giaccone",
+    "pages_pdf": "2587-2651",
+    "page_count": 65,
+    "appendix_i_pages_checked": "2909, 2921, 2950, 2954, 2957-2959, 2961",
+    "tables_audited": [
+      "Cuadro 71-1 (pp. 2594-2595)",
+      "Cuadro 71-2 (p. 2600)",
+      "Cuadro 71-3 (p. 2608)",
+      "Cuadro 71-4 (p. 2610)",
+      "Cuadro 71-5 (p. 2614)",
+      "Cuadro 71-6 (pp. 2623-2624)",
+      "Cuadro 71-7 (pp. 2629-2631)",
+      "Cuadro 71-8 (p. 2634)",
+      "Resumen farmacológico final (pp. 2641-2649)"
+    ],
+    "page_allocation_note": "De las 65 páginas PDF, pp. 2587-2593 cubren principios de señalización, clasificación de inhibidores de cinasas y farmacocinética general (con aclaración explícita en p. 2590 de remitir pautas posológicas al prospecto FDA/NCCN); pp. 2593-2604 TKI de EGFR/HER2, ALK/ROS1/TRK, PDGFR/KIT/FGFR/MET/RET; pp. 2604-2609 vía Hedgehog y vía RAS/RAF/MEK; pp. 2609-2612 CDK4/6; pp. 2612-2619 BCR-ABL y BTK/SYK; pp. 2619-2626 JAK, inhibidores de angiogénesis VEGFR/multicinasa y vía PI3K/mTOR; pp. 2626-2631 inhibidores de proteasoma e inmunomoduladores IMiDs; pp. 2631-2638 PARP, BCL-2, moduladores epigenéticos (IDH1/2, EZH2, HDAC), selinexor, omacetaxina y venetoclax; pp. 2639-2651 perspectivas, tabla resumen de fármacos y bibliografía. El inventario real congelado asciende a 91 principios activos primarios (3 previos + 88 nuevos) y 77 interacciones (5 previas + 72 nuevas) frente a la estimación paramétrica previa +31/+39 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 31,
+      "interactions": 39,
+      "note": "Estimación previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 1,
+      "active_ingredients": 3,
+      "interactions": 5,
+      "patient_context_rules": 1,
+      "adverse_reactions": 3,
+      "therapeutic_alternatives": 0,
+      "ids": {
+        "families": [
+          "FAM-INHIBIDORES-CINASA-ONCO"
+        ],
+        "active_ingredients": [
+          "DRG-MIDOSTAURINA",
+          "DRG-RIBOCICLIB",
+          "DRG-VENETOCLAX"
+        ],
+        "interactions": [
+          "INT-T181-A5-064",
+          "INT-T181-A5-065",
+          "INT-T181-A5-066",
+          "INT-T181-A5-067",
+          "INT-T181-A5-068"
+        ],
+        "patient_context_rules": [
+          "CTX-T181-A5-036"
+        ],
+        "adverse_reactions": [
+          "ADR-T181-A5-027",
+          "ADR-T181-A5-028",
+          "ADR-T181-A5-029"
+        ]
+      }
+    },
+    "new_added_ch71": {
+      "families": 15,
+      "active_ingredients": 88,
+      "interactions": 72,
+      "patient_context_rules": 28,
+      "adverse_reactions": 24,
+      "therapeutic_alternatives": 14
+    },
+    "frozen_total_ch71": {
+      "families": 16,
+      "active_ingredients": 91,
+      "interactions": 77,
+      "patient_context_rules": 29,
+      "adverse_reactions": 27,
+      "therapeutic_alternatives": 14
+    }
+  },
+  "dosing_breakdown_new_88": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-IMATINIB",
+        "inn_es": "Imatinib",
+        "source_pages": "2616-2618, 2643, 2921"
+      },
+      {
+        "drug_id": "DRG-TEMSIROLIMUS",
+        "inn_es": "Temsirolimús",
+        "source_pages": "2619, 2622-2623, 2644, 2961"
+      },
+      {
+        "drug_id": "DRG-REGORAFENIB",
+        "inn_es": "Regorafenib",
+        "source_pages": "2627, 2645, 2950"
+      },
+      {
+        "drug_id": "DRG-RUCAPARIB",
+        "inn_es": "Rucaparib",
+        "source_pages": "2629-2630, 2954"
+      },
+      {
+        "drug_id": "DRG-TALIDOMIDA",
+        "inn_es": "Talidomida",
+        "source_pages": "2631-2635, 2646, 2959"
+      },
+      {
+        "drug_id": "DRG-LENALIDOMIDA",
+        "inn_es": "Lenalidomida",
+        "source_pages": "2631-2635, 2646"
+      },
+      {
+        "drug_id": "DRG-BORTEZOMIB",
+        "inn_es": "Bortezomib",
+        "source_pages": "2593, 2635-2636, 2646"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-ERLOTINIB",
+        "inn_es": "Erlotinib",
+        "inn_en": "Erlotinib",
+        "label_brand": "Erlotinib",
+        "goodman_pages_without_numeric_adult_regimen": "2594-2595, 2641, 2909",
+        "set_id": "3ecafc1e-979a-4aff-a276-18fc0b110491",
+        "effective_date": "2022-06-06",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:3ecafc1e-979a-4aff-a276-18fc0b110491"
+      },
+      {
+        "drug_id": "DRG-GEFITINIB",
+        "inn_es": "Gefitinib",
+        "inn_en": "Gefitinib",
+        "label_brand": "Gefitinib",
+        "goodman_pages_without_numeric_adult_regimen": "2595-2596, 2641",
+        "set_id": "1a3c0ce7-06a1-4e04-9106-14ddb2a866a5",
+        "effective_date": "2026-03-10",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:1a3c0ce7-06a1-4e04-9106-14ddb2a866a5"
+      },
+      {
+        "drug_id": "DRG-AFATINIB",
+        "inn_es": "Afatinib",
+        "inn_en": "Afatinib",
+        "label_brand": "Gilotrif",
+        "goodman_pages_without_numeric_adult_regimen": "2596, 2641",
+        "set_id": "fd638e5e-8032-e7ca-0179-95e96ab5d387",
+        "effective_date": "2025-11-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:fd638e5e-8032-e7ca-0179-95e96ab5d387"
+      },
+      {
+        "drug_id": "DRG-DACOMITINIB",
+        "inn_es": "Dacomitinib",
+        "inn_en": "Dacomitinib",
+        "label_brand": "Vizimpro",
+        "goodman_pages_without_numeric_adult_regimen": "2596",
+        "set_id": "4ab27d2f-e385-4e9c-b324-fa69c10b855a",
+        "effective_date": "2026-06-23",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:4ab27d2f-e385-4e9c-b324-fa69c10b855a"
+      },
+      {
+        "drug_id": "DRG-OSIMERTINIB",
+        "inn_es": "Osimertinib",
+        "inn_en": "Osimertinib",
+        "label_brand": "TAGRISSO",
+        "goodman_pages_without_numeric_adult_regimen": "2594, 2597-2598, 2641",
+        "set_id": "5e81b4a7-b971-45e1-9c31-29cea8c87ce7",
+        "effective_date": "2026-09-14",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:5e81b4a7-b971-45e1-9c31-29cea8c87ce7"
+      },
+      {
+        "drug_id": "DRG-LAPATINIB",
+        "inn_es": "Lapatinib",
+        "inn_en": "Lapatinib",
+        "label_brand": "TYKERB",
+        "goodman_pages_without_numeric_adult_regimen": "2599, 2641",
+        "set_id": "eee37f88-ec6a-4c30-b8aa-e2c71f93088c",
+        "effective_date": "2026-01-27",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:eee37f88-ec6a-4c30-b8aa-e2c71f93088c"
+      },
+      {
+        "drug_id": "DRG-NERATINIB",
+        "inn_es": "Neratinib",
+        "inn_en": "Neratinib",
+        "label_brand": "Nerlynx",
+        "goodman_pages_without_numeric_adult_regimen": "2599, 2641",
+        "set_id": "d1e41dcf-e82a-47c2-a0ad-6c6eef621834",
+        "effective_date": "2026-07-02",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:d1e41dcf-e82a-47c2-a0ad-6c6eef621834"
+      },
+      {
+        "drug_id": "DRG-TUCATINIB",
+        "inn_es": "Tucatinib",
+        "inn_en": "Tucatinib",
+        "label_brand": "TUKYSA",
+        "goodman_pages_without_numeric_adult_regimen": "2599-2600",
+        "set_id": "f27eb1b9-b7fc-424e-988f-84dd7bb195a3",
+        "effective_date": "2026-10-14",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f27eb1b9-b7fc-424e-988f-84dd7bb195a3"
+      },
+      {
+        "drug_id": "DRG-CRIZOTINIB",
+        "inn_es": "Crizotinib",
+        "inn_en": "Crizotinib",
+        "label_brand": "Xalkori",
+        "goodman_pages_without_numeric_adult_regimen": "2600, 2643",
+        "set_id": "2a51b0de-47d6-455e-a94c-d2c737b04ff7",
+        "effective_date": "2026-10-29",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2a51b0de-47d6-455e-a94c-d2c737b04ff7"
+      },
+      {
+        "drug_id": "DRG-ALECTINIB",
+        "inn_es": "Alectinib",
+        "inn_en": "Alectinib",
+        "label_brand": "ALECENSA",
+        "goodman_pages_without_numeric_adult_regimen": "2601, 2643",
+        "set_id": "42c49deb-713b-427a-9670-08af08adcffb",
+        "effective_date": "2026-08-21",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:42c49deb-713b-427a-9670-08af08adcffb"
+      },
+      {
+        "drug_id": "DRG-CERITINIB",
+        "inn_es": "Ceritinib",
+        "inn_en": "Ceritinib",
+        "label_brand": "ZYKADIA",
+        "goodman_pages_without_numeric_adult_regimen": "2601, 2643",
+        "set_id": "fff5d805-4ffd-4e8e-8e63-6f129697563e",
+        "effective_date": "2026-10-28",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:fff5d805-4ffd-4e8e-8e63-6f129697563e"
+      },
+      {
+        "drug_id": "DRG-BRIGATINIB",
+        "inn_es": "Brigatinib",
+        "inn_en": "Brigatinib",
+        "label_brand": "Alunbrig",
+        "goodman_pages_without_numeric_adult_regimen": "2601",
+        "set_id": "0fe9ff20-d402-41f3-bc1e-7002ea7007db",
+        "effective_date": "2026-01-12",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0fe9ff20-d402-41f3-bc1e-7002ea7007db"
+      },
+      {
+        "drug_id": "DRG-LORLATINIB",
+        "inn_es": "Lorlatinib",
+        "inn_en": "Lorlatinib",
+        "label_brand": "Lorbrena",
+        "goodman_pages_without_numeric_adult_regimen": "2601",
+        "set_id": "2b34d62d-e02a-4af3-bc0d-1571dd4ee76d",
+        "effective_date": "2026-06-26",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2b34d62d-e02a-4af3-bc0d-1571dd4ee76d"
+      },
+      {
+        "drug_id": "DRG-LAROTRECTINIB",
+        "inn_es": "Larotrectinib",
+        "inn_en": "Larotrectinib",
+        "label_brand": "VITRAKVI",
+        "goodman_pages_without_numeric_adult_regimen": "2602",
+        "set_id": "0c8ca614-58b2-4aa4-83d3-0387a8f782fd",
+        "effective_date": "2026-05-22",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0c8ca614-58b2-4aa4-83d3-0387a8f782fd"
+      },
+      {
+        "drug_id": "DRG-ENTRECTINIB",
+        "inn_es": "Entrectinib",
+        "inn_en": "Entrectinib",
+        "label_brand": "Rozlytrek",
+        "goodman_pages_without_numeric_adult_regimen": "2602",
+        "set_id": "c7c71b0c-2549-4495-86b6-c2807fa54908",
+        "effective_date": "2026-11-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:c7c71b0c-2549-4495-86b6-c2807fa54908"
+      },
+      {
+        "drug_id": "DRG-RIPRETINIB",
+        "inn_es": "Ripretinib",
+        "inn_en": "Ripretinib",
+        "label_brand": "QINLOCK",
+        "goodman_pages_without_numeric_adult_regimen": "2602",
+        "set_id": "9f18e462-03dd-4296-a02a-a0577e3ee78d",
+        "effective_date": "2025-05-12",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:9f18e462-03dd-4296-a02a-a0577e3ee78d"
+      },
+      {
+        "drug_id": "DRG-AVAPRITINIB",
+        "inn_es": "Avapritinib",
+        "inn_en": "Avapritinib",
+        "label_brand": "Ayvakit",
+        "goodman_pages_without_numeric_adult_regimen": "2602",
+        "set_id": "645c887c-8cd4-4623-8da9-ac223d71a8b9",
+        "effective_date": "2026-10-20",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:645c887c-8cd4-4623-8da9-ac223d71a8b9"
+      },
+      {
+        "drug_id": "DRG-ERDAFITINIB",
+        "inn_es": "Erdafitinib",
+        "inn_en": "Erdafitinib",
+        "label_brand": "BALVERSA",
+        "goodman_pages_without_numeric_adult_regimen": "2603",
+        "set_id": "2a8aa5c0-6c92-4566-8c45-e8f4d1fc20ee",
+        "effective_date": "2025-10-24",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2a8aa5c0-6c92-4566-8c45-e8f4d1fc20ee"
+      },
+      {
+        "drug_id": "DRG-PEMIGATINIB",
+        "inn_es": "Pemigatinib",
+        "inn_en": "Pemigatinib",
+        "label_brand": "PEMAZYRE",
+        "goodman_pages_without_numeric_adult_regimen": "2603",
+        "set_id": "9e1f2222-1d89-4e63-989c-ccebe2ab1eb4",
+        "effective_date": "2026-06-09",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:9e1f2222-1d89-4e63-989c-ccebe2ab1eb4"
+      },
+      {
+        "drug_id": "DRG-CAPMATINIB",
+        "inn_es": "Capmatinib",
+        "inn_en": "Capmatinib",
+        "label_brand": "TABRECTA",
+        "goodman_pages_without_numeric_adult_regimen": "2603",
+        "set_id": "455892c3-d144-4ba8-9ab4-79cabff9876d",
+        "effective_date": "2026-10-26",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:455892c3-d144-4ba8-9ab4-79cabff9876d"
+      },
+      {
+        "drug_id": "DRG-TEPOTINIB",
+        "inn_es": "Tepotinib",
+        "inn_en": "Tepotinib",
+        "label_brand": "TEPMETKO",
+        "goodman_pages_without_numeric_adult_regimen": "2603-2604",
+        "set_id": "80a0f1b9-071a-47f5-9e67-32d638a669dc",
+        "effective_date": "2026-12-15",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:80a0f1b9-071a-47f5-9e67-32d638a669dc"
+      },
+      {
+        "drug_id": "DRG-SELPERCATINIB",
+        "inn_es": "Selpercatinib",
+        "inn_en": "Selpercatinib",
+        "label_brand": "RETEVMO",
+        "goodman_pages_without_numeric_adult_regimen": "2604",
+        "set_id": "7fa848ba-a59c-4144-9f52-64d090f4d828",
+        "effective_date": "2026-11-16",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:7fa848ba-a59c-4144-9f52-64d090f4d828"
+      },
+      {
+        "drug_id": "DRG-PRALSETINIB",
+        "inn_es": "Pralsetinib",
+        "inn_en": "Pralsetinib",
+        "label_brand": "Gavreto",
+        "goodman_pages_without_numeric_adult_regimen": "2604",
+        "set_id": "16edd46e-28b8-f06d-e063-6394a90ae31b",
+        "effective_date": "2026-11-19",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:16edd46e-28b8-f06d-e063-6394a90ae31b"
+      },
+      {
+        "drug_id": "DRG-VISMODEGIB",
+        "inn_es": "Vismodegib",
+        "inn_en": "Vismodegib",
+        "label_brand": "ERIVEDGE",
+        "goodman_pages_without_numeric_adult_regimen": "2604-2605",
+        "set_id": "eb368bb6-80e3-4df9-8a85-91df0a2ada6a",
+        "effective_date": "2026-11-12",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:eb368bb6-80e3-4df9-8a85-91df0a2ada6a"
+      },
+      {
+        "drug_id": "DRG-SONIDEGIB",
+        "inn_es": "Sonidegib",
+        "inn_en": "Sonidegib",
+        "label_brand": "Odomzo",
+        "goodman_pages_without_numeric_adult_regimen": "2593, 2605",
+        "set_id": "028312dc-d155-4fd5-8abd-6bb9f011d3cc",
+        "effective_date": "2024-12-31",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:028312dc-d155-4fd5-8abd-6bb9f011d3cc"
+      },
+      {
+        "drug_id": "DRG-GLASDEGIB",
+        "inn_es": "Glasdegib",
+        "inn_en": "Glasdegib",
+        "label_brand": "Daurismo",
+        "goodman_pages_without_numeric_adult_regimen": "2605",
+        "set_id": "204a6f7e-c9a4-472b-abd2-9527bda64d17",
+        "effective_date": "2025-12-12",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:204a6f7e-c9a4-472b-abd2-9527bda64d17"
+      },
+      {
+        "drug_id": "DRG-TRIOXIDO-ARSENICO",
+        "inn_es": "Trióxido de arsénico",
+        "inn_en": "Arsenic trioxide",
+        "label_brand": "Arsenic Trioxide",
+        "goodman_pages_without_numeric_adult_regimen": "2605",
+        "set_id": "2cb52683-1e74-4831-a771-55a78536cfe5",
+        "effective_date": "2026-12-09",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2cb52683-1e74-4831-a771-55a78536cfe5"
+      },
+      {
+        "drug_id": "DRG-SOTORASIB",
+        "inn_es": "Sotorasib",
+        "inn_en": "Sotorasib",
+        "label_brand": "LUMAKRAS",
+        "goodman_pages_without_numeric_adult_regimen": "2606",
+        "set_id": "c80a362c-7ac3-4894-a076-0691e68ef8c1",
+        "effective_date": "2026-11-03",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:c80a362c-7ac3-4894-a076-0691e68ef8c1"
+      },
+      {
+        "drug_id": "DRG-ADAGRASIB",
+        "inn_es": "Adagrasib",
+        "inn_en": "Adagrasib",
+        "label_brand": "KRAZATI",
+        "goodman_pages_without_numeric_adult_regimen": "2606-2607",
+        "set_id": "0b8bf078-34c2-4f45-9012-38a8ac082b01",
+        "effective_date": "2026-08-31",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0b8bf078-34c2-4f45-9012-38a8ac082b01"
+      },
+      {
+        "drug_id": "DRG-VEMURAFENIB",
+        "inn_es": "Vemurafenib",
+        "inn_en": "Vemurafenib",
+        "label_brand": "ZELBORAF",
+        "goodman_pages_without_numeric_adult_regimen": "2593, 2607-2608, 2641",
+        "set_id": "38eea320-7e0c-485a-bc30-98c3c45e2763",
+        "effective_date": "2026-08-28",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:38eea320-7e0c-485a-bc30-98c3c45e2763"
+      },
+      {
+        "drug_id": "DRG-DABRAFENIB",
+        "inn_es": "Dabrafenib",
+        "inn_en": "Dabrafenib",
+        "label_brand": "Tafinlar",
+        "goodman_pages_without_numeric_adult_regimen": "2607-2609, 2641-2642",
+        "set_id": "fee1e6b1-e1a5-4254-9f2e-a70e0f8dbdea",
+        "effective_date": "2026-05-20",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:fee1e6b1-e1a5-4254-9f2e-a70e0f8dbdea"
+      },
+      {
+        "drug_id": "DRG-ENCORAFENIB",
+        "inn_es": "Encorafenib",
+        "inn_en": "Encorafenib",
+        "label_brand": "BRAFTOVI",
+        "goodman_pages_without_numeric_adult_regimen": "2607, 2609",
+        "set_id": "235dfc38-0f0b-4037-b501-7a9f4294740c",
+        "effective_date": "2026-02-26",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:235dfc38-0f0b-4037-b501-7a9f4294740c"
+      },
+      {
+        "drug_id": "DRG-TRAMETINIB",
+        "inn_es": "Trametinib",
+        "inn_en": "Trametinib",
+        "label_brand": "Mekinist",
+        "goodman_pages_without_numeric_adult_regimen": "2607-2610, 2642",
+        "set_id": "0002ad27-779d-42ab-83b5-bc65453412a1",
+        "effective_date": "2026-05-07",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0002ad27-779d-42ab-83b5-bc65453412a1"
+      },
+      {
+        "drug_id": "DRG-COBIMETINIB",
+        "inn_es": "Cobimetinib",
+        "inn_en": "Cobimetinib",
+        "label_brand": "Cotellic",
+        "goodman_pages_without_numeric_adult_regimen": "2607, 2610, 2642",
+        "set_id": "c387579e-cee0-4334-bd1e-73f93ac1bde6",
+        "effective_date": "2026-12-09",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:c387579e-cee0-4334-bd1e-73f93ac1bde6"
+      },
+      {
+        "drug_id": "DRG-BINIMETINIB",
+        "inn_es": "Binimetinib",
+        "inn_en": "Binimetinib",
+        "label_brand": "MEKTOVI",
+        "goodman_pages_without_numeric_adult_regimen": "2607, 2609-2610",
+        "set_id": "6c3408ac-d401-4925-8a03-26591afbc240",
+        "effective_date": "2026-12-23",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:6c3408ac-d401-4925-8a03-26591afbc240"
+      },
+      {
+        "drug_id": "DRG-SELUMETINIB",
+        "inn_es": "Selumetinib",
+        "inn_en": "Selumetinib",
+        "label_brand": "KOSELUGO",
+        "goodman_pages_without_numeric_adult_regimen": "2610",
+        "set_id": "7d042c61-f28f-4ab5-ab10-d7558c0d49ff",
+        "effective_date": "2026-05-26",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:7d042c61-f28f-4ab5-ab10-d7558c0d49ff"
+      },
+      {
+        "drug_id": "DRG-RUXOLITINIB",
+        "inn_es": "Ruxolitinib",
+        "inn_en": "Ruxolitinib",
+        "label_brand": "JAKAFI",
+        "goodman_pages_without_numeric_adult_regimen": "2610-2611, 2642",
+        "set_id": "f1c82580-87ae-11e0-bc84-0002a5d5c51b",
+        "effective_date": "2026-12-17",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f1c82580-87ae-11e0-bc84-0002a5d5c51b"
+      },
+      {
+        "drug_id": "DRG-FEDRATINIB",
+        "inn_es": "Fedratinib",
+        "inn_en": "Fedratinib",
+        "label_brand": "Inrebic",
+        "goodman_pages_without_numeric_adult_regimen": "2611",
+        "set_id": "f0f55a2a-4e0c-4cba-8571-03e1424486d7",
+        "effective_date": "2026-12-17",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f0f55a2a-4e0c-4cba-8571-03e1424486d7"
+      },
+      {
+        "drug_id": "DRG-PALBOCICLIB",
+        "inn_es": "Palbociclib",
+        "inn_en": "Palbociclib",
+        "label_brand": "Ibrance",
+        "goodman_pages_without_numeric_adult_regimen": "2593, 2612-2613, 2642",
+        "set_id": "89a142d5-7e61-48bf-9e77-e2cd124c4792",
+        "effective_date": "2026-11-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:89a142d5-7e61-48bf-9e77-e2cd124c4792"
+      },
+      {
+        "drug_id": "DRG-ABEMACICLIB",
+        "inn_es": "Abemaciclib",
+        "inn_en": "Abemaciclib",
+        "label_brand": "Verzenio",
+        "goodman_pages_without_numeric_adult_regimen": "2612-2613, 2642",
+        "set_id": "be4bc0de-0fdc-4d46-8d25-be43c79e6a06",
+        "effective_date": "2026-09-18",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:be4bc0de-0fdc-4d46-8d25-be43c79e6a06"
+      },
+      {
+        "drug_id": "DRG-TRILACICLIB",
+        "inn_es": "Trilaciclib",
+        "inn_en": "Trilaciclib",
+        "label_brand": "COSELA",
+        "goodman_pages_without_numeric_adult_regimen": "2612, 2614",
+        "set_id": "b3179c19-78f3-4bf1-b73e-7f7638522ab1",
+        "effective_date": "2025-08-31",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b3179c19-78f3-4bf1-b73e-7f7638522ab1"
+      },
+      {
+        "drug_id": "DRG-IBRUTINIB",
+        "inn_es": "Ibrutinib",
+        "inn_en": "Ibrutinib",
+        "label_brand": "Imbruvica",
+        "goodman_pages_without_numeric_adult_regimen": "2614-2615, 2642",
+        "set_id": "0dfd0279-ff17-4ea9-89be-9803c71bab44",
+        "effective_date": "2025-10-21",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0dfd0279-ff17-4ea9-89be-9803c71bab44"
+      },
+      {
+        "drug_id": "DRG-ACALABRUTINIB",
+        "inn_es": "Acalabrutinib",
+        "inn_en": "Acalabrutinib",
+        "label_brand": "CALQUENCE",
+        "goodman_pages_without_numeric_adult_regimen": "2615",
+        "set_id": "b1409184-3267-4d8c-8f17-4e01f69828b1",
+        "effective_date": "2026-02-19",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b1409184-3267-4d8c-8f17-4e01f69828b1"
+      },
+      {
+        "drug_id": "DRG-ZANUBRUTINIB",
+        "inn_es": "Zanubrutinib",
+        "inn_en": "Zanubrutinib",
+        "label_brand": "BRUKINSA",
+        "goodman_pages_without_numeric_adult_regimen": "2615-2616",
+        "set_id": "3e08fe23-d70e-424c-bc51-1222e320f902",
+        "effective_date": "2026-09-04",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:3e08fe23-d70e-424c-bc51-1222e320f902"
+      },
+      {
+        "drug_id": "DRG-DASATINIB",
+        "inn_es": "Dasatinib",
+        "inn_en": "Dasatinib",
+        "label_brand": "Dasatinib",
+        "goodman_pages_without_numeric_adult_regimen": "2616-2618, 2643",
+        "set_id": "2ed87763-f018-abdb-c0ab-daa5e441b397",
+        "effective_date": "2026-11-20",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2ed87763-f018-abdb-c0ab-daa5e441b397"
+      },
+      {
+        "drug_id": "DRG-NILOTINIB",
+        "inn_es": "Nilotinib",
+        "inn_en": "Nilotinib",
+        "label_brand": "Nilotinib",
+        "goodman_pages_without_numeric_adult_regimen": "2616-2618, 2643",
+        "set_id": "8283672c-619f-fe60-3d25-040f95ac1440",
+        "effective_date": "2026-12-14",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:8283672c-619f-fe60-3d25-040f95ac1440"
+      },
+      {
+        "drug_id": "DRG-BOSUTINIB",
+        "inn_es": "Bosutinib",
+        "inn_en": "Bosutinib",
+        "label_brand": "Bosutinib",
+        "goodman_pages_without_numeric_adult_regimen": "2618, 2643",
+        "set_id": "8f3e9739-8ec1-4ea9-b1bc-185fd07d84e4",
+        "effective_date": "2026-11-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:8f3e9739-8ec1-4ea9-b1bc-185fd07d84e4"
+      },
+      {
+        "drug_id": "DRG-PONATINIB",
+        "inn_es": "Ponatinib",
+        "inn_en": "Ponatinib",
+        "label_brand": "Iclusig",
+        "goodman_pages_without_numeric_adult_regimen": "2618-2619, 2643",
+        "set_id": "16d804b6-4957-43ee-b18c-3b36ec37c5ac",
+        "effective_date": "2026-08-14",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:16d804b6-4957-43ee-b18c-3b36ec37c5ac"
+      },
+      {
+        "drug_id": "DRG-IDELALISIB",
+        "inn_es": "Idelalisib",
+        "inn_en": "Idelalisib",
+        "label_brand": "Zydelig",
+        "goodman_pages_without_numeric_adult_regimen": "2593, 2619-2621, 2643-2644",
+        "set_id": "efbdafa9-d18c-4e85-b4a2-1e620fc74e50",
+        "effective_date": "2026-12-16",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:efbdafa9-d18c-4e85-b4a2-1e620fc74e50"
+      },
+      {
+        "drug_id": "DRG-DUVELISIB",
+        "inn_es": "Duvelisib",
+        "inn_en": "Duvelisib",
+        "label_brand": "COPIKTRA",
+        "goodman_pages_without_numeric_adult_regimen": "2619, 2621",
+        "set_id": "e3c5ac56-e1f6-473a-bc73-687836534780",
+        "effective_date": "2025-12-18",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:e3c5ac56-e1f6-473a-bc73-687836534780"
+      },
+      {
+        "drug_id": "DRG-ALPELISIB",
+        "inn_es": "Alpelisib",
+        "inn_en": "Alpelisib",
+        "label_brand": "PIQRAY",
+        "goodman_pages_without_numeric_adult_regimen": "2619, 2621-2622",
+        "set_id": "b20b4e18-7a4b-4500-a08f-06c6dab0ee5b",
+        "effective_date": "2026-10-28",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b20b4e18-7a4b-4500-a08f-06c6dab0ee5b"
+      },
+      {
+        "drug_id": "DRG-CABOZANTINIB",
+        "inn_es": "Cabozantinib",
+        "inn_en": "Cabozantinib",
+        "label_brand": "CABOMETYX",
+        "goodman_pages_without_numeric_adult_regimen": "2623, 2644",
+        "set_id": "3850cce2-6137-42e5-a792-d318c4a4b3b5",
+        "effective_date": "2026-11-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:3850cce2-6137-42e5-a792-d318c4a4b3b5"
+      },
+      {
+        "drug_id": "DRG-VANDETANIB",
+        "inn_es": "Vandetanib",
+        "inn_en": "Vandetanib",
+        "label_brand": "CAPRELSA",
+        "goodman_pages_without_numeric_adult_regimen": "2623-2624, 2644",
+        "set_id": "e5721cb8-4185-47b9-bbb3-1c587e558a03",
+        "effective_date": "2026-10-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:e5721cb8-4185-47b9-bbb3-1c587e558a03"
+      },
+      {
+        "drug_id": "DRG-GILTERITINIB",
+        "inn_es": "Gilteritinib",
+        "inn_en": "Gilteritinib",
+        "label_brand": "Xospata",
+        "goodman_pages_without_numeric_adult_regimen": "2624",
+        "set_id": "b5ff59aa-9c0d-49a8-9053-1f179b482383",
+        "effective_date": "2026-10-01",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b5ff59aa-9c0d-49a8-9053-1f179b482383"
+      },
+      {
+        "drug_id": "DRG-SUNITINIB",
+        "inn_es": "Sunitinib",
+        "inn_en": "Sunitinib",
+        "label_brand": "Sunitinib Malate",
+        "goodman_pages_without_numeric_adult_regimen": "2625-2626, 2645",
+        "set_id": "04d34bce-1296-d2b9-e063-6394a90a7018",
+        "effective_date": "2026-11-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:04d34bce-1296-d2b9-e063-6394a90a7018"
+      },
+      {
+        "drug_id": "DRG-SORAFENIB",
+        "inn_es": "Sorafenib",
+        "inn_en": "Sorafenib",
+        "label_brand": "sorafenib",
+        "goodman_pages_without_numeric_adult_regimen": "2626, 2645, 2957-2958",
+        "set_id": "06f442d6-071e-4081-b7f7-40f3b803ab3f",
+        "effective_date": "2026-12-03",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:06f442d6-071e-4081-b7f7-40f3b803ab3f"
+      },
+      {
+        "drug_id": "DRG-PAZOPANIB",
+        "inn_es": "Pazopanib",
+        "inn_en": "Pazopanib",
+        "label_brand": "VOTRIENT",
+        "goodman_pages_without_numeric_adult_regimen": "2593, 2626, 2645",
+        "set_id": "eeaaaf38-fb86-4d9f-a19d-0f61daac2fd7",
+        "effective_date": "2026-11-20",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:eeaaaf38-fb86-4d9f-a19d-0f61daac2fd7"
+      },
+      {
+        "drug_id": "DRG-AXITINIB",
+        "inn_es": "Axitinib",
+        "inn_en": "Axitinib",
+        "label_brand": "Axitinib",
+        "goodman_pages_without_numeric_adult_regimen": "2626, 2645",
+        "set_id": "60937c4a-dda2-a77b-e063-6294a90a929b",
+        "effective_date": "2026-11-18",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:60937c4a-dda2-a77b-e063-6294a90a929b"
+      },
+      {
+        "drug_id": "DRG-TIVOZANIB",
+        "inn_es": "Tivozanib",
+        "inn_en": "Tivozanib",
+        "label_brand": "FOTIVDA",
+        "goodman_pages_without_numeric_adult_regimen": "2626-2627",
+        "set_id": "de77155c-ecf2-4f15-9758-21d271449d83",
+        "effective_date": "2026-11-11",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:de77155c-ecf2-4f15-9758-21d271449d83"
+      },
+      {
+        "drug_id": "DRG-LENVATINIB",
+        "inn_es": "Lenvatinib",
+        "inn_en": "Lenvatinib",
+        "label_brand": "Lenvima",
+        "goodman_pages_without_numeric_adult_regimen": "2625, 2627, 2645",
+        "set_id": "f4bedd21-efde-44c6-9d9c-b48b78d7ed1e",
+        "effective_date": "2026-10-14",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f4bedd21-efde-44c6-9d9c-b48b78d7ed1e"
+      },
+      {
+        "drug_id": "DRG-BELZUTIFAN",
+        "inn_es": "Belzutifan",
+        "inn_en": "Belzutifan",
+        "label_brand": "WELIREG",
+        "goodman_pages_without_numeric_adult_regimen": "2625, 2627-2628, 2644",
+        "set_id": "13e15ee0-d679-4fa9-9430-e2e2170474da",
+        "effective_date": "2026-11-06",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:13e15ee0-d679-4fa9-9430-e2e2170474da"
+      },
+      {
+        "drug_id": "DRG-OLAPARIB",
+        "inn_es": "Olaparib",
+        "inn_en": "Olaparib",
+        "label_brand": "Lynparza",
+        "goodman_pages_without_numeric_adult_regimen": "2593, 2629-2630, 2646",
+        "set_id": "741ff3e3-dc1a-45a6-84e5-2481b27131aa",
+        "effective_date": "2025-07-10",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:741ff3e3-dc1a-45a6-84e5-2481b27131aa"
+      },
+      {
+        "drug_id": "DRG-NIRAPARIB",
+        "inn_es": "Niraparib",
+        "inn_en": "Niraparib",
+        "label_brand": "ZEJULA",
+        "goodman_pages_without_numeric_adult_regimen": "2629-2630",
+        "set_id": "b7f675e2-159c-490c-b6f4-3f16d9492b7d",
+        "effective_date": "2026-07-28",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b7f675e2-159c-490c-b6f4-3f16d9492b7d"
+      },
+      {
+        "drug_id": "DRG-TALAZOPARIB",
+        "inn_es": "Talazoparib",
+        "inn_en": "Talazoparib",
+        "label_brand": "Talzenna",
+        "goodman_pages_without_numeric_adult_regimen": "2629-2630",
+        "set_id": "b653221e-971f-4452-92d4-797924f1ff59",
+        "effective_date": "2026-11-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b653221e-971f-4452-92d4-797924f1ff59"
+      },
+      {
+        "drug_id": "DRG-POMALIDOMIDA",
+        "inn_es": "Pomalidomida",
+        "inn_en": "Pomalidomide",
+        "label_brand": "POMALIDOMIDE",
+        "goodman_pages_without_numeric_adult_regimen": "2631, 2634-2635, 2646",
+        "set_id": "847ec456-e997-4d2c-9a97-2fa5236250d2",
+        "effective_date": "2026-11-27",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:847ec456-e997-4d2c-9a97-2fa5236250d2"
+      },
+      {
+        "drug_id": "DRG-CARFILZOMIB",
+        "inn_es": "Carfilzomib",
+        "inn_en": "Carfilzomib",
+        "label_brand": "KYPROLIS",
+        "goodman_pages_without_numeric_adult_regimen": "2636",
+        "set_id": "ea66eb30-e665-4693-99a1-a9d3b4bbe2d6",
+        "effective_date": "2025-06-18",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:ea66eb30-e665-4693-99a1-a9d3b4bbe2d6"
+      },
+      {
+        "drug_id": "DRG-IXAZOMIB",
+        "inn_es": "Ixazomib",
+        "inn_en": "Ixazomib",
+        "label_brand": "NINLARO",
+        "goodman_pages_without_numeric_adult_regimen": "2636",
+        "set_id": "038f2461-834b-4488-9ebd-863c83eef5a7",
+        "effective_date": "2026-08-11",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:038f2461-834b-4488-9ebd-863c83eef5a7"
+      },
+      {
+        "drug_id": "DRG-ROMIDEPSINA",
+        "inn_es": "Romidepsina",
+        "inn_en": "Romidepsin",
+        "label_brand": "Romidepsin",
+        "goodman_pages_without_numeric_adult_regimen": "2637",
+        "set_id": "7e306d8e-0e00-4f1c-b179-2027d44092ce",
+        "effective_date": "2026-11-05",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:7e306d8e-0e00-4f1c-b179-2027d44092ce"
+      },
+      {
+        "drug_id": "DRG-VORINOSTAT",
+        "inn_es": "Vorinostat",
+        "inn_en": "Vorinostat",
+        "label_brand": "ZOLINZA",
+        "goodman_pages_without_numeric_adult_regimen": "2637-2638",
+        "set_id": "cd86ee78-2781-468b-930c-3c4677bcc092",
+        "effective_date": "2024-11-12",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:cd86ee78-2781-468b-930c-3c4677bcc092"
+      },
+      {
+        "drug_id": "DRG-BELINOSTAT",
+        "inn_es": "Belinostat",
+        "inn_en": "Belinostat",
+        "label_brand": "Beleodaq",
+        "goodman_pages_without_numeric_adult_regimen": "2637-2638",
+        "set_id": "2e8ef36b-71fa-4492-a16f-577d5f7d111d",
+        "effective_date": "2025-04-07",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2e8ef36b-71fa-4492-a16f-577d5f7d111d"
+      },
+      {
+        "drug_id": "DRG-TAZEMETOSTAT",
+        "inn_es": "Tazemetostat",
+        "inn_en": "Tazemetostat",
+        "label_brand": "TAZVERIK",
+        "goodman_pages_without_numeric_adult_regimen": "2638",
+        "set_id": "7db07b5f-4e22-467c-9c0a-f830b08dbb1d",
+        "effective_date": "2026-04-29",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:7db07b5f-4e22-467c-9c0a-f830b08dbb1d"
+      },
+      {
+        "drug_id": "DRG-ENASIDENIB",
+        "inn_es": "Enasidenib",
+        "inn_en": "Enasidenib",
+        "label_brand": "Idhifa",
+        "goodman_pages_without_numeric_adult_regimen": "2593, 2638",
+        "set_id": "a5b4cdf0-3fa8-4c6c-80f6-8d8a00e3a5b6",
+        "effective_date": "2025-01-16",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:a5b4cdf0-3fa8-4c6c-80f6-8d8a00e3a5b6"
+      },
+      {
+        "drug_id": "DRG-IVOSIDENIB",
+        "inn_es": "Ivosidenib",
+        "inn_en": "Ivosidenib",
+        "label_brand": "TIBSOVO",
+        "goodman_pages_without_numeric_adult_regimen": "2638",
+        "set_id": "65d254c0-67ad-42c4-b972-ad463b755b2d",
+        "effective_date": "2025-12-22",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:65d254c0-67ad-42c4-b972-ad463b755b2d"
+      },
+      {
+        "drug_id": "DRG-SELINEXOR",
+        "inn_es": "Selinexor",
+        "inn_en": "Selinexor",
+        "label_brand": "XPOVIO",
+        "goodman_pages_without_numeric_adult_regimen": "2640",
+        "set_id": "f6dd2682-75a6-4863-90a8-a3197f6f78a8",
+        "effective_date": "2026-05-12",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f6dd2682-75a6-4863-90a8-a3197f6f78a8"
+      },
+      {
+        "drug_id": "DRG-PLERIXAFOR",
+        "inn_es": "Plerixafor",
+        "inn_en": "Plerixafor",
+        "label_brand": "Plerixafor",
+        "goodman_pages_without_numeric_adult_regimen": "2640",
+        "set_id": "b42fda2a-80c8-4bdd-a91d-03d11bef064a",
+        "effective_date": "2026-05-06",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b42fda2a-80c8-4bdd-a91d-03d11bef064a"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-MOBOCERTINIB",
+        "inn_es": "Mobocertinib",
+        "goodman_pages": "pp. 2594, 2596, 2598",
+        "reason": "TKI de EGFR inserción exón 20 citado en Goodman 14e sin dosis adulta numérica; retirado voluntariamente del mercado de EE. UU. (HTTP 404 en openFDA y 0 etiquetas activas en DailyMed). Bloqueado explícitamente en NULL (dose gate intacto)."
+      },
+      {
+        "drug_id": "DRG-INFIGRATINIB",
+        "inn_es": "Infigratinib",
+        "goodman_pages": "pp. 2602-2603",
+        "reason": "Inhibidor selectivo de FGFR1-3 citado en Goodman 14e sin dosis adulta numérica; indicación oncológica retirada en EE. UU. (HTTP 404 en openFDA y 0 etiquetas monoterapia activas en DailyMed). Bloqueado explícitamente en NULL (dose gate intacto)."
+      },
+      {
+        "drug_id": "DRG-COPANLISIB",
+        "inn_es": "Copanlisib",
+        "goodman_pages": "pp. 2623-2625, 2645",
+        "reason": "Inhibidor IV de PI3K alfa/delta citado en Goodman 14e sin dosis adulta numérica; retirado del mercado en EE. UU. (HTTP 404 en openFDA y 0 etiquetas activas en DailyMed). Bloqueado explícitamente en NULL (dose gate intacto)."
+      },
+      {
+        "drug_id": "DRG-UMBRALISIB",
+        "inn_es": "Umbralisib",
+        "goodman_pages": "pp. 2623-2625, 2645",
+        "reason": "Inhibidor dual de PI3K delta/CK1e citado en Goodman 14e sin dosis adulta numérica; retirado por alerta de seguridad FDA (HTTP 404 en openFDA y 0 etiquetas activas en DailyMed). Bloqueado explícitamente en NULL (dose gate intacto)."
+      },
+      {
+        "drug_id": "DRG-PANOBINOSTAT",
+        "inn_es": "Panobinostat",
+        "goodman_pages": "pp. 2635-2636, 2648",
+        "reason": "Inhibidor pan-HDAC citado en Goodman 14e sin dosis adulta numérica; aprobación acelerada retirada por FDA en 2021 (HTTP 404 en openFDA y solo registro histórico retirado de 2021 en DailyMed). Bloqueado explícitamente en NULL (dose gate intacto)."
+      },
+      {
+        "drug_id": "DRG-OMACETAXINA",
+        "inn_es": "Omacetaxina mepesuccinato",
+        "goodman_pages": "pp. 2636-2637, 2648",
+        "reason": "Inhibidor de la traducción proteica ribosómica citado en Goodman 14e sin dosis adulta numérica; HTTP 404 en openFDA y 0 etiquetas activas en DailyMed. Bloqueada explícitamente en NULL (dose gate intacto)."
+      }
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "already_loaded_in_other_chapters_reused": [
+      "Inhibidores mTOR: DRG-EVEROLIMUS, DRG-SIROLIMUS (CH-39; reutilizados sin duplicar)",
+      "Corticoides y moduladores de pH/CYP/QTc: DRG-DEXAMETASONA (CH-50); DRG-OMEPRAZOL, DRG-ESOMEPRAZOL, DRG-FAMOTIDINA, DRG-HIDROXIDO-AL-MG (CH-53); DRG-CLARITROMICINA, DRG-ERITROMICINA (CH-60); DRG-ITRACONAZOL, DRG-KETOCONAZOL, DRG-VORICONAZOL, DRG-FLUCONAZOL (CH-61); DRG-RIFAMPICINA (CH-65); DRG-CARBAMAZEPINA, DRG-FENITOINA, DRG-FENOBARBITAL (CH-20); DRG-MIDAZOLAM (CH-22); DRG-WARFARINA, DRG-CLOPIDOGREL (CH-36); DRG-SIMVASTATINA, DRG-ATORVASTATINA (CH-37); DRG-AMIODARONA, DRG-QUINIDINA (CH-34); DRG-PROPRANOLOL, DRG-METILFENIDATO (CH-14)"
+    ],
+    "other_primary_chapters_pending": [
+      "Anticuerpos monoclonales citados en combinaciones con TKI/IMiDs (trastuzumab, pertuzumab, cetuximab, panitumumab, bevacizumab, ramucirumab, rituximab, obinutuzumab, daratumumab, elotuzumab, pembrolizumab, nivolumab, atezolizumab) -> CH-72",
+      "Quimioterapia citotóxica clásica (gemcitabina, capecitabina, citarabina, daunorrubicina, azacitidina, decitabina, paclitaxel, oxaliplatino, 5-fluorouracilo, doxorrubicina, etopósido, topotecán, hidroxiurea, melfalán, ciclofosfamida) -> CH-70",
+      "Hormonoterapia antineoplásica (letrozol, anastrozol, exemestano, fulvestrant, enzalutamida, abiraterona) -> CH-73",
+      "Retinoides (tretinoína / ATRA en LPA junto a trióxido de arsénico) -> CH-75",
+      "Factores de crecimiento hematopoyético (filgrastim, pegfilgrastim) -> CH-45"
+    ],
+    "excluded_investigational_or_non_monograph": [
+      "Agentes experimentales en investigación clínica sin aprobación regulatoria citados en texto de mecanismo (p. ej., inhibidores SHP2, SOS1, inhibidores experimentales de MYC/WNT) — excluidos por política de cero inventos."
+    ]
+  },
+  "migration_file": "supabase/migrations/20261230151468_vademecum_ch71.sql",
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false,
+    "dose_gate_intact": true
+  }
+}

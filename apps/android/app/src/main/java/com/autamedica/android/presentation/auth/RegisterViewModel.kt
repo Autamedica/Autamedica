@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AuthRepository
+import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.logging.SecureLog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +32,8 @@ data class RegisterUiState(
 
 @HiltViewModel
 class RegisterViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val notificationRepository: NotificationRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RegisterUiState())
@@ -103,6 +105,7 @@ class RegisterViewModel @Inject constructor(
                                 ) 
                             }
                         } else {
+                            notificationRepository.scheduleFcmTokenSync(force = true)
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
@@ -132,6 +135,7 @@ class RegisterViewModel @Inject constructor(
                 val result = authRepository.loginWithGoogle(idToken, _uiState.value.selectedRole)
                 result.fold(
                     onSuccess = { user ->
+                        notificationRepository.scheduleFcmTokenSync(force = true)
                         _uiState.update {
                             it.copy(
                                 isGoogleLoading = false,
