@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { triggerCentralizedEmailJobs } from "./email-jobs-cron";
 import { scheduleMonthlyRefepsChecks } from "./refeps-cron";
 import { composeWelcomeEmail } from "./welcome-email";
 
@@ -217,23 +218,39 @@ async function handleFetch(req: Request, env: Env): Promise<Response> {
 }
 
 export async function processEmailJobs(env: Env) {
-  // 1. Centralized Growth OS Logic: Trigger Astro App if URL is defined
+  // 1. Centralized Growth OS Logic: Trigger Astro App via authenticated POST
+  // (never GET without ?run=true, which silently forces dry_run=true).
+  // Do NOT fall through to legacy unguarded local processing when configured,
+  // because centralized processing owns historical expiration & suppression guards.
   if (env.AUTAMEDICA_EMAIL_JOBS_URL) {
     try {
-      const res = await fetch(env.AUTAMEDICA_EMAIL_JOBS_URL, {
-        headers: { 
-          "x-trigger-key": env.TRIGGER_KEY,
-          "Authorization": `Bearer ${env.TRIGGER_KEY}`
-        },
-      });
-      if (res.ok) {
-        const result = await res.json() as Record<string, unknown>;
-        console.log("Centralized Growth OS processing successful", result);
-        return result;
+      const outcome = await triggerCentralizedEmailJobs(env);
+      if (outcome.ok) {
+        console.log("Centralized Growth OS processing successful", {
+          status: outcome.status,
+          processed: outcome.data?.processed ?? 0,
+          sent: outcome.data?.sent ?? 0,
+          expired: outcome.data?.expired ?? 0,
+        });
+        return outcome.data ?? { ok: true };
       }
-      console.error("Centralized Growth OS processing failed", res.status, await res.text());
+      console.error("Centralized Growth OS processing failed", {
+        status: outcome.status,
+        error: outcome.error,
+      });
+      return {
+        ok: false,
+        status: outcome.status,
+        error: outcome.error ?? "EMAIL_JOBS_CRON_FAILED",
+      };
     } catch (error) {
-      console.error("Centralized Growth OS processing error", error);
+      const message = error instanceof Error ? error.message : String(error);
+      console.error("Centralized Growth OS processing error", { error: message });
+      return {
+        ok: false,
+        status: 0,
+        error: "EMAIL_JOBS_CRON_NETWORK_ERROR",
+      };
     }
   }
 

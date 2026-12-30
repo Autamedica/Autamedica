@@ -11,6 +11,7 @@ import type {
 import { toCamel, logger } from '@autamedica/shared'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DoctorWithProfile } from '@autamedica/types'
+import { filterDirectoryDoctorsByRecentPresencePolicy } from '@/lib/doctors/lib/agenda-presence-policy'
 
 type DoctorsClient = SupabaseClient<Database>
 
@@ -158,7 +159,11 @@ export const doctorsRepo = {
   async findAll(client: DoctorsClient = getBrowserSupabaseClient()): Promise<DoctorWithProfile[]> {
     const { data, error } = await client.rpc('get_patient_doctor_directory')
     if (error) throw error
-    return toCamel<DoctorWithProfile[]>(data ?? [])
+    const rows = Array.isArray(data) ? data : []
+    const reachable = filterDirectoryDoctorsByRecentPresencePolicy(
+      rows as Array<Record<string, unknown>>,
+    )
+    return toCamel<DoctorWithProfile[]>(reachable)
   },
 
   async findByUserId(

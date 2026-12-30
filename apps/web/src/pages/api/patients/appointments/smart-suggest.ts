@@ -12,6 +12,7 @@ import { logger } from '@autamedica/shared'
 import { getOpenSlots } from '@autamedica/scheduling'
 import type { UUID, ScheduleSlot } from '@autamedica/types'
 import { approvedDoctorIds } from '@/lib/patients/care-country'
+import { fetchDoctorsAgendaPresenceMap } from '@/lib/doctors/services/doctor-agenda-presence.service'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { resolveTriageFromExtraction, getSpecialtyDisplayName } from '@/lib/patients/server/symptom-specialty-map'
@@ -199,8 +200,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     > = []
 
     const approved = await approvedDoctorIds(admin, context.careCountry)
-    for (const doc of (doctors as unknown as DoctorRow[])) {
-      if (!approved.has(doc.id)) continue
+    const approvedDoctors = (doctors as unknown as DoctorRow[]).filter((doc) => approved.has(doc.id))
+    const presenceMap = await fetchDoctorsAgendaPresenceMap(
+      admin,
+      approvedDoctors.map((doc) => doc.id),
+      { failClosed: true },
+    )
+    for (const doc of approvedDoctors) {
+      if (!presenceMap.get(doc.id)?.hasRecentPresence) continue
       const firstName = doc.profile?.first_name ?? ''
       const lastName = doc.profile?.last_name ?? ''
       const doctorName = [firstName, lastName].filter(Boolean).join(' ')

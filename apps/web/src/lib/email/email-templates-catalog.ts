@@ -95,19 +95,50 @@ export function resolveCountryDefaults(locale: Locale, country: EmailCountry): {
   };
 }
 
+function isValidTimeZone(value: string | undefined): value is string {
+  if (!value || !value.trim()) return false;
+  try {
+    Intl.DateTimeFormat('en-US', { timeZone: value.trim() }).format(new Date(0));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function formatLocalizedAppointmentTime(
   rawTime: string,
   locale: Locale,
   country: EmailCountry,
+  explicitTimeZone?: string,
 ): string {
   const defaults = resolveCountryDefaults(locale, country);
+  const resolvedTimeZone = isValidTimeZone(explicitTimeZone)
+    ? explicitTimeZone.trim()
+    : defaults.timezone;
+  const usesCustomTimeZone = resolvedTimeZone !== defaults.timezone;
+
   if (!rawTime) return '';
   // If already human-formatted (e.g. "24/12/2026 14:30"), append timezone label when missing.
   if (!/^\d{4}-\d{2}-\d{2}T/.test(rawTime)) {
-    return rawTime.includes('(') ? rawTime : `${rawTime} (${defaults.timezoneLabel})`;
+    const label = usesCustomTimeZone ? resolvedTimeZone : defaults.timezoneLabel;
+    return rawTime.includes('(') ? rawTime : `${rawTime} (${label})`;
   }
   const parsed = new Date(rawTime);
   if (Number.isNaN(parsed.getTime())) return rawTime;
+
+  if (usesCustomTimeZone) {
+    const formatted = new Intl.DateTimeFormat(defaults.intlLocale, {
+      timeZone: resolvedTimeZone,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    }).format(parsed);
+    return `${formatted} (${resolvedTimeZone})`;
+  }
+
   const formatted = new Intl.DateTimeFormat(defaults.intlLocale, {
     timeZone: defaults.timezone,
     day: '2-digit',
@@ -175,8 +206,26 @@ export function renderEmailTemplateByType(input: EmailTemplateRenderInput): Rend
     : undefined;
 
   const actionUrl = readStr(data, 'action_url') || 'https://www.autamedica.com';
-  const rawAppointmentTime = readStr(data, 'appointment_time');
-  const appointmentTime = formatLocalizedAppointmentTime(rawAppointmentTime, locale, resolvedCountry);
+  const explicitTimeZone = readStr(data, 'doctor_timezone') || readStr(data, 'timezone') || undefined;
+  const rawAppointmentTime = readStr(data, 'appointment_start_time') || readStr(data, 'appointment_time');
+  const appointmentTime = formatLocalizedAppointmentTime(
+    rawAppointmentTime,
+    locale,
+    resolvedCountry,
+    explicitTimeZone,
+  );
+  const notificationEvent = readStr(data, 'notification_event').toLowerCase();
+  const effectiveJobType =
+    jobType === 'doctor_new_appointment' && notificationEvent === 't_pre_2h'
+      ? 'doctor_appointment_reminder_2h'
+      : jobType === 'doctor_new_appointment' && notificationEvent === 't_pre_15m'
+        ? 'doctor_appointment_reminder_15m'
+        : jobType === 'doctor_new_appointment' &&
+            (notificationEvent === 't_room_patient_waiting' || notificationEvent === 't_plus_5_realert')
+          ? 'doctor_patient_waiting_room'
+          : jobType === 'doctor_new_appointment' && notificationEvent === 'agenda_reconfirm_day11'
+            ? 'doctor_agenda_reconfirm_warning'
+            : jobType;
   const feeAmount = readNum(data, 'amount');
   const formattedFee = formatLocalizedCurrency(
     feeAmount,
@@ -197,7 +246,7 @@ export function renderEmailTemplateByType(input: EmailTemplateRenderInput): Rend
   let footerText: string | undefined;
   let showPersonalSignature = true;
 
-  switch (jobType) {
+  switch (effectiveJobType) {
     case 'account_verification': {
       const code = readStr(data, 'verification_code');
       subject = isPt
@@ -327,6 +376,12 @@ export function renderEmailTemplateByType(input: EmailTemplateRenderInput): Rend
 
     case 'doctor_new_appointment': {
       const patientName = readStr(data, 'patient_name') || (isPt ? 'Um paciente' : 'Un paciente');
+      const appointmentId = readStr(data, 'appointment_id');
+      const directUrl =
+        readStr(data, 'action_url') ||
+        (appointmentId
+          ? `https://doctor.autamedica.com/doctors/appointments?appointmentId=${encodeURIComponent(appointmentId)}`
+          : 'https://doctor.autamedica.com/doctors/appointments');
       subject = isPt
         ? 'AutaMedica · Consulta paga e confirmada'
         : 'AutaMedica · Consulta pagada y confirmada';
@@ -340,17 +395,149 @@ export function renderEmailTemplateByType(input: EmailTemplateRenderInput): Rend
               ? `${patientName} confirmou o pagamento de uma consulta para ${appointmentTime}.`
               : `${patientName} confirmou o pagamento de uma consulta.`,
             formattedFee ? `Valor registrado: ${formattedFee}.` : '',
-            'Os detalhes completos permanecem protegidos dentro da sua agenda médica autenticada.',
+            'Por discrição clínica, acesse o turno diretamente na sua agenda médica autenticada.',
           ].filter(Boolean)
         : [
             appointmentTime
               ? `${patientName} confirmó el pago de una consulta para el ${appointmentTime}.`
               : `${patientName} confirmó el pago de una consulta.`,
             formattedFee ? `Importe registrado: ${formattedFee}.` : '',
-            'Ya podés revisar los detalles de forma segura desde tu agenda médica.',
+            'Por discreción clínica, revisá el turno directamente desde tu agenda médica autenticada.',
           ].filter(Boolean);
-      actionLabel = isPt ? 'Ver agenda' : 'Ver agenda';
-      finalActionUrl = readStr(data, 'action_url') || 'https://doctor.autamedica.com/doctors/appointments';
+      actionLabel = isPt ? 'Abrir turno' : 'Abrir turno';
+      finalActionUrl = directUrl;
+      showPersonalSignature = false;
+      break;
+    }
+
+    case 'doctor_appointment_reminder_2h': {
+      const patientName = readStr(data, 'patient_name') || (isPt ? 'Um paciente' : 'Un paciente');
+      const appointmentId = readStr(data, 'appointment_id');
+      const isReinforced = data.reinforced === true;
+      const directUrl =
+        readStr(data, 'action_url') ||
+        (appointmentId
+          ? `https://doctor.autamedica.com/doctors/appointments?appointmentId=${encodeURIComponent(appointmentId)}`
+          : 'https://doctor.autamedica.com/doctors/appointments');
+      subject = isPt
+        ? (isReinforced ? 'AutaMedica · Aviso prioritário: consulta confirmada em 2 horas' : 'AutaMedica · Consulta confirmada em 2 horas')
+        : (isReinforced ? 'AutaMedica · Aviso prioritario: turno confirmado en 2 horas' : 'AutaMedica · Turno confirmado en 2 horas');
+      title = isPt ? 'Consulta confirmada em 2 horas' : 'Turno confirmado en 2 horas';
+      preheader = isPt
+        ? 'Sua consulta confirmada começa em 2 horas na AutaMedica.'
+        : 'Tu turno confirmado comienza en 2 horas en AutaMedica.';
+      paragraphs = isPt
+        ? [
+            appointmentTime
+              ? `Você tem uma consulta paga e confirmada com ${patientName} às ${appointmentTime}.`
+              : `Você tem uma consulta paga e confirmada com ${patientName} em 2 horas.`,
+            'Acesse o link direto do turno na sua agenda médica autenticada para preparar o atendimento.',
+          ]
+        : [
+            appointmentTime
+              ? `Tenés una consulta pagada y confirmada con ${patientName} para el ${appointmentTime}.`
+              : `Tenés una consulta pagada y confirmada con ${patientName} en 2 horas.`,
+            'Ingresá al enlace directo del turno en tu agenda médica autenticada para preparar la atención.',
+          ];
+      actionLabel = isPt ? 'Ver turno' : 'Abrir turno';
+      finalActionUrl = directUrl;
+      showPersonalSignature = false;
+      break;
+    }
+
+    case 'doctor_appointment_reminder_15m': {
+      const patientName = readStr(data, 'patient_name') || (isPt ? 'Um paciente' : 'Un paciente');
+      const appointmentId = readStr(data, 'appointment_id');
+      const isReinforced = data.reinforced === true;
+      const directUrl =
+        readStr(data, 'action_url') ||
+        (appointmentId
+          ? `https://doctor.autamedica.com/doctors/appointments?appointmentId=${encodeURIComponent(appointmentId)}`
+          : 'https://doctor.autamedica.com/doctors/appointments');
+      subject = isPt
+        ? (isReinforced ? 'AutaMedica · Aviso prioritário: consulta começa em 15 minutos' : 'AutaMedica · Consulta começa em 15 minutos')
+        : (isReinforced ? 'AutaMedica · Aviso prioritario: turno comienza en 15 minutos' : 'AutaMedica · Turno comienza en 15 minutos');
+      title = isPt ? 'Consulta começa em 15 minutos' : 'Tu consulta comienza en 15 minutos';
+      preheader = isPt
+        ? 'Prepare-se para entrar na sala de teleconsulta.'
+        : 'Preparate para ingresar a la sala de videoconsulta.';
+      paragraphs = isPt
+        ? [
+            appointmentTime
+              ? `Sua consulta paga com ${patientName} começa em 15 minutos (${appointmentTime}).`
+              : `Sua consulta paga com ${patientName} começa em 15 minutos.`,
+            'Abra o turno diretamente na AutaMedica para iniciar a sala no horário combinado.',
+          ]
+        : [
+            appointmentTime
+              ? `Tu consulta pagada con ${patientName} comienza en 15 minutos (${appointmentTime}).`
+              : `Tu consulta pagada con ${patientName} comienza en 15 minutos.`,
+            'Abrí el turno directamente en AutaMedica para ingresar a la sala en horario.',
+          ];
+      actionLabel = isPt ? 'Entrar no turno' : 'Ir al turno';
+      finalActionUrl = directUrl;
+      showPersonalSignature = false;
+      break;
+    }
+
+    case 'doctor_patient_waiting_room': {
+      const patientName = readStr(data, 'patient_name') || (isPt ? 'Seu paciente' : 'Tu paciente');
+      const appointmentId = readStr(data, 'appointment_id');
+      const directUrl =
+        readStr(data, 'action_url') ||
+        (appointmentId
+          ? `https://doctor.autamedica.com/doctors/appointments?appointmentId=${encodeURIComponent(appointmentId)}`
+          : 'https://doctor.autamedica.com/doctors/appointments');
+      subject = isPt
+        ? 'AutaMedica · Paciente aguardando na sala de consulta'
+        : 'AutaMedica · Paciente esperando en sala de consulta';
+      title = isPt ? 'Paciente aguardando na sala' : 'Paciente esperando en sala';
+      preheader = isPt
+        ? 'O paciente já entrou na sala de teleconsulta.'
+        : 'El paciente ya ingresó a la sala de videoconsulta.';
+      paragraphs = isPt
+        ? [
+            appointmentTime
+              ? `${patientName} já está aguardando na sala de videoconsulta (${appointmentTime}).`
+              : `${patientName} já está aguardando na sala de videoconsulta.`,
+            'Entre agora no turno autenticado para iniciar o atendimento.',
+          ]
+        : [
+            appointmentTime
+              ? `${patientName} ya ingresó y te espera en la sala de videoconsulta (${appointmentTime}).`
+              : `${patientName} ya ingresó y te espera en la sala de videoconsulta.`,
+            'Ingresá ahora al turno autenticado para iniciar la atención.',
+          ];
+      actionLabel = isPt ? 'Entrar na sala agora' : 'Entrar al turno ahora';
+      finalActionUrl = directUrl;
+      showPersonalSignature = false;
+      break;
+    }
+
+    case 'doctor_agenda_reconfirm_warning': {
+      const reconfirmUrl =
+        readStr(data, 'action_url') ||
+        'https://doctor.autamedica.com/doctors/appointments?reconfirmAgenda=1';
+      subject = isPt
+        ? 'AutaMedica · Reconfirme sua agenda em 1 clique'
+        : 'AutaMedica · Reconfirmá tu agenda en 1 clic';
+      title = isPt ? 'Reconfirme sua disponibilidade' : 'Reconfirmá tu disponibilidad';
+      preheader = isPt
+        ? 'Sua agenda será pausada para novos turnos em 72 horas se não houver atividade recente.'
+        : 'Tu agenda se pausará para nuevos turnos en 72 horas si no registrás actividad reciente.';
+      paragraphs = isPt
+        ? [
+            'Não registramos atividade recente na sua agenda nos últimos 11 dias.',
+            'Para evitar turnos sem atendimento, sua agenda será pausada automaticamente para novos agendamentos em 72 horas. Seus horários configurados e turnos já confirmados permanecem intactos.',
+            'Você pode reconfirmar sua presença com 1 clique para continuar recebendo novos turnos.',
+          ]
+        : [
+            'No registramos actividad reciente en tu agenda durante los últimos 11 días.',
+            'Para evitar turnos sin atención, tu agenda se pausará automáticamente para nuevos turnos en 72 horas. Tus horarios configurados y turnos ya confirmados se mantienen intactos.',
+            'Podés reconfirmar tu presencia con 1 clic para seguir ofreciendo nuevos turnos.',
+          ];
+      actionLabel = isPt ? 'Reconfirmar agenda em 1 clique' : 'Reconfirmar agenda en 1 clic';
+      finalActionUrl = reconfirmUrl;
       showPersonalSignature = false;
       break;
     }

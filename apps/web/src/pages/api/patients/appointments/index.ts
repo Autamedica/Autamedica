@@ -55,7 +55,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (errCode === 'DOCTOR_NOT_FOUND') {
       return notFound('Doctor not found or inactive')
     }
-    if (errCode === 'VALIDATION') {
+    if (errCode === 'VALIDATION' || errCode === 'NO_AVAILABILITY' || errCode === 'DOCTOR_AGENDA_PAUSED') {
       return conflict((err as Error).message)
     }
     if (

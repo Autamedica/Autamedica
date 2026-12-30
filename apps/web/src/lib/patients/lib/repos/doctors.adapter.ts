@@ -19,6 +19,7 @@ import {
   isValidIanaTimeZone,
 } from '@/i18n/patient-localization'
 import { classifyAccountQa } from '@/lib/admin/country-qa-governance'
+import { fetchDoctorsAgendaPresenceMap } from '@/lib/doctors/services/doctor-agenda-presence.service'
 
 type Db = SupabaseClient<Database>
 
@@ -44,6 +45,9 @@ export interface DoctorSummary {
   is_vademecum_validator: boolean
   has_prescription_digital: boolean
   license_pills: DoctorLicensePill[]
+  last_seen_at?: string | null
+  has_recent_presence?: boolean
+  agenda_paused?: boolean
 }
 
 interface DoctorRow {
@@ -153,10 +157,11 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
       const doctorIds = doctorRows.map((doctor) => doctor.id)
 
       let doctorsWithAvailability = new Set<string>()
+      const availabilityUpdatedAtByDoctor = new Map<string, string | null>()
       if (doctorIds.length > 0) {
         const { data: availabilityRows, error: availabilityError } = await supabase
           .from('doctor_availability')
-          .select('doctor_id, start_time, end_time')
+          .select('doctor_id, start_time, end_time, updated_at, created_at')
           .in('doctor_id', doctorIds)
           .eq('is_active', true)
 
@@ -167,10 +172,22 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
 
         // Group availability by doctor and exclude fake 24/7 defaults
         const availByDoctor = new Map<string, Array<{ start_time: string; end_time: string }>>()
-        for (const row of availabilityRows ?? []) {
+        for (const row of (availabilityRows ?? []) as Array<{
+          doctor_id: string
+          start_time: string
+          end_time: string
+          updated_at?: string | null
+          created_at?: string | null
+        }>) {
           const list = availByDoctor.get(row.doctor_id) ?? []
           list.push({ start_time: row.start_time, end_time: row.end_time })
           availByDoctor.set(row.doctor_id, list)
+
+          const candidateTs = row.updated_at ?? row.created_at ?? null
+          const existingTs = availabilityUpdatedAtByDoctor.get(row.doctor_id)
+          if (candidateTs && (!existingTs || Date.parse(candidateTs) > Date.parse(existingTs))) {
+            availabilityUpdatedAtByDoctor.set(row.doctor_id, candidateTs)
+          }
         }
 
         availByDoctor.forEach((slots, doctorId) => {
@@ -184,13 +201,24 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
         })
       }
 
+      // Enforce 14-day recent-presence policy (#1429) for new bookings without deleting
+      // stored doctor availability, profiles, or already-confirmed appointments.
+      const presenceMap = await fetchDoctorsAgendaPresenceMap(supabase, doctorIds, {
+        failClosed: true,
+        preloadedAvailabilityUpdatedAt: availabilityUpdatedAtByDoctor,
+      })
+      const reachableDoctorRows = doctorRows.filter(
+        (row) => presenceMap.get(row.id)?.hasRecentPresence === true,
+      )
+      const reachableDoctorIds = reachableDoctorRows.map((doctor) => doctor.id)
+
       // Query active subscriptions to highlight premium plans (including trial subscriptions)
       const doctorPlans = new Map<string, string>()
-      if (doctorIds.length > 0) {
+      if (reachableDoctorIds.length > 0) {
         const { data: subscriptionRows, error: subscriptionError } = await supabase
           .from('doctor_subscriptions')
           .select('doctor_id, plan:subscription_plans(slug)')
-          .in('doctor_id', doctorIds)
+          .in('doctor_id', reachableDoctorIds)
           .in('status', ['active', 'trialing'])
 
         if (subscriptionError) {
@@ -209,11 +237,12 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
 
       const boostMap = await fetchDoctorsVademecumBoostMap(
         supabase as unknown as VademecumBoostRpcClient,
-        doctorIds,
+        reachableDoctorIds,
       )
 
-      const doctors = doctorRows
+      const doctors = reachableDoctorRows
         .map((row) => {
+          const presence = presenceMap.get(row.id)
           const firstName = row.profile?.first_name ?? ''
           const lastName = row.profile?.last_name ?? ''
           const fullName = [firstName, lastName].filter(Boolean).join(' ')
@@ -259,6 +288,9 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
             is_vademecum_validator: activeValidationsCount > 0,
             has_prescription_digital: hasPrescriptionDigital,
             license_pills: licensePills,
+            last_seen_at: presence?.lastActivityAt ?? null,
+            has_recent_presence: presence?.hasRecentPresence ?? false,
+            agenda_paused: presence?.agendaPaused ?? true,
           }
         })
 

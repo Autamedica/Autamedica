@@ -8,6 +8,7 @@ import { createCallStartAdapter } from '@/lib/calls/repos/call-start.adapter'
 import { isTelemedicineCallWindowOpen } from '@/lib/calls/lib/telemedicine-window'
 import { appointmentPaymentsService } from '@/lib/payments/services/appointment-payments.service'
 import { isDoctorScheduledAppointment } from '@/lib/calls/lib/appointment-payment-origin'
+import { notifyDoctorPatientInWaitingRoom } from '@/lib/notifications/doctor-external-notifications'
 import { badRequest, conflict, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers'
 
 const JOINABLE_STATUSES = new Set(['scheduled', 'confirmed', 'in_progress'])
@@ -114,8 +115,24 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       }
     }
 
+    const shouldNotifyDoctorWaitingRoom =
+      locals.runtime?.env?.DOCTOR_EXTERNAL_ALERTS_ENABLED === 'true'
+
     if (existingCall) {
       const status = await ensurePatientJoined(actorSupabase, existingCall.id, existingCall.status)
+      if (shouldNotifyDoctorWaitingRoom && appointment.start_time) {
+        await notifyDoctorPatientInWaitingRoom(admin, locals.runtime?.env, {
+          appointmentId: appointment.id,
+          doctorId: appointment.doctor_id,
+          patientId: context.patientId,
+          startTime: appointment.start_time,
+          callStatus: status,
+        }).catch((notifyErr) => {
+          logger.warn('[patients/appointments/[id]/join] Doctor waiting-room alert failed (non-blocking)', {
+            error: notifyErr instanceof Error ? notifyErr.message : 'notify_failed',
+          })
+        })
+      }
       return jsonOk({
         callId: existingCall.id,
         roomId: existingCall.room_id,
@@ -130,6 +147,20 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       appointment.id,
     )
     const status = await ensurePatientJoined(actorSupabase, createdCall.id, createdCall.status)
+
+    if (shouldNotifyDoctorWaitingRoom && appointment.start_time) {
+      await notifyDoctorPatientInWaitingRoom(admin, locals.runtime?.env, {
+        appointmentId: appointment.id,
+        doctorId: appointment.doctor_id,
+        patientId: context.patientId,
+        startTime: appointment.start_time,
+        callStatus: status,
+      }).catch((notifyErr) => {
+        logger.warn('[patients/appointments/[id]/join] Doctor waiting-room alert failed (non-blocking)', {
+          error: notifyErr instanceof Error ? notifyErr.message : 'notify_failed',
+        })
+      })
+    }
 
     return jsonOk({
       callId: createdCall.id,

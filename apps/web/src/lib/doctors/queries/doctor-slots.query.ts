@@ -12,6 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { getOpenSlots } from '@autamedica/scheduling'
 import type { ScheduleSlot, UUID } from '@autamedica/types'
 import { logger } from '@autamedica/shared'
+import { getDoctorAgendaPresence } from '@/lib/doctors/services/doctor-agenda-presence.service'
 
 export interface DoctorSlotsQueryParams {
   dateFrom: string
@@ -49,6 +50,12 @@ export async function queryDoctorSlots(
   const doctor = data as DoctorTimezoneRow | null
   if (!doctor) {
     throw new DoctorNotFoundError(doctorId)
+  }
+
+  // Policy #1429: do not offer new booking slots when doctor agenda is paused (>14d inactivity).
+  const presence = await getDoctorAgendaPresence(supabase, doctorId, { failClosed: true })
+  if (presence.agendaPaused) {
+    return []
   }
 
   const timezone = typeof doctor.timezone === 'string' ? doctor.timezone : undefined
