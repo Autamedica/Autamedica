@@ -3,12 +3,15 @@ package com.autamedica.android.service
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.os.PowerManager
 import com.autamedica.android.domain.model.NotificationType
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.PushPayload
 import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
+import com.autamedica.android.navigation.NotificationRouteResolver
+import com.autamedica.android.navigation.Route
 import com.google.firebase.messaging.RemoteMessage
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
@@ -214,6 +217,45 @@ class PushNotificationServiceTest {
         assertNull(
             shadowOf(manager)
                 .getNotification(IncomingCallNotificationManager.NOTIFICATION_ID_DISPATCH),
+        )
+    }
+
+    @Test
+    fun paidAppointmentPushRoutesToExactAppointmentInForegroundAndBackground() {
+        val dispatchRepo = FakePendingOfferRepository { Result.success(null) }
+        val service = createService(dispatchRepo)
+
+        val message = RemoteMessage.Builder("autamedica-test-sender")
+            .addData("event_type", "event_appointment_payment_confirmed")
+            .addData("entity_id", "paid-appt-99")
+            .addData("title", "Consulta confirmada")
+            .addData("body", "El pago de una consulta fue confirmado.")
+            .build()
+
+        val parsed = service.parsePayload(message)
+        assertEquals(NotificationType.APPOINTMENT_NEW, parsed.type)
+        assertEquals("paid-appt-99", parsed.appointmentId)
+        assertEquals("paid-appt-99", parsed.entityId)
+
+        service.onMessageReceived(message)
+
+        val manager = appContext.getSystemService(NotificationManager::class.java)
+        val posted = shadowOf(manager).allNotifications.lastOrNull()
+        assertNotNull("Paid appointment notification must be posted", posted)
+        val foregroundIntent = shadowOf(posted!!.contentIntent).savedIntent
+        assertEquals(
+            Route.DoctorAgenda(appointmentId = "paid-appt-99"),
+            NotificationRouteResolver.resolve(foregroundIntent),
+        )
+
+        // Background/killed FCM system-tray click delivers raw data map keys directly as Intent extras.
+        val backgroundTrayIntent = Intent().apply {
+            putExtra("event_type", "event_appointment_payment_confirmed")
+            putExtra("entity_id", "paid-appt-99")
+        }
+        assertEquals(
+            Route.DoctorAgenda(appointmentId = "paid-appt-99"),
+            NotificationRouteResolver.resolve(backgroundTrayIntent),
         )
     }
 }

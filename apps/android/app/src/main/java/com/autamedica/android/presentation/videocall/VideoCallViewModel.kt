@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autamedica.android.domain.model.ArPresentationOption
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentTransitionRules
 import com.autamedica.android.domain.model.VideoCallStateHolder
@@ -51,6 +52,11 @@ import kotlinx.coroutines.Dispatchers
 import com.autamedica.android.navigation.VIDEO_PREVIEW_APPOINTMENT_ID
 import com.autamedica.android.presentation.common.UiErrorMapper
 import com.autamedica.android.presentation.dashboard.cleanPatientName
+import com.autamedica.android.presentation.doctors.prescriptions.extractBaseActiveIngredientQuery
+import com.autamedica.android.presentation.doctors.prescriptions.normalizeDrugSearchText
+import com.autamedica.android.presentation.doctors.prescriptions.rankArPresentationOptions
+import com.autamedica.android.presentation.doctors.prescriptions.resolveVerifiedVademecumMapping
+import com.autamedica.android.presentation.doctors.prescriptions.suggestTypoCorrectedQuery
 import com.autamedica.android.presentation.videocall.webrtc.LightingAlert
 import com.autamedica.android.presentation.videocall.webrtc.TurnManager
 import com.autamedica.android.presentation.videocall.webrtc.sfu.CloudflareCallsEngine
@@ -173,17 +179,24 @@ data class VideoCallUiState(
         get() = activeClinicalFunction != null || clinicalSheetPanel != ClinicalSheetPanel.GUIDANCE
 
     val patientQuickFacts: List<String>
-        get() = buildList {
-            patientClinicalContext?.ageYears?.takeIf { it > 0 }?.let { add("$it años") }
-            if (allergyAlerts.isNotEmpty()) {
-                add("Alergia: ${allergyAlerts.take(2).joinToString(", ")}")
-            }
-            val chronic = patientClinicalContext?.chronicDiseases.orEmpty().filter { it.isNotBlank() }
-            if (chronic.isNotEmpty()) {
-                add("Antecedente: ${chronic.take(2).joinToString(", ")}")
-            }
-            patientClinicalContext?.medications?.takeIf { it.isNotBlank() }?.let {
-                add("Medicación: $it")
+        get() {
+            val usePt = CallClinicalGuidanceBuilder.shouldUsePortuguese(
+                patientCareCountryCode ?: doctorCountryCode,
+            )
+            return buildList {
+                patientClinicalContext?.ageYears?.takeIf { it > 0 }?.let {
+                    add(if (usePt) "$it anos" else "$it años")
+                }
+                if (allergyAlerts.isNotEmpty()) {
+                    add("Alergia: ${allergyAlerts.take(2).joinToString(", ")}")
+                }
+                val chronic = patientClinicalContext?.chronicDiseases.orEmpty().filter { it.isNotBlank() }
+                if (chronic.isNotEmpty()) {
+                    add("Antecedente: ${chronic.take(2).joinToString(", ")}")
+                }
+                patientClinicalContext?.medications?.takeIf { it.isNotBlank() }?.let {
+                    add(if (usePt) "Medicação: $it" else "Medicación: $it")
+                }
             }
         }
 }
@@ -260,6 +273,10 @@ class VideoCallViewModel @Inject constructor(
     private var callStartTimeMs: Long = 0L
     private var timerJob: kotlinx.coroutines.Job? = null
     private var sessionRetryJob: kotlinx.coroutines.Job? = null
+    private var inCallArSearchJob: kotlinx.coroutines.Job? = null
+    private var inCallArSearchRequestId: Long = 0L
+    private var inCallArMappingJob: kotlinx.coroutines.Job? = null
+    private var inCallArMappingRequestId: Long = 0L
     private var engineObserversBound = false
     private var callStarted = false
     private var callRequestedByPatient = false
@@ -1065,7 +1082,11 @@ class VideoCallViewModel @Inject constructor(
     fun toggleMediaMenu() {
         _uiState.update { current ->
             val opening = !current.isMediaMenuExpanded
-            current.copy(isMediaMenuExpanded = opening)
+            current.copy(
+                isMediaMenuExpanded = opening,
+                activeClinicalFunction = if (opening) null else current.activeClinicalFunction,
+                isChatOpen = if (opening) false else current.isChatOpen,
+            )
         }
     }
 
@@ -1129,7 +1150,176 @@ class VideoCallViewModel @Inject constructor(
     }
 
     fun resetPrescriptionDraft() {
+        inCallArSearchJob?.cancel()
+        inCallArSearchRequestId++
+        inCallArMappingJob?.cancel()
+        inCallArMappingRequestId++
         _uiState.update { it.copy(prescriptionDraft = InCallPrescriptionDraft()) }
+    }
+
+    fun searchInCallArPresentations(index: Int, query: String) {
+        if (_uiState.value.doctorCountryCode != "AR") return
+        val clean = query.trim()
+        inCallArSearchJob?.cancel()
+        val requestId = ++inCallArSearchRequestId
+        if (clean.length < 2) {
+            _uiState.update { current ->
+                current.copy(
+                    prescriptionDraft = current.prescriptionDraft.copy(
+                        arPresentationResults = emptyList(),
+                        isSearchingArPresentations = false,
+                        arSearchError = false,
+                        arSearchLastQuery = "",
+                        arSearchTargetIndex = index,
+                    ),
+                )
+            }
+            return
+        }
+        _uiState.update { current ->
+            current.copy(
+                prescriptionDraft = current.prescriptionDraft.copy(
+                    isSearchingArPresentations = true,
+                    arSearchError = false,
+                    arSearchTargetIndex = index,
+                ),
+            )
+        }
+        inCallArSearchJob = viewModelScope.launch {
+            val primary = prescriptionRepository.searchArPresentations(clean, limit = 10)
+            if (inCallArSearchRequestId != requestId) return@launch
+            primary
+                .onSuccess { direct ->
+                    val resolvedList = if (direct.isNotEmpty()) {
+                        rankArPresentationOptions(clean, direct, limit = 8)
+                    } else {
+                        val corrected = suggestTypoCorrectedQuery(clean)
+                        if (corrected != null) {
+                            val fallback = prescriptionRepository
+                                .searchArPresentations(corrected, limit = 10)
+                                .getOrNull()
+                                .orEmpty()
+                            rankArPresentationOptions(corrected, fallback, limit = 8)
+                        } else {
+                            emptyList()
+                        }
+                    }
+                    if (inCallArSearchRequestId != requestId) return@onSuccess
+                    _uiState.update { current ->
+                        current.copy(
+                            prescriptionDraft = current.prescriptionDraft.copy(
+                                arPresentationResults = resolvedList,
+                                isSearchingArPresentations = false,
+                                arSearchError = false,
+                                arSearchLastQuery = clean,
+                                arSearchTargetIndex = index,
+                            ),
+                        )
+                    }
+                }
+                .onFailure {
+                    if (inCallArSearchRequestId != requestId) return@onFailure
+                    _uiState.update { current ->
+                        current.copy(
+                            prescriptionDraft = current.prescriptionDraft.copy(
+                                arPresentationResults = emptyList(),
+                                isSearchingArPresentations = false,
+                                arSearchError = true,
+                                arSearchLastQuery = clean,
+                                arSearchTargetIndex = index,
+                            ),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun selectInCallArPresentation(index: Int, option: ArPresentationOption) {
+        inCallArSearchJob?.cancel()
+        inCallArSearchRequestId++
+        inCallArMappingJob?.cancel()
+        val mappingReqId = ++inCallArMappingRequestId
+
+        _uiState.update { current ->
+            val items = current.prescriptionDraft.items.toMutableList()
+            if (index !in items.indices) return@update current
+            items[index] = InCallPrescriptionDraftItem(
+                medicationName = option.displayTitle,
+                genericName = option.principioActivo,
+                dosage = "",
+                frequency = "",
+                duration = "",
+                instructions = "",
+                quantity = 1,
+                commercialName = option.marca,
+                presentation = option.presentacion,
+                laboratory = option.laboratorio,
+                farmalinkCodProducto = option.codProducto,
+                catalogCountry = "AR",
+                catalogItemId = option.catalogItemId,
+                catalogVersion = option.catalogVersion,
+                vademecumDrugId = null,
+                vademecumAdultDosingReference = null,
+                pvpReferenceArs = option.pvpReferenceArs,
+            )
+            current.copy(
+                prescriptionDraft = current.prescriptionDraft.copy(
+                    items = items,
+                    arPresentationResults = emptyList(),
+                    isSearchingArPresentations = false,
+                    arSearchError = false,
+                    arSearchLastQuery = "",
+                    errorMessage = null,
+                ),
+            )
+        }
+
+        inCallArMappingJob = viewModelScope.launch {
+            val directCandidates = prescriptionRepository
+                .searchVademecumIngredients(option.principioActivo, limit = 10)
+                .getOrNull()
+                .orEmpty()
+            val baseQuery = extractBaseActiveIngredientQuery(option.principioActivo)
+            val candidates = if (
+                directCandidates.isEmpty() &&
+                baseQuery.length >= 2 &&
+                !baseQuery.equals(normalizeDrugSearchText(option.principioActivo), ignoreCase = true)
+            ) {
+                prescriptionRepository
+                    .searchVademecumIngredients(baseQuery, limit = 10)
+                    .getOrNull()
+                    .orEmpty()
+            } else {
+                directCandidates
+            }
+            if (inCallArMappingRequestId != mappingReqId) return@launch
+
+            val mapping = resolveVerifiedVademecumMapping(
+                principioActivo = option.principioActivo,
+                candidates = candidates,
+                locale = java.util.Locale.forLanguageTag("es-AR"),
+            )
+            val matched = mapping.matchedIngredient ?: return@launch
+            if (!mapping.isVerified) return@launch
+
+            _uiState.update { current ->
+                if (inCallArMappingRequestId != mappingReqId) return@update current
+                val items = current.prescriptionDraft.items.toMutableList()
+                if (index !in items.indices) return@update current
+                val target = items[index]
+                if (target.farmalinkCodProducto != option.codProducto) return@update current
+                items[index] = target.copy(
+                    vademecumDrugId = matched.id,
+                    vademecumAdultDosingReference = mapping.dosingPrefill.referenceText,
+                    dosage = target.dosage.ifBlank { mapping.dosingPrefill.dosage },
+                    frequency = target.frequency.ifBlank { mapping.dosingPrefill.frequency },
+                    duration = target.duration.ifBlank { mapping.dosingPrefill.duration },
+                )
+                current.copy(
+                    prescriptionDraft = current.prescriptionDraft.copy(items = items),
+                )
+            }
+        }
     }
 
     fun updateCertificateDraft(transform: (InCallCertificateDraft) -> InCallCertificateDraft) {
@@ -1193,6 +1383,22 @@ class VideoCallViewModel @Inject constructor(
             val updated = current.orderDraft.practices.toMutableList()
             if (index !in updated.indices) return@update current
             updated[index] = value
+            current.copy(
+                orderDraft = current.orderDraft.copy(
+                    practices = updated,
+                    errorMessage = null,
+                ),
+            )
+        }
+    }
+
+    fun toggleOrderSuggestedPractice(suggestion: String) {
+        _uiState.update { current ->
+            val updated = toggleSuggestedPractice(
+                currentPractices = current.orderDraft.practices,
+                suggestion = suggestion,
+                maxPractices = 8,
+            )
             current.copy(
                 orderDraft = current.orderDraft.copy(
                     practices = updated,
@@ -1388,7 +1594,26 @@ class VideoCallViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingClinicalContext = true) }
             val context = doctorRepository.getPatientClinicalContext(patientId).getOrNull()
             _uiState.update { state ->
-                val effectiveContext = context?.takeIf { it.hasAnamnesis } ?: state.patientClinicalContext
+                val existing = state.patientClinicalContext
+                val effectiveContext = when {
+                    context == null -> existing
+                    context.hasAnamnesis -> context.copy(
+                        chiefComplaint = context.chiefComplaint?.takeIf { it.isNotBlank() }
+                            ?: existing?.chiefComplaint,
+                        presentIllness = context.presentIllness?.takeIf { it.isNotBlank() }
+                            ?: existing?.presentIllness,
+                        medications = context.medications?.takeIf { it.isNotBlank() }
+                            ?: existing?.medications,
+                    )
+                    context.allergies.isNotEmpty() || context.ageYears != null || context.gender != null -> {
+                        (existing ?: PatientClinicalContext()).copy(
+                            allergies = (existing?.allergies.orEmpty() + context.allergies).distinct(),
+                            ageYears = context.ageYears ?: existing?.ageYears,
+                            gender = context.gender ?: existing?.gender,
+                        )
+                    }
+                    else -> existing
+                }
                 val guidance = CallClinicalGuidanceBuilder.fromLocalContext(
                     context = effectiveContext,
                     appointmentNotes = state.appointmentNotes,
@@ -2191,11 +2416,20 @@ class VideoCallViewModel @Inject constructor(
                 val items = cleanedItems.map { item ->
                     PrescriptionItem(
                         medicationName = item.medicationName,
-                        genericName = item.medicationName,
+                        genericName = item.genericName.ifBlank { item.medicationName },
                         dosage = item.dosage.ifBlank { defaultDosage },
                         frequency = item.frequency.ifBlank { defaultFrequency },
                         duration = item.duration.ifBlank { defaultDuration },
                         instructions = item.instructions.ifBlank { defaultInstructions },
+                        vademecumDrugId = item.vademecumDrugId,
+                        quantity = item.quantity.coerceIn(1, 99),
+                        commercialName = item.commercialName,
+                        presentation = item.presentation,
+                        laboratory = item.laboratory,
+                        farmalinkCodProducto = item.farmalinkCodProducto,
+                        catalogCountry = item.catalogCountry,
+                        catalogItemId = item.catalogItemId,
+                        catalogVersion = item.catalogVersion,
                     )
                 }
 
@@ -2208,7 +2442,8 @@ class VideoCallViewModel @Inject constructor(
                         patientId = targetPatientId,
                         candidateDrugs = items.map { item ->
                             com.autamedica.android.domain.model.RegimenDrugInput(
-                                rawName = item.medicationName,
+                                drugId = item.vademecumDrugId,
+                                rawName = item.genericName.ifBlank { item.medicationName },
                                 dosage = item.dosage,
                                 source = "incall_prescription",
                             )

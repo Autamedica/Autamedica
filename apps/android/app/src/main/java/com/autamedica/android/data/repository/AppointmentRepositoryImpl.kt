@@ -14,6 +14,7 @@ import com.autamedica.android.domain.model.ClinicalWorkspaceLogic
 import com.autamedica.android.domain.model.DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.SchedulingConflictException
+import com.autamedica.android.domain.model.filterDoctorsByRecentPresencePolicy
 import com.autamedica.android.domain.model.sortDoctorBookingInfos
 import com.autamedica.android.domain.repository.AppointmentPaymentExecution
 import com.autamedica.android.domain.repository.AppointmentRepository
@@ -474,8 +475,18 @@ class AppointmentRepositoryImpl @Inject constructor(
                 vademecumValidationsCount = doc.vademecumValidationsCount ?: 0,
                 isVademecumValidator = doc.isVademecumValidator == true ||
                     (doc.vademecumValidationsCount ?: 0) > 0,
+                lastSeenAt = doc.presenceLastSeenAt ?: doc.lastSeenAt,
+                hasRecentPresence = doc.hasRecentPresence,
+                agendaPaused = doc.agendaPaused == true,
             )
-        }.let { sortDoctorBookingInfos(it) }
+        }.let { mappedDoctors ->
+            val (reachableDoctors, reachability) = filterDoctorsByRecentPresencePolicy(mappedDoctors)
+            SecureLog.info(
+                "[AgendaPresence] Reachable doctors: ${reachability.reachableDoctors}/${reachability.totalDirectoryDoctors} " +
+                    "(recent=${reachability.withRecentPresence}, excluded=${reachability.pausedOrStaleDoctors}, window=${reachability.policyWindowDays}d)",
+            )
+            sortDoctorBookingInfos(reachableDoctors)
+        }
 
         if (!specialty.isNullOrBlank() && !specialty.equals("todas", ignoreCase = true) && !specialty.equals("all", ignoreCase = true)) {
             doctorList.filter { it.specialty.contains(specialty, ignoreCase = true) }
@@ -1082,6 +1093,10 @@ private data class DoctorBookingRowDto(
     @SerialName("overall_score") val overallScore: Double? = null,
     @SerialName("vademecum_validations_count") val vademecumValidationsCount: Int? = null,
     @SerialName("is_vademecum_validator") val isVademecumValidator: Boolean? = null,
+    @SerialName("last_seen_at") val lastSeenAt: String? = null,
+    @SerialName("presence_last_seen_at") val presenceLastSeenAt: String? = null,
+    @SerialName("has_recent_presence") val hasRecentPresence: Boolean? = null,
+    @SerialName("agenda_paused") val agendaPaused: Boolean? = null,
 )
 
 @Serializable

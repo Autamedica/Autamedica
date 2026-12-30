@@ -176,28 +176,50 @@ class VademecumValidationRepositoryImpl @Inject constructor(
     override suspend fun getOwnPublicProfilePreference(): Result<VademecumPublicProfilePreference> = runCatching {
         val userId = supabaseClient.currentAuthenticatedUserIdOrNull()
             ?: throw VademecumValidationException(VademecumValidationError.SessionExpired)
-        val rows = supabaseClient.postgrest
-            .from("doctors")
-            .select(
-                Columns.list(
-                    "public_profile_enabled",
-                    "public_profile_updated_at",
-                    "public_profile_updated_by",
-                    "public_profile_published_at",
-                ),
-            ) {
-                filter { eq("user_id", userId) }
-                limit(1)
-            }
-            .decodeList<DoctorPublicProfilePrefDto>()
+        val rows = runCatching {
+            supabaseClient.postgrest
+                .from("doctors")
+                .select(
+                    Columns.list(
+                        "public_profile_enabled",
+                        "public_profile_opt_out",
+                        "public_profile_updated_at",
+                        "public_profile_updated_by",
+                        "public_profile_published_at",
+                    ),
+                ) {
+                    filter { eq("user_id", userId) }
+                    limit(1)
+                }
+                .decodeList<DoctorPublicProfilePrefDto>()
+        }.recoverCatching { firstError ->
+            if (firstError is CancellationException) throw firstError
+            supabaseClient.postgrest
+                .from("doctors")
+                .select(
+                    Columns.list(
+                        "public_profile_enabled",
+                        "public_profile_updated_at",
+                        "public_profile_updated_by",
+                        "public_profile_published_at",
+                    ),
+                ) {
+                    filter { eq("user_id", userId) }
+                    limit(1)
+                }
+                .decodeList<DoctorPublicProfilePrefDto>()
+        }.getOrThrow()
         val row = rows.firstOrNull()
             ?: return@runCatching VademecumPublicProfilePreference(isKnown = false)
-        val enabled = row.publicProfileEnabled == true
-        val hasExplicitOptOut = !enabled && (
-            !row.publicProfileUpdatedAt.isNullOrBlank() ||
+        val explicitOptOut = row.publicProfileOptOut
+        val hasExplicitOptOut = when {
+            explicitOptOut != null -> explicitOptOut
+            row.publicProfileEnabled == true -> false
+            else -> !row.publicProfileUpdatedAt.isNullOrBlank() ||
                 !row.publicProfileUpdatedBy.isNullOrBlank() ||
                 !row.publicProfilePublishedAt.isNullOrBlank()
-            )
+        }
+        val enabled = row.publicProfileEnabled == true && !hasExplicitOptOut
         VademecumPublicProfilePreference(
             publicProfileEnabled = enabled,
             hasExplicitOptOut = hasExplicitOptOut,
@@ -218,6 +240,7 @@ class VademecumValidationRepositoryImpl @Inject constructor(
     @Serializable
     private data class DoctorPublicProfilePrefDto(
         @SerialName("public_profile_enabled") val publicProfileEnabled: Boolean? = null,
+        @SerialName("public_profile_opt_out") val publicProfileOptOut: Boolean? = null,
         @SerialName("public_profile_updated_at") val publicProfileUpdatedAt: String? = null,
         @SerialName("public_profile_updated_by") val publicProfileUpdatedBy: String? = null,
         @SerialName("public_profile_published_at") val publicProfilePublishedAt: String? = null,

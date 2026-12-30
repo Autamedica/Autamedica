@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 22,
-    "pending_units": 56,
-    "completed_pages": 813,
+    "completed_units": 24,
+    "pending_units": 54,
+    "completed_pages": 937,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 28.21,
-    "page_coverage_pct": 27.26,
+    "unit_coverage_pct": 30.77,
+    "page_coverage_pct": 31.42,
     "wave_1_completed": 17,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 840,
+    "validated_monograph_drugs": 940,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 671,
-    "publication_pending_no_adult_dosing": 171,
+    "publication_approved_published": 760,
+    "publication_pending_no_adult_dosing": 182,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 171,
+    "publication_pending_total": 182,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 197,
-    "interactions_count": 1321,
-    "patient_context_rules_count": 646,
-    "adverse_reactions_count": 450,
-    "therapeutic_alternatives_count": 294,
+    "families_count": 215,
+    "interactions_count": 1427,
+    "patient_context_rules_count": 692,
+    "adverse_reactions_count": 490,
+    "therapeutic_alternatives_count": 318,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -1545,13 +1545,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 3,
-      "interactions_count": 5,
-      "context_rules_count": 1,
-      "adverse_rx_count": 3,
-      "alternatives_count": 0,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 91,
+      "interactions_count": 77,
+      "context_rules_count": 29,
+      "adverse_rx_count": 27,
+      "alternatives_count": 14,
+      "validation_notes": "Extracción completa verificada de Cap. 71 (Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía, pp. PDF 2587-2651, Anton Wellstein; Giuseppe Giaccone; más entradas PK del Apéndice I pp. 2909, 2921, 2950, 2954, 2957-2959, 2961): inventario real congelado desde base previa (1 familia [FAM-INHIBIDORES-CINASA-ONCO], 3 fármacos [Midostaurina, Ribociclib, Venetoclax], 5 interacciones, 1 regla de contexto y 3 RAM preservados intactos con updated=0) hasta 16 familias (+15 nuevas), 91 principios activos primarios (+88 nuevos: 7 con dosis adulta numérica en Goodman 14e [Bortezomib, Talidomida, Lenalidomida, Temsirolimús, Imatinib, Regorafenib, Rucaparib], 75 con NULL en Goodman rellenados estrictamente desde etiquetas monoterapia de openFDA con set_id/fecha verificados, y 6 bloqueados explícitamente en NULL por carecer de dosis numérica en Goodman y de etiqueta monoterapia activa en openFDA/DailyMed [Mobocertinib, Infigratinib, Copanlisib, Umbralisib, Panobinostat, Omacetaxina]), 77 interacciones (+72 nuevas clasificadas con las seis etiquetas de acción médica #1431: 12 NO DAR, 18 EVITAR, 9 NO SIRVE, 14 AJUSTAR DOSIS, 6 SEPARAR HORARIOS, 13 VIGILAR; condición en la misma línea y mapeo documentado a severity_tier), 29 reglas de contexto paciente (+28 nuevas), 27 RAM (+24 nuevas) y 14 alternativas terapéuticas justificadas (+14 nuevas). Everolimus y Sirolimus (CH-39) reutilizados sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx, dose gate intacto).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 71: Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía, pp. PDF 2587–2651."
     },
     {
@@ -1650,13 +1650,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 1,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 13,
+      "interactions_count": 34,
+      "context_rules_count": 18,
+      "adverse_rx_count": 16,
+      "alternatives_count": 10,
+      "validation_notes": "Extracción completa verificada de Cap. 76 (Toxicología ambiental, pp. PDF 2822-2880, Allison K. Ehrlich; Cuadro de resumen de fármacos pp. 2873-2875; referencias cruzadas Cap. 9 pp. 297-299 y Cap. 45 p. 1701): inventario real congelado en 13 principios activos primarios (1 previo sin modificar publicado: DRG-N-ACETILCISTEINA; + 12 nuevos: 3 con dosis adulta numérica en Goodman 14e [Penicilamina, Trientina, Deferoxamina], 3 con NULL en Goodman rellenados estrictamente desde openFDA con set_id/fecha [Edetato de calcio disódico (CaNa2EDTA), Deferasirox, Deferiprona], 1 con NULL en Goodman y HTTP 404 en openFDA rellenado estrictamente desde DailyMed SPL con set_id/fecha [Dimercaprol (BAL in Oil)], y 5 bloqueados explícitamente en NULL preservando el dose gate [Succímero (Chemet solo pediátrico ≥1 año; off-label adulto sin pauta aprobada), DMPS (aprobado en Alemania/compounding, 404 FDA/0 DailyMed), Edetato disódico Na2EDTA (retirado/alerta de tetania hipocalcémica), N-acetilpenicilamina (experimental, 404 FDA), Oltipraz (fase II quimioprevención sin aprobación clínica)]), 3 familias nuevas (FAM-QUELANTES-METALES-PESADOS, FAM-QUELANTES-COBRE, FAM-QUELANTES-HIERRO), 34 interacciones clasificadas con las seis etiquetas de acción médica (#1431: 5 NO DAR, 11 EVITAR, 4 NO SIRVE, 4 AJUSTAR DOSIS, 4 SEPARAR HORARIOS, 6 VIGILAR; condición en la misma línea y mapeo documentado a severity_tier), 18 reglas de contexto paciente, 16 RAM y 10 alternativas terapéuticas justificadas. Los contaminantes ambientales no terapéuticos (plomo, mercurio, arsénico, cadmio, cromo, aflatoxina B1, DDT/DDE, ftalatos, BPA, TCDD, PFAS, PM2.5) y anticolinesterásicos/pralidoxima (Cap. 12) quedan documentados sin mezclar capítulos. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 76: Toxicología ambiental, pp. PDF 2822–2880."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-30T04:34:57.381040+00:00"
+  "validated_at": "2026-12-30T09:05:00.000000+00:00"
 }

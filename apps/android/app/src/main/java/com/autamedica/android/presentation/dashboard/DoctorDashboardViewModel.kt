@@ -21,10 +21,13 @@ import com.autamedica.android.domain.repository.loadDoctorSession
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import com.autamedica.android.domain.model.DoctorStats
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.MedicalChat
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.domain.model.PortalNotification
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
+import com.autamedica.android.domain.model.selectUnreadPaidAppointmentNotices
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.ChatRepository
@@ -60,6 +63,11 @@ data class DoctorDashboardUiState(
     val statsAvailable: Boolean = false,
     val todayAppointments: List<Appointment> = emptyList(),
     val joinableAppointmentIds: Set<String> = emptySet(),
+    val liveAttendanceStates: Map<String, LiveAttendanceState> = emptyMap(),
+    val paidAppointmentNotices: List<PortalNotification> = emptyList(),
+    val isReconfirmingPresence: Boolean = false,
+    val presenceLastConfirmedAt: String? = null,
+    val presenceError: String? = null,
     val unreadMessagesCount: Int = 0,
     val urgentChats: List<MedicalChat> = emptyList(),
     val recentPatients: List<PatientSummary> = emptyList(),
@@ -121,6 +129,7 @@ class DoctorDashboardViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var dutyJob: Job? = null
     private var chatsJob: Job? = null
+    private var notificationsJob: Job? = null
 
     init {
         observeAuthSession()
@@ -160,6 +169,8 @@ class DoctorDashboardViewModel @Inject constructor(
         dutyJob = null
         chatsJob?.cancel()
         chatsJob = null
+        notificationsJob?.cancel()
+        notificationsJob = null
         incomingOffersJob?.cancel()
         incomingOffersJob = null
         stopGuardFcmRegistration()
@@ -193,6 +204,7 @@ class DoctorDashboardViewModel @Inject constructor(
                 _isOnDuty.value = false
                 incomingOffersJob?.cancel()
                 chatsJob?.cancel()
+                notificationsJob?.cancel()
                 _uiState.value = DoctorDashboardUiState(
                     access = access,
                     userId = user?.id.orEmpty(),
@@ -231,6 +243,7 @@ class DoctorDashboardViewModel @Inject constructor(
                 )
             }
             observeChatSummary()
+            observePaidAppointmentNotices()
             observeIncomingOffers()
             loadPharmacyDuty(profile.id)
             val canonicalProfile = withTimeoutOrNull(5_000L) {
@@ -301,6 +314,7 @@ class DoctorDashboardViewModel @Inject constructor(
                 "${p.firstName} ${p.lastName}".trim()
             }
             val joinableResult = resolveJoinableAppointmentIds(allAppointments)
+            val liveAttendanceStates = resolveLiveAttendanceStates(allAppointments)
             ensureActive()
 
             _uiState.update { state ->
@@ -309,6 +323,7 @@ class DoctorDashboardViewModel @Inject constructor(
                     statsAvailable = stats.isSuccess,
                     todayAppointments = prioritizeToday(allAppointments),
                     joinableAppointmentIds = joinableResult.first,
+                    liveAttendanceStates = liveAttendanceStates,
                     recentPatients = patientsList.take(5),
                     patientNames = patientNamesMap,
                     patientsMap = allPatientsMap,
@@ -900,9 +915,89 @@ class DoctorDashboardViewModel @Inject constructor(
         }
     }
 
+    fun reconfirmPresence() {
+        val state = _uiState.value
+        if (!state.access.canPractice || state.doctorId.isBlank() || state.isReconfirmingPresence) return
+
+        _uiState.update { it.copy(isReconfirmingPresence = true, presenceError = null) }
+        viewModelScope.launch {
+            pharmacyDispatchRepository.reconfirmDoctorPresence()
+                .onSuccess { confirmation ->
+                    if (_isOnDuty.value) {
+                        runCatching { pharmacyDispatchRepository.sendDoctorHeartbeat(state.doctorId) }
+                            .onFailure { error ->
+                                SecureLog.warn("[DoctorDashboard] Duty heartbeat refresh after presence confirm failed: ${error.message}")
+                            }
+                    }
+                    _uiState.update { current ->
+                        current.copy(
+                            isReconfirmingPresence = false,
+                            presenceLastConfirmedAt = confirmation.lastSeenAt ?: OffsetDateTime.now().toString(),
+                            presenceError = null,
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    SecureLog.warn("[DoctorDashboard] Manual presence reconfirmation failed: ${error.message}")
+                    _uiState.update { current ->
+                        current.copy(
+                            isReconfirmingPresence = false,
+                            presenceError = UiErrorMapper.map(error, "No se pudo reconfirmar tu presencia"),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun markPaidAppointmentNoticeRead(notificationId: String) {
+        if (notificationId.isBlank()) return
+        _uiState.update { state ->
+            state.copy(
+                paidAppointmentNotices = state.paidAppointmentNotices.filterNot { it.id == notificationId },
+            )
+        }
+        viewModelScope.launch {
+            notificationRepository?.markAsRead(notificationId)
+        }
+    }
+
+    private fun observePaidAppointmentNotices() {
+        val repo = notificationRepository ?: return
+        notificationsJob?.cancel()
+        notificationsJob = viewModelScope.launch {
+            launch {
+                runCatching { repo.getNotifications() }
+            }
+            repo.observeNotifications()
+                .catch { error ->
+                    SecureLog.warn("[DoctorDashboard] Error observing paid appointment notices: ${error.message}")
+                }
+                .collect { notifications ->
+                    _uiState.update { state ->
+                        state.copy(
+                            paidAppointmentNotices = selectUnreadPaidAppointmentNotices(notifications),
+                        )
+                    }
+                }
+        }
+    }
+
+    private suspend fun resolveLiveAttendanceStates(
+        appointments: List<Appointment>,
+    ): Map<String, LiveAttendanceState> {
+        val candidates = appointments.filter {
+            it.isTelemedicineJoinCandidate() || it.status == AppointmentStatus.IN_PROGRESS
+        }
+        if (candidates.isEmpty()) return emptyMap()
+        return telemedicineRepository.getLiveAttendanceStates(candidates)
+            .getOrDefault(emptyMap())
+    }
+
     override fun onCleared() {
         super.onCleared()
         stopHeartbeat()
+        notificationsJob?.cancel()
+        notificationsJob = null
         incomingOffersJob?.cancel()
         incomingOffersJob = null
     }

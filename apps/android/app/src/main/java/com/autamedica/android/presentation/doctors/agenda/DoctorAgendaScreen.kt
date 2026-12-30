@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.presentation.common.AuButtonVariant
 import com.autamedica.android.presentation.common.AuErrorState
 import com.autamedica.android.presentation.common.AuFloatingActionButton
@@ -68,6 +70,8 @@ import com.autamedica.android.presentation.doctors.agenda.components.TurnoActual
 import com.autamedica.android.presentation.doctors.agenda.components.WeekDaySelectorStrip
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
+import com.autamedica.android.presentation.doctors.common.DoctorPaidAppointmentNoticeBanner
+import com.autamedica.android.presentation.doctors.common.DoctorPresenceReconfirmStrip
 import com.autamedica.android.presentation.doctors.common.RefreshDoctorOnReturn
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuStateTransition
@@ -89,6 +93,7 @@ import java.time.LocalDate
 fun DoctorAgendaScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initialAppointmentId: String = "",
     onNavigateToVideoCall: (appointmentId: String) -> Unit = {},
     onNavigateToDoctorOnDemand: () -> Unit = {},
     onNavigateToCreatePrescription: (patientId: String) -> Unit = {},
@@ -98,6 +103,11 @@ fun DoctorAgendaScreen(
     viewModel: DoctorAgendaViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(initialAppointmentId) {
+        if (initialAppointmentId.isNotBlank()) {
+            viewModel.focusAppointment(initialAppointmentId)
+        }
+    }
     RefreshDoctorOnReturn(viewModel::refresh)
     DoctorLocale(uiState.access.profile?.countryCode) {
         if (!uiState.access.canPractice) {
@@ -281,6 +291,31 @@ private fun DoctorAgendaContent(
                             contentPadding = PaddingValues(start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Md, top = AutamedicaTokens.Spacing.Xs, bottom = 120.dp),
                             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                         ) {
+                            // 0. Presencia reciente (1 toque) y aviso de turno pagado (#1493)
+                            item {
+                                DoctorPresenceReconfirmStrip(
+                                    lastConfirmedAt = uiState.presenceLastConfirmedAt,
+                                    isReconfirming = uiState.isReconfirmingPresence,
+                                    errorMessage = uiState.presenceError,
+                                    onReconfirm = viewModel::reconfirmPresence,
+                                )
+                            }
+
+                            if (uiState.paidAppointmentNotices.isNotEmpty()) {
+                                item {
+                                    DoctorPaidAppointmentNoticeBanner(
+                                        notices = uiState.paidAppointmentNotices,
+                                        onOpenAgenda = { notice ->
+                                            viewModel.markPaidAppointmentNoticeRead(notice.id)
+                                            viewModel.selectDate(LocalDate.now())
+                                        },
+                                        onDismiss = { notice ->
+                                            viewModel.markPaidAppointmentNoticeRead(notice.id)
+                                        },
+                                    )
+                                }
+                            }
+
                             // 1. Editor de Disponibilidad Semanal
                             item {
                                 if (uiState.availabilityReadFailed) {
@@ -362,6 +397,8 @@ private fun DoctorAgendaContent(
                                             patientName = resolvePatientName(turno),
                                             patientContext = turno.patientId?.let { uiState.patientContexts[it] },
                                             isContextLoading = uiState.isContextLoading,
+                                            liveAttendanceState = uiState.liveAttendanceStates[turno.id]
+                                                ?: LiveAttendanceState.NONE,
                                             onStartCall = { onNavigateToVideoCall(turno.id) },
                                             onViewDetail = { viewModel.selectAppointment(turno) },
                                         )
@@ -379,6 +416,7 @@ private fun DoctorAgendaContent(
                                         onSelectAppointment = viewModel::selectAppointment,
                                         onBookSlot = if (uiState.canCreateAppointment) viewModel::openCreateAppointment else null,
                                         onStartCall = onNavigateToVideoCall,
+                                        liveAttendanceStates = uiState.liveAttendanceStates,
                                     )
                                 }
                             } else {
@@ -463,6 +501,8 @@ private fun DoctorAgendaContent(
                                                             patientName = resolvePatientName(appt),
                                                             isSelected = uiState.selectedAppointment?.id == appt.id,
                                                             isCurrent = uiState.currentTurno?.id == appt.id,
+                                                            liveAttendanceState = uiState.liveAttendanceStates[appt.id]
+                                                                ?: LiveAttendanceState.NONE,
                                                             onClick = { viewModel.selectAppointment(appt) },
                                                         )
                                                     }

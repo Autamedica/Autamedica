@@ -2,13 +2,17 @@ package com.autamedica.android.presentation.dashboard
 
 import androidx.lifecycle.viewModelScope
 import com.autamedica.android.domain.model.Appointment
+import com.autamedica.android.domain.model.AppointmentStatus
+import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
 import com.autamedica.android.domain.model.DoctorOnDutyPharmacyState
 import com.autamedica.android.domain.model.DoctorAccessStatus
+import com.autamedica.android.domain.model.DoctorPresenceConfirmation
 import com.autamedica.android.domain.model.DoctorProfile
 import com.autamedica.android.domain.model.DoctorStats
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.MedicalChat
 import com.autamedica.android.domain.model.MedicalMessage
 import com.autamedica.android.domain.model.PatientDetail
@@ -17,6 +21,7 @@ import com.autamedica.android.domain.model.PatientSummary
 import com.autamedica.android.domain.model.PharmacyClaimResult
 import com.autamedica.android.domain.model.PharmacyConsultationRequest
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
+import com.autamedica.android.domain.model.PortalNotification
 import com.autamedica.android.domain.model.RequestStatusResponse
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
@@ -24,6 +29,7 @@ import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.ChatRepository
 import com.autamedica.android.domain.repository.DoctorRepository
+import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.domain.repository.TelemedicineRepository
@@ -134,6 +140,10 @@ private class FakePharmacyDispatchRepo : PharmacyDispatchRepository {
     )
     val heartbeatInvocations = mutableListOf<Long>()
     var heartbeatResponse: Result<Unit> = Result.success(Unit)
+    var presenceReconfirmCount = 0
+    var presenceReconfirmResponse: Result<DoctorPresenceConfirmation> = Result.success(
+        DoctorPresenceConfirmation(online = true, lastSeenAt = "2026-12-30T15:00:00Z"),
+    )
     val searchingRequestsFlow = MutableStateFlow<List<PharmacyDispatchRequest>>(emptyList())
     val declinedOfferIds = mutableListOf<String>()
     override suspend fun declinePharmacyOffer(offerId: String): Result<Boolean> {
@@ -149,6 +159,10 @@ private class FakePharmacyDispatchRepo : PharmacyDispatchRepository {
     override suspend fun sendDoctorHeartbeat(doctorId: String): Result<Unit> {
         heartbeatInvocations.add(System.currentTimeMillis())
         return heartbeatResponse
+    }
+    override suspend fun reconfirmDoctorPresence(): Result<DoctorPresenceConfirmation> {
+        presenceReconfirmCount += 1
+        return presenceReconfirmResponse
     }
     override fun observeSearchingRequests(): StateFlow<List<PharmacyDispatchRequest>> = searchingRequestsFlow.asStateFlow()
     override fun observeIncomingOffers(): StateFlow<List<PharmacyDispatchRequest>> = searchingRequestsFlow.asStateFlow()
@@ -536,6 +550,99 @@ class DoctorDashboardViewModelTest {
         assertThat(viewModel.uiState.value.userPhone).isEqualTo("+5491155556666")
         assertThat(viewModel.uiState.value.activationChecklist.completedCount).isEqualTo(1)
         assertThat(viewModel.uiState.value.whatsAppPhoneError).isNull()
+
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `reconfirmPresence, live attendance states and paid appointment notices update dashboard state`() = runTest(testDispatcher) {
+        val paidNotice = PortalNotification(
+            id = "notif-paid-1",
+            userId = "user-123",
+            audience = "doctor",
+            category = "appointment",
+            type = "event_appointment_payment_confirmed",
+            title = "Consulta confirmada",
+            body = "Paciente confirmó turno de hoy.",
+            readAt = null,
+        )
+        val notificationsFlow = MutableStateFlow(listOf(paidNotice))
+        val markedReadIds = mutableListOf<String>()
+        val fakeNotificationRepo = object : NotificationRepository {
+            override suspend fun registerFcmToken(token: String): Result<Unit> = Result.success(Unit)
+            override suspend fun clearFcmToken(): Result<Unit> = Result.success(Unit)
+            override fun getCachedToken(): String? = null
+            override suspend fun getNotifications(limit: Int): Result<List<PortalNotification>> =
+                Result.success(notificationsFlow.value)
+            override fun observeNotifications(): StateFlow<List<PortalNotification>> = notificationsFlow.asStateFlow()
+            override fun observeUnreadCount(): StateFlow<Int> = MutableStateFlow(1).asStateFlow()
+            override suspend fun markAsRead(id: String): Result<Unit> {
+                markedReadIds += id
+                notificationsFlow.value = notificationsFlow.value.map {
+                    if (it.id == id) it.copy(readAt = "2026-12-30T15:01:00Z") else it
+                }
+                return Result.success(Unit)
+            }
+            override suspend fun markAllAsRead(): Result<Unit> = Result.success(Unit)
+            override suspend fun startRealtimeListener() {}
+            override fun showLocalNotification(title: String, body: String, category: String, deepLink: String?) {}
+        }
+
+        val liveAppointment = Appointment(
+            id = "apt-live-1",
+            patientId = "pat-1",
+            doctorId = "doctor-456",
+            startTime = java.time.OffsetDateTime.now().plusMinutes(5).toString(),
+            endTime = null,
+            durationMinutes = 30,
+            type = AppointmentType.TELEMEDICINE,
+            status = AppointmentStatus.CONFIRMED,
+            notes = "Control",
+            meetingUrl = "room-live-1",
+        )
+        val appointmentsWithLive = object : AppointmentRepository by appointmentRepo {
+            override suspend fun getUpcomingAppointments(): Result<List<Appointment>> =
+                Result.success(listOf(liveAppointment))
+        }
+        val telemedicineWithLive = object : TelemedicineRepository by telemedicineRepo {
+            override suspend fun getJoinableAppointmentIds(appointments: List<Appointment>): Result<Set<String>> =
+                Result.success(setOf(liveAppointment.id))
+            override suspend fun getLiveAttendanceStates(
+                appointments: List<Appointment>,
+            ): Result<Map<String, LiveAttendanceState>> =
+                Result.success(mapOf(liveAppointment.id to LiveAttendanceState.WAITING_DOCTOR))
+        }
+
+        val viewModel = DoctorDashboardViewModel(
+            doctorRepository = doctorRepo,
+            appointmentRepository = appointmentsWithLive,
+            authRepository = authRepo,
+            telemedicineRepository = telemedicineWithLive,
+            chatRepository = chatRepo,
+            pharmacyDispatchRepository = dispatchRepo,
+            connectivityObserver = connectivityObserver,
+            ioDispatcher = testDispatcher,
+            notificationRepository = fakeNotificationRepo,
+        )
+        activeViewModels += viewModel
+
+        testScheduler.runCurrent()
+
+        assertThat(viewModel.uiState.value.liveAttendanceStates[liveAppointment.id])
+            .isEqualTo(LiveAttendanceState.WAITING_DOCTOR)
+        assertThat(viewModel.uiState.value.paidAppointmentNotices.map { it.id })
+            .containsExactly("notif-paid-1")
+
+        viewModel.reconfirmPresence()
+        testScheduler.runCurrent()
+        assertThat(dispatchRepo.presenceReconfirmCount).isEqualTo(1)
+        assertThat(viewModel.uiState.value.presenceLastConfirmedAt).isEqualTo("2026-12-30T15:00:00Z")
+        assertThat(viewModel.uiState.value.presenceError).isNull()
+
+        viewModel.markPaidAppointmentNoticeRead("notif-paid-1")
+        testScheduler.runCurrent()
+        assertThat(markedReadIds).containsExactly("notif-paid-1")
+        assertThat(viewModel.uiState.value.paidAppointmentNotices).isEmpty()
 
         viewModel.viewModelScope.cancel()
     }

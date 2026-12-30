@@ -20,6 +20,10 @@ data class DoctorBookingInfo(
     val overallScore: Double = 0.0,
     val vademecumValidationsCount: Int = 0,
     val isVademecumValidator: Boolean = false,
+    // Política #1429 / #1493: presencia reciente para ofrecer agenda reservable.
+    val lastSeenAt: String? = null,
+    val hasRecentPresence: Boolean? = null,
+    val agendaPaused: Boolean = false,
 ) {
     val hasAvailability: Boolean get() = availableDays.isNotEmpty() || availableSlots.isNotEmpty()
 }

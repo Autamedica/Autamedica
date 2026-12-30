@@ -50,6 +50,7 @@ import kotlinx.coroutines.isActive
 import androidx.navigation.compose.rememberNavController
 import com.autamedica.android.data.attribution.PartnerAttributionTracker
 import com.autamedica.android.domain.repository.AuthRepository
+import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.model.VideoCallStateHolder
@@ -85,6 +86,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var pharmacyDispatchRepository: PharmacyDispatchRepository
 
+    @Inject
+    lateinit var notificationRepository: NotificationRepository
+
     var isInPipMode by mutableStateOf(false)
         private set
     private var incomingIntent by mutableStateOf<Intent?>(null)
@@ -114,9 +118,16 @@ class MainActivity : ComponentActivity() {
         }
         // Online presence is an app-foreground signal, not a pharmacy duty signal.
         // The server derives doctor identity from auth.uid() and expires this row after 90s.
+        // Also refresh the FCM token on foreground for every authenticated user so rotated
+        // or server-cleared tokens recover automatically.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 authRepository.observeSession().collectLatest { user ->
+                    if (user != null) {
+                        launch {
+                            notificationRepository.refreshFcmToken(force = false)
+                        }
+                    }
                     if (user?.role != UserRole.DOCTOR) return@collectLatest
                     while (currentCoroutineContext().isActive) {
                         pharmacyDispatchRepository.sendDoctorPresenceHeartbeat()

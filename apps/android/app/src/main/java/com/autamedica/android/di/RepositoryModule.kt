@@ -54,6 +54,12 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindDoctorPublicProfileRepository(
+        impl: com.autamedica.android.data.repository.DoctorPublicProfileRepositoryImpl,
+    ): com.autamedica.android.domain.repository.DoctorPublicProfileRepository
+
+    @Binds
+    @Singleton
     abstract fun bindDoctorPatientWorkspaceRepository(
         impl: com.autamedica.android.data.repository.DoctorPatientWorkspaceRepositoryImpl,
     ): com.autamedica.android.domain.repository.DoctorPatientWorkspaceRepository

@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DoctorCredential
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.presentation.common.AuCard
 import com.autamedica.android.presentation.common.AuCardTone
@@ -76,6 +77,8 @@ import com.autamedica.android.presentation.dashboard.components.resolveConsultat
 import com.autamedica.android.presentation.doctors.common.DOCTOR_SIGNATURE_SECTION_VISUAL_ASSETS
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorActivationChecklistCard
+import com.autamedica.android.presentation.doctors.common.DoctorPaidAppointmentNoticeBanner
+import com.autamedica.android.presentation.doctors.common.DoctorPresenceReconfirmStrip
 import com.autamedica.android.presentation.doctors.common.DoctorWhatsAppPhoneDialog
 import com.autamedica.android.presentation.doctors.common.LocalDoctorCredentialEditor
 import com.autamedica.android.presentation.doctors.common.LocalDoctorSignatureSectionNavigator
@@ -355,6 +358,30 @@ fun DoctorDashboardScreen(
                             )
                         }
 
+                        item(key = "presence_reconfirm_strip") {
+                            DoctorPresenceReconfirmStrip(
+                                lastConfirmedAt = uiState.presenceLastConfirmedAt,
+                                isReconfirming = uiState.isReconfirmingPresence,
+                                errorMessage = uiState.presenceError,
+                                onReconfirm = viewModel::reconfirmPresence,
+                            )
+                        }
+
+                        if (uiState.paidAppointmentNotices.isNotEmpty()) {
+                            item(key = "paid_appointment_notice") {
+                                DoctorPaidAppointmentNoticeBanner(
+                                    notices = uiState.paidAppointmentNotices,
+                                    onOpenAgenda = { notice ->
+                                        viewModel.markPaidAppointmentNoticeRead(notice.id)
+                                        onNavigateToDoctorAgenda()
+                                    },
+                                    onDismiss = { notice ->
+                                        viewModel.markPaidAppointmentNoticeRead(notice.id)
+                                    },
+                                )
+                            }
+                        }
+
                         val activationChecklist = uiState.activationChecklist
                         if (!activationChecklist.isComplete || !activationChecklist.canPrescribe) {
                             item(key = "doctor_activation_checklist") {
@@ -422,6 +449,8 @@ fun DoctorDashboardScreen(
                                                 reason = nextReason,
                                                 typeLabel = nextTypeLabel,
                                                 isJoinable = isNextJoinable,
+                                                liveAttendanceState = uiState.liveAttendanceStates[nextInQueue.id]
+                                                    ?: LiveAttendanceState.NONE,
                                                 onJoinCall = { onNavigateToVideoCall(nextInQueue.id) },
                                             )
                                         }
@@ -450,6 +479,7 @@ fun DoctorDashboardScreen(
                                             appointments = uiState.todayAppointments,
                                             joinableAppointmentIds = uiState.joinableAppointmentIds,
                                             patientsMap = uiState.patientsMap,
+                                            liveAttendanceStates = uiState.liveAttendanceStates,
                                             onJoinCall = onNavigateToVideoCall,
                                             onViewAll = onNavigateToDoctorAgenda,
                                             onNavigateToCreateAppointment = onNavigateToDoctorAgenda,

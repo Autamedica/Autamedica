@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
+import com.autamedica.android.presentation.doctors.common.LiveAttendanceStatusChip
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextTertiary
@@ -43,6 +45,7 @@ fun AppointmentListItem(
     isCurrent: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    liveAttendanceState: LiveAttendanceState = LiveAttendanceState.NONE,
 ) {
     val isTelemed = appointment.type == AppointmentType.TELEMEDICINE || appointment.meetingUrl != null
     val timeStr = formatAgendaTime(appointment.startTime)
@@ -134,6 +137,12 @@ fun AppointmentListItem(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                    )
+                }
+                if (liveAttendanceState != LiveAttendanceState.NONE) {
+                    LiveAttendanceStatusChip(
+                        state = liveAttendanceState,
+                        modifier = Modifier.padding(top = AutamedicaTokens.Spacing.Xxs),
                     )
                 }
             }

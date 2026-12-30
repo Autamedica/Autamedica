@@ -10,6 +10,7 @@ import com.autamedica.android.domain.model.ArgentinePatientIdentityException
 import com.autamedica.android.domain.model.ArgentinePatientIdentityReason
 import com.autamedica.android.domain.model.BricksFormData
 import com.autamedica.android.domain.model.BricksSubmissionResult
+import com.autamedica.android.domain.model.NotificationPreferences
 import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.RenaperIdentity
 import com.autamedica.android.domain.model.RenaperLookupException
@@ -18,6 +19,7 @@ import com.autamedica.android.domain.model.RenaperSexId
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AuthRepository
+import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.domain.repository.WalletRepository
 import com.autamedica.android.presentation.common.UiErrorMapper
@@ -67,6 +69,11 @@ data class ProfileUiState(
     val isTopupDialogOpen: Boolean = false,
     val isUploadingAvatar: Boolean = false,
     val avatarError: String? = null,
+    val notificationPreferences: NotificationPreferences = NotificationPreferences(),
+    val isSavingNotificationPreferences: Boolean = false,
+    val notificationPreferencesError: String? = null,
+    val notificationPreferencesSaved: Boolean = false,
+    val hasActivePushToken: Boolean = false,
 ) {
     val canSaveContact: Boolean get() = user != null && !isSaving && firstName.isNotBlank() &&
         (firstName.trim() != user.firstName.trim() || lastName.trim() != user.lastName.trim() ||
@@ -79,6 +86,7 @@ class ProfileViewModel @Inject constructor(
     private val walletRepository: WalletRepository,
     private val authRepository: AuthRepository,
     private val renaperIdentityClient: RenaperIdentityClient,
+    private val notificationRepository: NotificationRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -277,6 +285,9 @@ class ProfileViewModel @Inject constructor(
                     } else {
                         null
                     }
+                    val notificationPrefs = notificationRepository
+                        .getNotificationPreferences(user.role)
+                        .getOrElse { NotificationPreferences.defaultsFor(user.role) }
 
                     _uiState.update {
                         it.copy(
@@ -289,6 +300,9 @@ class ProfileViewModel @Inject constructor(
                             patientGenderInput = normalizeProfileGenderKey(patientSnapshot?.gender),
                             walletBalanceCents = walletResult.getOrNull()?.availableCreditCents ?: it.walletBalanceCents,
                             walletCurrency = walletResult.getOrNull()?.currency,
+                            notificationPreferences = notificationPrefs,
+                            notificationPreferencesError = null,
+                            hasActivePushToken = notificationRepository.hasActiveFcmToken(),
                             isLoading = false,
                             error = null,
                         )
@@ -604,9 +618,74 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    fun updateEmailNotifications(enabled: Boolean) {
+        updateNotificationPreferences(
+            emailEnabled = enabled,
+            pushEnabled = _uiState.value.notificationPreferences.pushEnabled,
+        )
+    }
+
+    fun updatePushNotifications(enabled: Boolean) {
+        updateNotificationPreferences(
+            emailEnabled = _uiState.value.notificationPreferences.emailEnabled,
+            pushEnabled = enabled,
+        )
+    }
+
+    private fun updateNotificationPreferences(
+        emailEnabled: Boolean,
+        pushEnabled: Boolean,
+    ) {
+        val state = _uiState.value
+        val role = state.user?.role ?: return
+        if (state.isSavingNotificationPreferences) return
+        val previous = state.notificationPreferences
+        val next = NotificationPreferences(emailEnabled = emailEnabled, pushEnabled = pushEnabled)
+
+        _uiState.update {
+            it.copy(
+                notificationPreferences = next,
+                isSavingNotificationPreferences = true,
+                notificationPreferencesError = null,
+                notificationPreferencesSaved = false,
+            )
+        }
+
+        viewModelScope.launch {
+            notificationRepository.updateNotificationPreferences(
+                role = role,
+                emailEnabled = emailEnabled,
+                pushEnabled = pushEnabled,
+            ).fold(
+                onSuccess = { confirmed ->
+                    _uiState.update {
+                        it.copy(
+                            notificationPreferences = confirmed,
+                            isSavingNotificationPreferences = false,
+                            notificationPreferencesError = null,
+                            notificationPreferencesSaved = true,
+                            hasActivePushToken = notificationRepository.hasActiveFcmToken(),
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            notificationPreferences = previous,
+                            isSavingNotificationPreferences = false,
+                            notificationPreferencesError = UiErrorMapper.map(error, ""),
+                            notificationPreferencesSaved = false,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     fun logout(onComplete: () -> Unit) {
         clearRenaperResponse()
         viewModelScope.launch {
+            notificationRepository.clearFcmToken()
             authRepository.logout()
             CookieManager.getInstance().removeAllCookies {
                 CookieManager.getInstance().flush()

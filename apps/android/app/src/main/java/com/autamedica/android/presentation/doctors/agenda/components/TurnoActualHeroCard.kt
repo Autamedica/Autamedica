@@ -34,9 +34,11 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaFullDate
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
+import com.autamedica.android.presentation.doctors.common.LiveAttendanceStatusChip
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
@@ -52,6 +54,7 @@ fun TurnoActualHeroCard(
     onStartCall: () -> Unit,
     onViewDetail: () -> Unit,
     modifier: Modifier = Modifier,
+    liveAttendanceState: LiveAttendanceState = LiveAttendanceState.NONE,
     onOpenAnamnesis: (() -> Unit)? = null,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -86,6 +89,11 @@ fun TurnoActualHeroCard(
                     letterSpacing = 2.sp,
                 )
                 AppointmentStatusBadge(status = appointment.status)
+            }
+
+            if (liveAttendanceState != LiveAttendanceState.NONE) {
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
+                LiveAttendanceStatusChip(state = liveAttendanceState)
             }
 
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))

@@ -528,6 +528,99 @@ class ClinicalVideoCallRailContractTest {
             .doesNotContain("haze")
     }
 
+    @Test
+    fun `patientQuickFacts localizes to pt-BR for Brazil and es for Argentina`() {
+        val clinicalContext = PatientClinicalContext(
+            hasAnamnesis = true,
+            ageYears = 38,
+            allergies = listOf("Dipirona"),
+            chronicDiseases = listOf("Asma"),
+            medications = "Budesonida",
+        )
+        val brState = VideoCallUiState(
+            isDoctor = true,
+            doctorCountryCode = "BR",
+            patientCareCountryCode = "BR",
+            patientClinicalContext = clinicalContext,
+        )
+        assertThat(brState.patientQuickFacts).contains("38 anos")
+        assertThat(brState.patientQuickFacts).contains("Medicação: Budesonida")
+        assertThat(brState.patientQuickFacts.none { it.contains("años") || it.contains("Medicación") }).isTrue()
+
+        val arState = VideoCallUiState(
+            isDoctor = true,
+            doctorCountryCode = "AR",
+            patientCareCountryCode = "AR",
+            patientClinicalContext = clinicalContext,
+        )
+        assertThat(arState.patientQuickFacts).contains("38 años")
+        assertThat(arState.patientQuickFacts).contains("Medicación: Budesonida")
+    }
+
+    @Test
+    fun `toggleSuggestedPractice fills blank slot, appends up to cap, and removes on repeat tap`() {
+        var practices = listOf("")
+        practices = toggleSuggestedPractice(practices, "Hemograma completo")
+        assertThat(practices).containsExactly("Hemograma completo").inOrder()
+
+        practices = toggleSuggestedPractice(practices, "Glucemia")
+        assertThat(practices).containsExactly("Hemograma completo", "Glucemia").inOrder()
+
+        // Repeat tap removes (case-insensitive)
+        practices = toggleSuggestedPractice(practices, "hemograma completo")
+        assertThat(practices).containsExactly("Glucemia").inOrder()
+
+        // Removing the last item preserves a single blank input slot
+        practices = toggleSuggestedPractice(practices, "Glucemia")
+        assertThat(practices).containsExactly("").inOrder()
+
+        // Cap at maxPractices
+        val full = (1..8).map { "Estudio $it" }
+        assertThat(toggleSuggestedPractice(full, "Estudio 9", maxPractices = 8)).hasSize(8)
+    }
+
+    @Test
+    fun `in-call clinical filters expose duration, allergy reminder, rest return date, exam quick picks, chronic chart history, and sky SOAP sheet`() {
+        val componentsDir = File(androidMainDir, "presentation/videocall/components")
+        val inCallBottomSheetSrc = File(componentsDir, "InCallClinicalBottomSheet.kt").readText()
+        val hudSrc = File(componentsDir, "ClinicalHudLayer.kt").readText()
+        val soapSheetSrc = File(componentsDir, "SoapEvolutionSheet.kt").readText()
+        val viewModelSrc = File(androidMainDir, "presentation/videocall/VideoCallViewModel.kt").readText()
+        val doctorRepoSrc = File(androidMainDir, "data/repository/DoctorRepositoryImpl.kt").readText()
+
+        // Receta filter: duration field + presets + inline allergy safety reminder
+        assertThat(inCallBottomSheetSrc).contains("COMMON_DURATION_PRESETS")
+        assertThat(inCallBottomSheetSrc).contains("videocall_in_call_rx_duration_label")
+        assertThat(inCallBottomSheetSrc).contains("allergyAlerts: List<String>")
+
+        // Atestado filter: coherent return date preview using InCallDocumentPolicy.returnDate
+        assertThat(inCallBottomSheetSrc).contains("InCallDocumentPolicy.returnDate(")
+        assertThat(inCallBottomSheetSrc).contains("cert_rest_end_date_label")
+
+        // Exames filter: localized quick-pick suggestions for all 4 study types
+        assertThat(inCallBottomSheetSrc).contains("R.array.order_suggestions_lab")
+        assertThat(inCallBottomSheetSrc).contains("R.array.order_suggestions_imaging")
+        assertThat(inCallBottomSheetSrc).contains("R.array.order_suggestions_cardiology")
+        assertThat(inCallBottomSheetSrc).contains("R.array.order_suggestions_other")
+        assertThat(inCallBottomSheetSrc).contains("onToggleSuggestedPractice")
+
+        // Ficha filter: merges chronicDiseases with pathologicalHistory and repository extracts all chart sections
+        assertThat(hudSrc).contains("context?.chronicDiseases")
+        assertThat(doctorRepoSrc).contains("physiologicalHistory = physiologicalHistory.distinct()")
+        assertThat(doctorRepoSrc).contains("pathologicalHistory = pathologicalHistory.distinct()")
+        assertThat(doctorRepoSrc).contains("familyHistory = familyHistory.distinct()")
+
+        // Collapsible media menu yields activeClinicalFunction so media tray never collides with filter submit button
+        val mediaMenuBlock = viewModelSrc.substringAfter("fun toggleMediaMenu()").substringBefore("fun closeMediaMenu()")
+        assertThat(mediaMenuBlock).contains("activeClinicalFunction = if (opening) null else current.activeClinicalFunction")
+
+        // Post-call SOAP sheet uses white + sky tokens (zero legacy PortalDoctor / AuBackground / ImagingVivid)
+        assertThat(soapSheetSrc).contains("AutamedicaTokens.Colors.SkyAction")
+        assertThat(soapSheetSrc).doesNotContain("PortalDoctor")
+        assertThat(soapSheetSrc).doesNotContain("AuBackground")
+        assertThat(soapSheetSrc).doesNotContain("ImagingVivid")
+    }
+
     private fun relativeLuminance(color: Color): Double {
         fun linearize(channel: Float): Double {
             val c = channel.toDouble()

@@ -423,7 +423,13 @@ private fun FrostedChartResumenContent(
             accent = accentColor,
             icon = Icons.Outlined.MedicalServices,
         ) {
-            FrostedHistoryChips(items = context?.pathologicalHistory.orEmpty())
+            val pathologicalItems = remember(context?.pathologicalHistory, context?.chronicDiseases) {
+                (context?.pathologicalHistory.orEmpty() + context?.chronicDiseases.orEmpty())
+                    .map { it.trim() }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+            }
+            FrostedHistoryChips(items = pathologicalItems)
         }
 
         FrostedChartSection(
