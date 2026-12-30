@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.autamedica.android.R
 import com.autamedica.android.data.repository.MemedMobileBridgeRepository
 import com.autamedica.android.data.repository.MemedMobileLaunchSession
+import com.autamedica.android.domain.model.ArPresentationOption
 import com.autamedica.android.domain.model.ClinicalDrugSheet
+import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
 import com.autamedica.android.domain.model.ClinicalSheetStatus
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
@@ -24,6 +26,7 @@ import com.autamedica.android.domain.model.VademecumCatalogItem
 import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.canAddClinicalMedication
+import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.presentation.common.UiErrorMapper
@@ -66,11 +69,22 @@ data class PrescriptionItemFormState(
     val frequency: String = "",
     val duration: String = "",
     val instructions: String = "",
+    val quantity: Int = 1,
     val vademecumDrugId: String? = null,
     val vademecumAdultDosingReference: String? = null,
+    val vademecumMappingVerified: Boolean = false,
     val renalAdjustmentSummary: String = "",
     val hepaticAdjustmentSummary: String = "",
     val pregnancyLactationSummary: String = "",
+    val commercialName: String? = null,
+    val presentation: String? = null,
+    val laboratory: String? = null,
+    val farmalinkCodProducto: String? = null,
+    val catalogCountry: String? = null,
+    val catalogItemId: String? = null,
+    val catalogVersion: String? = null,
+    val pvpReferenceArs: Double? = null,
+    val isResolvingVademecumMapping: Boolean = false,
 )
 
 /**
@@ -184,6 +198,13 @@ data class DoctorPrescriptionsUiState(
     val drugSearchLastQuery: String = "",
     val drugSearchCorrectedQuery: String? = null,
     val drugSearchResolvedBrand: String? = null,
+
+    // Argentine Farmalink AR presentation selector via GET /api/doctors/prescriptions/ar-presentations (Issue #1488)
+    val arPresentationResults: List<ArPresentationOption> = emptyList(),
+    val isSearchingArPresentations: Boolean = false,
+    val arPresentationSearchError: Boolean = false,
+    val arPresentationLastQuery: String = "",
+    val arPresentationCorrectedQuery: String? = null,
 ) {
     val allComedications: List<RegimenDrugInput>
         get() = baselineComedications + manualComedications
@@ -211,6 +232,8 @@ class DoctorPrescriptionsViewModel private constructor(
     private var ingredientSearchJob: Job? = null
     private var drugSearchJob: Job? = null
     private var drugSearchRequestId: Long = 0L
+    private var arVademecumMappingJob: Job? = null
+    private var arVademecumMappingRequestId: Long = 0L
     private var comedicationSearchJob: Job? = null
     private var comedicationSearchRequestId: Long = 0L
     private var validationTriggerCounter: Long = 0L
@@ -399,6 +422,8 @@ class DoctorPrescriptionsViewModel private constructor(
         selectorController.resetForNewForm()
         drugSearchJob?.cancel()
         drugSearchRequestId++
+        arVademecumMappingJob?.cancel()
+        arVademecumMappingRequestId++
         comedicationSearchJob?.cancel()
         comedicationSearchRequestId++
         val hasPreselected = preselectedPatientId.isNotBlank()
@@ -433,6 +458,11 @@ class DoctorPrescriptionsViewModel private constructor(
                     drugSearchLastQuery = "",
                     drugSearchCorrectedQuery = null,
                     drugSearchResolvedBrand = null,
+                    arPresentationResults = emptyList(),
+                    isSearchingArPresentations = false,
+                    arPresentationSearchError = false,
+                    arPresentationLastQuery = "",
+                    arPresentationCorrectedQuery = null,
                     comedicationSuggestions = emptyList(),
                     isSearchingComedications = false,
                     comedicationSearchError = false,
@@ -482,7 +512,15 @@ class DoctorPrescriptionsViewModel private constructor(
                                     frequency = item.frequency,
                                     duration = item.duration,
                                     instructions = item.instructions,
+                                    quantity = item.quantity.coerceIn(1, 99),
                                     vademecumDrugId = item.vademecumDrugId,
+                                    commercialName = item.commercialName,
+                                    presentation = item.presentation,
+                                    laboratory = item.laboratory,
+                                    farmalinkCodProducto = item.farmalinkCodProducto,
+                                    catalogCountry = item.catalogCountry,
+                                    catalogItemId = item.catalogItemId,
+                                    catalogVersion = item.catalogVersion,
                                 )
                             }
                             .ifEmpty { listOf(PrescriptionItemFormState()) }
@@ -643,6 +681,14 @@ class DoctorPrescriptionsViewModel private constructor(
         triggerFullTreatmentEvaluation()
     }
 
+    private fun isArgentinaPrescriptionFlow(): Boolean {
+        val state = _uiState.value
+        return resolveClinicalJurisdictionState(
+            eligibility = state.doctorEligibility,
+            isLoadingEligibility = state.isLoadingEligibility,
+        ) == ClinicalJurisdictionResolution.AR
+    }
+
     fun onDrugSearchQueryChanged(query: String, locale: Locale = Locale.getDefault()) {
         val clean = query.trim()
         _uiState.update { it.copy(drugSearchQuery = query) }
@@ -657,11 +703,20 @@ class DoctorPrescriptionsViewModel private constructor(
                     drugSearchLastQuery = "",
                     drugSearchCorrectedQuery = null,
                     drugSearchResolvedBrand = null,
+                    arPresentationResults = emptyList(),
+                    isSearchingArPresentations = false,
+                    arPresentationSearchError = false,
+                    arPresentationLastQuery = "",
+                    arPresentationCorrectedQuery = null,
                 )
             }
             return
         }
-        executeDrugSearch(clean, locale)
+        if (isArgentinaPrescriptionFlow()) {
+            executeArPresentationSearch(clean)
+        } else {
+            executeDrugSearch(clean, locale)
+        }
     }
 
     fun onClearDrugSearch() {
@@ -676,6 +731,11 @@ class DoctorPrescriptionsViewModel private constructor(
                 drugSearchLastQuery = "",
                 drugSearchCorrectedQuery = null,
                 drugSearchResolvedBrand = null,
+                arPresentationResults = emptyList(),
+                isSearchingArPresentations = false,
+                arPresentationSearchError = false,
+                arPresentationLastQuery = "",
+                arPresentationCorrectedQuery = null,
             )
         }
     }
@@ -683,7 +743,227 @@ class DoctorPrescriptionsViewModel private constructor(
     fun onRetryDrugSearch(locale: Locale = Locale.getDefault()) {
         val clean = _uiState.value.drugSearchQuery.trim()
         if (clean.length < 2) return
-        executeDrugSearch(clean, locale)
+        if (isArgentinaPrescriptionFlow()) {
+            executeArPresentationSearch(clean)
+        } else {
+            executeDrugSearch(clean, locale)
+        }
+    }
+
+    private fun executeArPresentationSearch(cleanQuery: String) {
+        drugSearchJob?.cancel()
+        val requestId = ++drugSearchRequestId
+        _uiState.update {
+            it.copy(
+                isSearchingDrugs = false,
+                drugSearchError = false,
+                drugSearchResults = emptyList(),
+                isSearchingArPresentations = true,
+                arPresentationSearchError = false,
+                arPresentationCorrectedQuery = null,
+            )
+        }
+        drugSearchJob = viewModelScope.launch {
+            val primaryResult = prescriptionRepository.searchArPresentations(cleanQuery, limit = 15)
+            currentCoroutineContext().ensureActive()
+            primaryResult
+                .onSuccess { directList ->
+                    if (directList.isNotEmpty()) {
+                        val ranked = rankArPresentationOptions(cleanQuery, directList, limit = 12)
+                        _uiState.update { current ->
+                            if (drugSearchRequestId != requestId) current
+                            else current.copy(
+                                arPresentationResults = ranked,
+                                isSearchingArPresentations = false,
+                                arPresentationSearchError = false,
+                                arPresentationLastQuery = cleanQuery,
+                                arPresentationCorrectedQuery = null,
+                            )
+                        }
+                        return@onSuccess
+                    }
+
+                    val corrected = suggestTypoCorrectedQuery(cleanQuery)
+                    if (corrected != null) {
+                        val fallbackList = prescriptionRepository
+                            .searchArPresentations(corrected, limit = 15)
+                            .getOrNull()
+                            .orEmpty()
+                        currentCoroutineContext().ensureActive()
+                        if (fallbackList.isNotEmpty()) {
+                            val ranked = rankArPresentationOptions(corrected, fallbackList, limit = 12)
+                            _uiState.update { current ->
+                                if (drugSearchRequestId != requestId) current
+                                else current.copy(
+                                    arPresentationResults = ranked,
+                                    isSearchingArPresentations = false,
+                                    arPresentationSearchError = false,
+                                    arPresentationLastQuery = cleanQuery,
+                                    arPresentationCorrectedQuery = corrected,
+                                )
+                            }
+                            return@onSuccess
+                        }
+                    }
+
+                    _uiState.update { current ->
+                        if (drugSearchRequestId != requestId) current
+                        else current.copy(
+                            arPresentationResults = emptyList(),
+                            isSearchingArPresentations = false,
+                            arPresentationSearchError = false,
+                            arPresentationLastQuery = cleanQuery,
+                            arPresentationCorrectedQuery = null,
+                        )
+                    }
+                }
+                .onFailure {
+                    currentCoroutineContext().ensureActive()
+                    _uiState.update { current ->
+                        if (drugSearchRequestId != requestId) current
+                        else current.copy(
+                            arPresentationResults = emptyList(),
+                            isSearchingArPresentations = false,
+                            arPresentationSearchError = true,
+                            arPresentationLastQuery = cleanQuery,
+                            arPresentationCorrectedQuery = null,
+                        )
+                    }
+                }
+        }
+    }
+
+    /**
+     * Selects a real Argentine presentation returned by `GET /api/doctors/prescriptions/ar-presentations`.
+     *
+     * Preloads editable adult dosing from the validated Vademécum ONLY when the presentation's
+     * active ingredient maps uniquely to a validated monograph (`resolveVerifiedVademecumMapping`);
+     * when unmapped, keeps dosage empty and never fabricates a dose.
+     */
+    fun onSelectArPresentation(
+        index: Int = 0,
+        option: ArPresentationOption,
+        locale: Locale = Locale.getDefault(),
+    ) {
+        drugSearchJob?.cancel()
+        drugSearchRequestId++
+        arVademecumMappingJob?.cancel()
+        val mappingReqId = ++arVademecumMappingRequestId
+
+        updateItemAt(index) {
+            PrescriptionItemFormState(
+                medicationName = option.displayTitle,
+                genericName = option.principioActivo,
+                dosage = "",
+                frequency = "",
+                duration = "",
+                instructions = "",
+                quantity = 1,
+                vademecumDrugId = null,
+                vademecumAdultDosingReference = null,
+                vademecumMappingVerified = false,
+                commercialName = option.marca,
+                presentation = option.presentacion,
+                laboratory = option.laboratorio,
+                farmalinkCodProducto = option.codProducto,
+                catalogCountry = "AR",
+                catalogItemId = option.catalogItemId,
+                catalogVersion = option.catalogVersion,
+                pvpReferenceArs = option.pvpReferenceArs,
+                isResolvingVademecumMapping = true,
+            )
+        }
+        _uiState.update { current ->
+            current.copy(
+                drugSearchQuery = "",
+                drugSearchResults = emptyList(),
+                isSearchingDrugs = false,
+                drugSearchError = false,
+                drugSearchLastQuery = "",
+                drugSearchCorrectedQuery = null,
+                drugSearchResolvedBrand = null,
+                arPresentationResults = emptyList(),
+                isSearchingArPresentations = false,
+                arPresentationSearchError = false,
+                arPresentationLastQuery = "",
+                arPresentationCorrectedQuery = null,
+                ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - index,
+                regimenEvaluation = null,
+                evaluationGeneration = current.evaluationGeneration + 1,
+            )
+        }
+        triggerFullTreatmentEvaluation()
+
+        arVademecumMappingJob = viewModelScope.launch {
+            val directCandidates = prescriptionRepository
+                .searchVademecumIngredients(option.principioActivo, limit = 10)
+                .getOrNull()
+                .orEmpty()
+            currentCoroutineContext().ensureActive()
+
+            val baseQuery = extractBaseActiveIngredientQuery(option.principioActivo)
+            val allCandidates = if (
+                directCandidates.isEmpty() &&
+                baseQuery.length >= 2 &&
+                !baseQuery.equals(normalizeDrugSearchText(option.principioActivo), ignoreCase = true)
+            ) {
+                prescriptionRepository
+                    .searchVademecumIngredients(baseQuery, limit = 10)
+                    .getOrNull()
+                    .orEmpty()
+            } else {
+                directCandidates
+            }
+            currentCoroutineContext().ensureActive()
+
+            val mapping = resolveVerifiedVademecumMapping(
+                principioActivo = option.principioActivo,
+                candidates = allCandidates,
+                locale = locale,
+            )
+
+            var reevaluate = false
+            _uiState.update { current ->
+                if (arVademecumMappingRequestId != mappingReqId) return@update current
+                if (index !in current.items.indices) return@update current
+                val target = current.items[index]
+                if (target.farmalinkCodProducto != option.codProducto) return@update current
+
+                val updatedItems = current.items.toMutableList()
+                val matched = mapping.matchedIngredient
+                if (mapping.isVerified && matched != null) {
+                    reevaluate = true
+                    updatedItems[index] = target.copy(
+                        vademecumDrugId = matched.id,
+                        vademecumMappingVerified = true,
+                        vademecumAdultDosingReference = mapping.dosingPrefill.referenceText,
+                        dosage = target.dosage.ifBlank { mapping.dosingPrefill.dosage },
+                        frequency = target.frequency.ifBlank { mapping.dosingPrefill.frequency },
+                        duration = target.duration.ifBlank { mapping.dosingPrefill.duration },
+                        renalAdjustmentSummary = matched.renalAdjustmentSummary,
+                        hepaticAdjustmentSummary = matched.hepaticAdjustmentSummary,
+                        pregnancyLactationSummary = matched.pregnancyLactationSummary,
+                        isResolvingVademecumMapping = false,
+                    )
+                    current.copy(
+                        items = updatedItems,
+                        regimenEvaluation = null,
+                        evaluationGeneration = current.evaluationGeneration + 1,
+                    )
+                } else {
+                    updatedItems[index] = target.copy(
+                        vademecumDrugId = null,
+                        vademecumMappingVerified = false,
+                        vademecumAdultDosingReference = null,
+                        isResolvingVademecumMapping = false,
+                    )
+                    current.copy(items = updatedItems)
+                }
+            }
+            if (reevaluate) {
+                triggerFullTreatmentEvaluation()
+            }
+        }
     }
 
     private fun executeDrugSearch(cleanQuery: String, locale: Locale) {
@@ -812,6 +1092,8 @@ class DoctorPrescriptionsViewModel private constructor(
     fun onSelectFrequentDoctorDrug(drug: FrequentDoctorDrug, index: Int = 0) {
         drugSearchJob?.cancel()
         drugSearchRequestId++
+        arVademecumMappingJob?.cancel()
+        arVademecumMappingRequestId++
         _uiState.update { current ->
             val mutableItems = current.items.ifEmpty { listOf(PrescriptionItemFormState()) }.toMutableList()
             val safeIndex = index.coerceIn(0, mutableItems.lastIndex)
@@ -822,7 +1104,15 @@ class DoctorPrescriptionsViewModel private constructor(
                 frequency = drug.frequency,
                 duration = drug.duration,
                 instructions = drug.instructions,
+                quantity = drug.quantity.coerceIn(1, 99),
                 vademecumDrugId = drug.vademecumDrugId,
+                commercialName = drug.commercialName,
+                presentation = drug.presentation,
+                laboratory = drug.laboratory,
+                farmalinkCodProducto = drug.farmalinkCodProducto,
+                catalogCountry = drug.catalogCountry,
+                catalogItemId = drug.catalogItemId,
+                catalogVersion = drug.catalogVersion,
             )
             current.copy(
                 items = mutableItems,
@@ -833,6 +1123,11 @@ class DoctorPrescriptionsViewModel private constructor(
                 drugSearchLastQuery = "",
                 drugSearchCorrectedQuery = null,
                 drugSearchResolvedBrand = null,
+                arPresentationResults = emptyList(),
+                isSearchingArPresentations = false,
+                arPresentationSearchError = false,
+                arPresentationLastQuery = "",
+                arPresentationCorrectedQuery = null,
                 ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - safeIndex,
                 regimenEvaluation = null,
                 evaluationGeneration = current.evaluationGeneration + 1,
@@ -851,6 +1146,8 @@ class DoctorPrescriptionsViewModel private constructor(
         if (clean.isBlank()) return
         drugSearchJob?.cancel()
         drugSearchRequestId++
+        arVademecumMappingJob?.cancel()
+        arVademecumMappingRequestId++
         updateItemAt(index) {
             PrescriptionItemFormState(
                 medicationName = clean,
@@ -867,6 +1164,11 @@ class DoctorPrescriptionsViewModel private constructor(
                 drugSearchLastQuery = "",
                 drugSearchCorrectedQuery = null,
                 drugSearchResolvedBrand = null,
+                arPresentationResults = emptyList(),
+                isSearchingArPresentations = false,
+                arPresentationSearchError = false,
+                arPresentationLastQuery = "",
+                arPresentationCorrectedQuery = null,
                 regimenEvaluation = null,
                 evaluationGeneration = current.evaluationGeneration + 1,
             )
@@ -1112,6 +1414,8 @@ class DoctorPrescriptionsViewModel private constructor(
     }
 
     fun onClearMedicationSelection(index: Int = 0) {
+        arVademecumMappingJob?.cancel()
+        arVademecumMappingRequestId++
         updateItemAt(index) {
             PrescriptionItemFormState()
         }
@@ -1123,6 +1427,10 @@ class DoctorPrescriptionsViewModel private constructor(
             )
         }
         triggerFullTreatmentEvaluation()
+    }
+
+    fun onQuantityChanged(index: Int, quantity: Int) {
+        updateItemAt(index) { it.copy(quantity = quantity.coerceIn(1, 99)) }
     }
 
     fun onGenericNameChanged(index: Int, genericName: String) {
@@ -1664,6 +1972,14 @@ class DoctorPrescriptionsViewModel private constructor(
                     duration = item.duration.trim(),
                     instructions = item.instructions.trim(),
                     vademecumDrugId = item.vademecumDrugId,
+                    quantity = item.quantity.coerceIn(1, 99),
+                    commercialName = item.commercialName,
+                    presentation = item.presentation,
+                    laboratory = item.laboratory,
+                    farmalinkCodProducto = item.farmalinkCodProducto,
+                    catalogCountry = item.catalogCountry,
+                    catalogItemId = item.catalogItemId,
+                    catalogVersion = item.catalogVersion,
                 )
             }
 

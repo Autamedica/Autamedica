@@ -1,10 +1,14 @@
 package com.autamedica.android.presentation.doctors.prescriptions
 
 import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
+import com.autamedica.android.domain.model.GuardiaDecisionTier
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.PatientActiveTreatmentContext
 import com.autamedica.android.domain.model.Prescription
+import com.autamedica.android.domain.model.RegimenEvaluationResult
 import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
+import com.autamedica.android.domain.model.VademecumIngredientSuggestion
+import java.text.NumberFormat
 import java.util.Locale
 
 /**
@@ -21,6 +25,14 @@ data class FrequentDoctorDrug(
     val duration: String,
     val instructions: String,
     val usageCount: Int,
+    val quantity: Int = 1,
+    val commercialName: String? = null,
+    val presentation: String? = null,
+    val laboratory: String? = null,
+    val farmalinkCodProducto: String? = null,
+    val catalogCountry: String? = null,
+    val catalogItemId: String? = null,
+    val catalogVersion: String? = null,
 ) {
     val chipLabel: String
         get() = if (dosage.isNotBlank() && !medicationName.contains(dosage, ignoreCase = true)) {
@@ -49,6 +61,14 @@ fun deriveFrequentDoctorDrugs(
         val frequency: String,
         val duration: String,
         val instructions: String,
+        val quantity: Int = 1,
+        val commercialName: String? = null,
+        val presentation: String? = null,
+        val laboratory: String? = null,
+        val farmalinkCodProducto: String? = null,
+        val catalogCountry: String? = null,
+        val catalogItemId: String? = null,
+        val catalogVersion: String? = null,
         var count: Int = 0,
     )
 
@@ -71,7 +91,8 @@ fun deriveFrequentDoctorDrugs(
         items.forEach { item ->
             val medName = item.medicationName.trim().ifBlank { item.genericName.trim() }
             if (medName.isBlank()) return@forEach
-            val key = item.vademecumDrugId?.takeIf { it.isNotBlank() }?.lowercase(Locale.ROOT)
+            val key = item.farmalinkCodProducto?.takeIf { it.isNotBlank() }?.let { "farmalink:$it" }
+                ?: item.vademecumDrugId?.takeIf { it.isNotBlank() }?.lowercase(Locale.ROOT)
                 ?: normalizeDrugSearchText(medName)
             if (key.isBlank()) return@forEach
             val existing = byKey[key]
@@ -85,6 +106,14 @@ fun deriveFrequentDoctorDrugs(
                     frequency = item.frequency.trim(),
                     duration = item.duration.trim(),
                     instructions = item.instructions.trim(),
+                    quantity = item.quantity.coerceIn(1, 99),
+                    commercialName = item.commercialName?.trim()?.takeIf { it.isNotEmpty() },
+                    presentation = item.presentation?.trim()?.takeIf { it.isNotEmpty() },
+                    laboratory = item.laboratory?.trim()?.takeIf { it.isNotEmpty() },
+                    farmalinkCodProducto = item.farmalinkCodProducto?.trim()?.takeIf { it.isNotEmpty() },
+                    catalogCountry = item.catalogCountry?.trim()?.takeIf { it.isNotEmpty() },
+                    catalogItemId = item.catalogItemId?.trim()?.takeIf { it.isNotEmpty() },
+                    catalogVersion = item.catalogVersion?.trim()?.takeIf { it.isNotEmpty() },
                     count = 1,
                 )
             } else {
@@ -110,6 +139,14 @@ fun deriveFrequentDoctorDrugs(
                 duration = acc.duration,
                 instructions = acc.instructions,
                 usageCount = acc.count,
+                quantity = acc.quantity,
+                commercialName = acc.commercialName,
+                presentation = acc.presentation,
+                laboratory = acc.laboratory,
+                farmalinkCodProducto = acc.farmalinkCodProducto,
+                catalogCountry = acc.catalogCountry,
+                catalogItemId = acc.catalogItemId,
+                catalogVersion = acc.catalogVersion,
             )
         }
 }
@@ -401,4 +438,175 @@ fun evaluatePrescriptionReadiness(
         blocker = PrescriptionReadinessBlocker.NONE,
         validItemCount = filledItems.size,
     )
+}
+
+/**
+ * Result of verifying whether an Argentine presentation's active ingredient maps uniquely to a
+ * validated Vademécum monograph. Fail-closed: when [isVerified] is false, dosing is never preloaded.
+ */
+data class VerifiedVademecumMapping(
+    val matchedIngredient: VademecumIngredientSuggestion? = null,
+    val dosingPrefill: VademecumDosingPrefill = VademecumDosingPrefill(),
+    val isVerified: Boolean = false,
+)
+
+private val COMBINATION_INGREDIENT_REGEX = Regex("""[+/,]|\b(?:con|y|e)\b""", RegexOption.IGNORE_CASE)
+
+private val PHARMACEUTICAL_SALT_TOKENS = setOf(
+    "maleato",
+    "potasico",
+    "potasica",
+    "sodico",
+    "sodica",
+    "besilato",
+    "clorhidrato",
+    "calcica",
+    "calcico",
+    "trihidrato",
+    "dihidrato",
+    "monohidrato",
+    "anhidro",
+    "anhidra",
+    "magnesico",
+    "magnesica",
+    "fumarato",
+    "tartrato",
+    "hemitartrato",
+    "mesilato",
+    "succinato",
+    "fosfato",
+    "sulfato",
+    "bromhidrato",
+    "citrato",
+    "acetato",
+    "propionato",
+    "valerato",
+    "dipropionato",
+    "base",
+    "sodio",
+    "potasio",
+    "calcio",
+    "magnesio",
+    "estolato",
+    "etilsuccinato",
+    "trometamol",
+    "lisina",
+    "arginina",
+    "olamina",
+    "dietilamina",
+    "axetil",
+    "proxetil",
+    "pivoxil",
+    "de",
+)
+
+private fun stripSingleIngredientSaltTokens(normalizedName: String): String {
+    val tokens = normalizedName.split(" ").filter { it.isNotEmpty() }
+    if (tokens.size <= 1) return normalizedName
+    val stripped = tokens.filterNot { it in PHARMACEUTICAL_SALT_TOKENS }
+    return if (stripped.isNotEmpty()) stripped.joinToString(" ") else normalizedName
+}
+
+/**
+ * Extracts a clean base-ingredient search query for Vademécum lookup when Farmalink's
+ * `principioActivo` carries a pharmaceutical salt (e.g. "ENALAPRIL MALEATO" -> "enalapril").
+ * Preserves multi-ingredient combinations verbatim so combinations are never reduced to one drug.
+ */
+fun extractBaseActiveIngredientQuery(principioActivo: String): String {
+    val normalized = normalizeDrugSearchText(principioActivo)
+    if (normalized.isEmpty()) return ""
+    if (COMBINATION_INGREDIENT_REGEX.containsMatchIn(normalized)) return normalized
+    return stripSingleIngredientSaltTokens(normalized)
+}
+
+/**
+ * Verifies whether [principioActivo] from an Argentine presentation maps uniquely to a validated
+ * Vademécum monograph in [candidates].
+ *
+ * Fail-closed rules:
+ * - Only `isValidatedMonograph == true` candidates are eligible.
+ * - Combinations (`+`, `/`, `,`) ONLY match an exact combination monograph (never a single drug).
+ * - Single ingredients match exact normalized INN/DCB first, then exact unique salt-stripped match.
+ * - Ambiguous (>1 match) or unmapped (0 matches) returns `isVerified = false` with empty prefill.
+ */
+fun resolveVerifiedVademecumMapping(
+    principioActivo: String,
+    candidates: List<VademecumIngredientSuggestion>,
+    locale: Locale = Locale.getDefault(),
+): VerifiedVademecumMapping {
+    val normalizedTarget = normalizeDrugSearchText(principioActivo)
+    if (normalizedTarget.isEmpty() || candidates.isEmpty()) {
+        return VerifiedVademecumMapping()
+    }
+    val validated = candidates.filter { it.isValidatedMonograph }
+    if (validated.isEmpty()) return VerifiedVademecumMapping()
+
+    fun normalizedNamesOf(sug: VademecumIngredientSuggestion): Set<String> = listOfNotNull(
+        sug.innEs,
+        sug.innEn,
+        sug.dcbPt,
+        VademecumGuardiaLocalizer.drugName(sug.innEs, sug.dcbPt, locale),
+    ).map(::normalizeDrugSearchText).filter { it.isNotEmpty() }.toSet()
+
+    val exactMatches = validated.filter { sug -> normalizedTarget in normalizedNamesOf(sug) }
+    val uniqueMatch = when {
+        exactMatches.size == 1 -> exactMatches.single()
+        exactMatches.size > 1 -> null
+        COMBINATION_INGREDIENT_REGEX.containsMatchIn(normalizedTarget) -> null
+        else -> {
+            val baseTarget = stripSingleIngredientSaltTokens(normalizedTarget)
+            if (baseTarget.isEmpty()) {
+                null
+            } else {
+                val saltMatches = validated.filter { sug ->
+                    normalizedNamesOf(sug).any { candName ->
+                        !COMBINATION_INGREDIENT_REGEX.containsMatchIn(candName) &&
+                            (candName == baseTarget || stripSingleIngredientSaltTokens(candName) == baseTarget)
+                    }
+                }
+                saltMatches.singleOrNull()
+            }
+        }
+    } ?: return VerifiedVademecumMapping()
+
+    val prefill = parseVademecumAdultDosing(
+        rawGuardiaAdultDosing = uniqueMatch.guardiaAdultDosing,
+        isValidatedMonograph = uniqueMatch.isValidatedMonograph,
+        locale = locale,
+    )
+    return VerifiedVademecumMapping(
+        matchedIngredient = uniqueMatch,
+        dosingPrefill = prefill,
+        isVerified = true,
+    )
+}
+
+/**
+ * Formats an optional reference PVP in Argentine pesos strictly when the backend exposes a
+ * positive finite number. Returns `null` when absent or invalid (never invents a price).
+ */
+fun formatArPvpReference(pvpReferenceArs: Double?): String? {
+    if (pvpReferenceArs == null || !pvpReferenceArs.isFinite() || pvpReferenceArs <= 0.0) {
+        return null
+    }
+    val formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("es-AR")).apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }
+    return "$ ${formatter.format(pvpReferenceArs)}"
+}
+
+/**
+ * Returns true when the active regimen evaluation includes a `NO DAR` contraindication alert
+ * requiring an explicit physician confirmation before emitting.
+ */
+fun hasNoDarAlert(
+    evaluation: RegimenEvaluationResult?,
+    locale: Locale = Locale.getDefault(),
+): Boolean {
+    if (evaluation == null) return false
+    if (evaluation.overallDecision == GuardiaDecisionTier.CONTRAINDICATED) return true
+    return SafetyAlertsModel.from(evaluation, locale).cards.any {
+        it.actionLabel == SafetyActionLabel.NO_DAR
+    }
 }
