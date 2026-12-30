@@ -1,5 +1,6 @@
 package com.autamedica.android.presentation.doctors.prescriptions
 
+import androidx.annotation.StringRes
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.ClinicalSeverity
 import com.autamedica.android.domain.model.GuardiaContextAlert
@@ -8,7 +9,44 @@ import com.autamedica.android.domain.model.GuardiaInteractionAlert
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.RegimenEvaluationResult
 import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
+import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import java.util.Locale
+
+/**
+ * Six clinician-action labels approved in issue #1431 and required inline on prescription alerts
+ * (issue #1474). Each label answers "what do I do?" with its condition on the same line.
+ */
+enum class SafetyActionLabel {
+    NO_DAR,
+    EVITAR,
+    NO_SIRVE,
+    AJUSTAR_DOSIS,
+    SEPARAR_HORARIOS,
+    VIGILAR,
+    ;
+
+    @StringRes
+    fun labelRes(): Int = when (this) {
+        NO_DAR -> R.string.rx_action_label_no_dar
+        EVITAR -> R.string.rx_action_label_evitar
+        NO_SIRVE -> R.string.rx_action_label_no_sirve
+        AJUSTAR_DOSIS -> R.string.rx_action_label_ajustar_dosis
+        SEPARAR_HORARIOS -> R.string.rx_action_label_separar_horarios
+        VIGILAR -> R.string.rx_action_label_vigilar
+    }
+
+    fun toSeverityBadgeLevel(): SeverityBadgeLevel = when (this) {
+        NO_DAR -> SeverityBadgeLevel.CONTRAINDICATED
+        EVITAR -> SeverityBadgeLevel.MAJOR
+        AJUSTAR_DOSIS,
+        SEPARAR_HORARIOS, -> SeverityBadgeLevel.INFO
+        NO_SIRVE,
+        VIGILAR, -> SeverityBadgeLevel.NEUTRAL
+    }
+
+    val isBlocking: Boolean
+        get() = this == NO_DAR || this == EVITAR
+}
 
 fun SafetyAlertKind.isDefaultExpandedAlert(): Boolean =
     this == SafetyAlertKind.CONTRAINDICATED || this == SafetyAlertKind.MAJOR
@@ -87,6 +125,10 @@ data class SafetyAlertCard(
     val sourceLines: List<String> = emptyList(),
     val suggestion: SafetyAlertSuggestion? = null,
     val suggestions: List<SafetyAlertSuggestion> = listOfNotNull(suggestion),
+    /** Approved action label (issue #1431) rendered inline alongside [inlineCondition]. */
+    val actionLabel: SafetyActionLabel = SafetyActionLabel.VIGILAR,
+    /** Concise single-line clinical condition rendered on the same line as [actionLabel]. */
+    val inlineCondition: String = "",
 )
 
 data class SafetyAlertCounts(
@@ -135,6 +177,19 @@ data class SafetyAlertsModel(
                     triggerCode = inter.interactionId,
                     locale = locale,
                 )
+                val resolvedActionLabel = classifySafetyActionLabel(
+                    kind = kind,
+                    actionText = action,
+                    consequenceText = consequence,
+                    adjustmentText = null,
+                )
+                val resolvedCondition = buildInlineCondition(
+                    actionLabel = resolvedActionLabel,
+                    actionText = action,
+                    consequenceText = consequence,
+                    adjustmentText = null,
+                    conditionHeader = null,
+                )
                 cards += SafetyAlertCard(
                     id = "int:${inter.interactionId}:${inter.leftDrugId}:${inter.rightDrugId}",
                     kind = kind,
@@ -153,6 +208,8 @@ data class SafetyAlertsModel(
                     sourceLines = sourceLines(inter.sourceChapterId, inter.sourcePages),
                     suggestion = interSuggestions.firstOrNull(),
                     suggestions = interSuggestions,
+                    actionLabel = resolvedActionLabel,
+                    inlineCondition = resolvedCondition,
                 )
             }
 
@@ -166,6 +223,12 @@ data class SafetyAlertsModel(
                 val message = cleanText(d.message)
                 val names = listOfNotNull(dup.drugAInnEs, dup.drugBInnEs)
                     .map { VademecumGuardiaLocalizer.drugName(it, locale = locale) }
+                val dupActionLabel = classifySafetyActionLabel(
+                    kind = SafetyAlertKind.DUPLICATION,
+                    actionText = message,
+                    consequenceText = message,
+                    adjustmentText = null,
+                )
                 cards += SafetyAlertCard(
                     id = "dup:$index:${dup.duplicationType}:${dup.sharedCode}",
                     kind = SafetyAlertKind.DUPLICATION,
@@ -176,6 +239,8 @@ data class SafetyAlertsModel(
                     detailConsequence = message,
                     detailAction = "",
                     drugNames = names,
+                    actionLabel = dupActionLabel,
+                    inlineCondition = firstSentence(message),
                 )
             }
 
@@ -218,6 +283,19 @@ data class SafetyAlertsModel(
                 triggerCode = ctx.conditionKey,
                 locale = locale,
             )
+            val resolvedActionLabel = classifySafetyActionLabel(
+                kind = kind,
+                actionText = action,
+                consequenceText = consequence,
+                adjustmentText = adjustment,
+            )
+            val resolvedCondition = buildInlineCondition(
+                actionLabel = resolvedActionLabel,
+                actionText = action,
+                consequenceText = consequence,
+                adjustmentText = adjustment,
+                conditionHeader = condition.takeIf { it.isNotBlank() },
+            )
             return SafetyAlertCard(
                 id = "ctx:${ctx.ruleId}:${ctx.targetDrugId}",
                 kind = kind,
@@ -233,6 +311,8 @@ data class SafetyAlertsModel(
                 sourceLines = sourceLines(ctx.sourceChapterId, ctx.sourcePages),
                 suggestion = ctxSuggestions.firstOrNull(),
                 suggestions = ctxSuggestions,
+                actionLabel = resolvedActionLabel,
+                inlineCondition = resolvedCondition,
             )
         }
 
@@ -253,6 +333,12 @@ data class SafetyAlertsModel(
                 val adrSuggestions = adrs.flatMap { adr ->
                     suggestionsFor(evaluation, listOf(adr.targetDrugId), adr.adrId, locale)
                 }.distinct()
+                val adrActionLabel = classifySafetyActionLabel(
+                    kind = SafetyAlertKind.ADR,
+                    actionText = action,
+                    consequenceText = reaction,
+                    adjustmentText = null,
+                )
                 SafetyAlertCard(
                     id = "adr:$index:${adrs.first().adrId}",
                     kind = SafetyAlertKind.ADR,
@@ -266,6 +352,8 @@ data class SafetyAlertsModel(
                     drugNames = names,
                     suggestion = adrSuggestions.firstOrNull(),
                     suggestions = adrSuggestions,
+                    actionLabel = adrActionLabel,
+                    inlineCondition = firstSentence(action.ifBlank { reaction }),
                 )
             }
         }
@@ -334,6 +422,79 @@ data class SafetyAlertsModel(
             RegexOption.IGNORE_CASE,
         )
         private val PAGE_REF = Regex("""\(\s*pp?\.\s*\d[\d,;\s\-–]*\)|\bpp?\.\s*\d[\d,;\-–]*""", RegexOption.IGNORE_CASE)
+
+        private val INEFFECTIVE_ACTION_REGEX = Regex(
+            """\b(?:ineficaz|ineficacia|inefic[aá]cia|no\s+sirve|n[aã]o\s+serve|no\s+antagoniza|n[aã]o\s+antagoniza|sin\s+efecto|sem\s+efeito|p[eé]rdida\s+total\s+de\s+eficacia|perda\s+total\s+de\s+efic[aá]cia|no\s+indicado\s+para\s+revertir|n[aã]o\s+indicado\s+para\s+reverter|antagonismo\s+completo|anula\s+(?:el|o)\s+efecto|anula\s+o\s+efeito)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        private val SEPARATE_SCHEDULE_REGEX = Regex(
+            """\b(?:separar|espaciar|espa[cç]ar|distanciar|intervalo\s+de\s+\d|horas?\s+(?:antes|despu[eé]s|ap[oó]s|depois)|\d+\s*h(?:oras?)?\s*(?:antes|despu[eé]s|ap[oó]s|depois|entre))\b""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        private val ADJUST_DOSE_REGEX = Regex(
+            """\b(?:ajustar\s+(?:la\s+|a\s+)?dos(?:is|e)|ajuste\s+de\s+dos(?:is|e)|reducir\s+(?:la\s+)?dosis|reduzir\s+(?:a\s+)?dose|reducir\s+a\s+\d|reduzir\s+para\s+\d|disminuir\s+(?:la\s+)?dosis|diminuir\s+(?:a\s+)?dose|dosis\s+m[aá]xima|dose\s+m[aá]xima|m[aá]x\.?\s*\d|iniciar\s+con\s+\d|iniciar\s+com\s+\d|mitad\s+de\s+(?:la\s+)?dosis|metade\s+da\s+dose)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        private val AVOID_VERB_REGEX = Regex(
+            """\b(?:evitar|contraindicad[oa]|no\s+administrar|n[aã]o\s+administrar|no\s+usar|n[aã]o\s+usar|suspender)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /**
+         * Maps an existing Guardia alert to one of the six approved physician action labels
+         * without altering underlying clinical text or severity gates.
+         */
+        internal fun classifySafetyActionLabel(
+            kind: SafetyAlertKind,
+            actionText: String,
+            consequenceText: String,
+            adjustmentText: String?,
+        ): SafetyActionLabel {
+            val combined = "$actionText $consequenceText"
+            val adj = adjustmentText.orEmpty()
+            return when {
+                INEFFECTIVE_ACTION_REGEX.containsMatchIn(combined) -> SafetyActionLabel.NO_SIRVE
+                SEPARATE_SCHEDULE_REGEX.containsMatchIn(actionText) ||
+                    SEPARATE_SCHEDULE_REGEX.containsMatchIn(adj) -> SafetyActionLabel.SEPARAR_HORARIOS
+                kind != SafetyAlertKind.CONTRAINDICATED && (
+                    ADJUST_DOSE_REGEX.containsMatchIn(actionText) ||
+                        (adj.isNotBlank() && !AVOID_VERB_REGEX.containsMatchIn(adj) && ADJUST_DOSE_REGEX.containsMatchIn(adj))
+                    ) -> SafetyActionLabel.AJUSTAR_DOSIS
+                kind == SafetyAlertKind.CONTRAINDICATED -> SafetyActionLabel.NO_DAR
+                kind == SafetyAlertKind.MAJOR || kind == SafetyAlertKind.DUPLICATION -> SafetyActionLabel.EVITAR
+                else -> SafetyActionLabel.VIGILAR
+            }
+        }
+
+        internal fun buildInlineCondition(
+            actionLabel: SafetyActionLabel,
+            actionText: String,
+            consequenceText: String,
+            adjustmentText: String?,
+            conditionHeader: String?,
+        ): String {
+            val primary = when (actionLabel) {
+                SafetyActionLabel.AJUSTAR_DOSIS ->
+                    adjustmentText?.takeIf { it.isNotBlank() } ?: actionText.ifBlank { consequenceText }
+                SafetyActionLabel.SEPARAR_HORARIOS ->
+                    actionText.ifBlank { adjustmentText.orEmpty() }.ifBlank { consequenceText }
+                SafetyActionLabel.NO_DAR,
+                SafetyActionLabel.EVITAR,
+                SafetyActionLabel.NO_SIRVE,
+                SafetyActionLabel.VIGILAR, ->
+                    actionText.ifBlank { consequenceText }
+            }
+            val concise = firstSentence(primary)
+            val header = conditionHeader?.trim().orEmpty()
+            return if (header.isNotBlank() && concise.isNotBlank() && !concise.contains(header, ignoreCase = true)) {
+                firstSentence("$header: $concise")
+            } else {
+                concise.ifBlank { header }
+            }
+        }
 
         internal fun cleanText(raw: String): String {
             var t = raw

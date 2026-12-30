@@ -21,6 +21,7 @@ import com.autamedica.android.domain.model.RegimenDrugInput
 import com.autamedica.android.domain.model.RegimenEvaluationRequest
 import com.autamedica.android.domain.model.RegimenEvaluationResult
 import com.autamedica.android.domain.model.VademecumCatalogItem
+import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.canAddClinicalMedication
 import com.autamedica.android.domain.repository.PrescriptionRepository
@@ -32,6 +33,7 @@ import com.autamedica.android.presentation.doctors.common.PatientSelectorControl
 import com.autamedica.android.presentation.doctors.common.PatientSelectorUiState
 import com.autamedica.android.presentation.doctors.common.PrescriptionErrorMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -65,6 +67,10 @@ data class PrescriptionItemFormState(
     val duration: String = "",
     val instructions: String = "",
     val vademecumDrugId: String? = null,
+    val vademecumAdultDosingReference: String? = null,
+    val renalAdjustmentSummary: String = "",
+    val hepaticAdjustmentSummary: String = "",
+    val pregnancyLactationSummary: String = "",
 )
 
 /**
@@ -168,6 +174,16 @@ data class DoctorPrescriptionsUiState(
     val evaluationGeneration: Long = 0L,
     val lastDrugReplacement: AppliedDrugReplacement? = null,
     val drugReplacementLog: List<String> = emptyList(),
+
+    // Three-tap drug-first search & doctor frequent shortcuts (Issue #1474)
+    val frequentDrugs: List<FrequentDoctorDrug> = emptyList(),
+    val drugSearchQuery: String = "",
+    val drugSearchResults: List<VademecumIngredientSuggestion> = emptyList(),
+    val isSearchingDrugs: Boolean = false,
+    val drugSearchError: Boolean = false,
+    val drugSearchLastQuery: String = "",
+    val drugSearchCorrectedQuery: String? = null,
+    val drugSearchResolvedBrand: String? = null,
 ) {
     val allComedications: List<RegimenDrugInput>
         get() = baselineComedications + manualComedications
@@ -193,6 +209,8 @@ class DoctorPrescriptionsViewModel private constructor(
 
     private var regimenEvalJob: Job? = null
     private var ingredientSearchJob: Job? = null
+    private var drugSearchJob: Job? = null
+    private var drugSearchRequestId: Long = 0L
     private var comedicationSearchJob: Job? = null
     private var comedicationSearchRequestId: Long = 0L
     private var validationTriggerCounter: Long = 0L
@@ -236,6 +254,7 @@ class DoctorPrescriptionsViewModel private constructor(
                             isLoading = false,
                             prescriptions = list,
                             filteredPrescriptions = filtered,
+                            frequentDrugs = deriveFrequentDoctorDrugs(list),
                             totalCount = total,
                             activeCount = active,
                             draftCount = draft,
@@ -378,6 +397,8 @@ class DoctorPrescriptionsViewModel private constructor(
         }
         initializedForm = form
         selectorController.resetForNewForm()
+        drugSearchJob?.cancel()
+        drugSearchRequestId++
         comedicationSearchJob?.cancel()
         comedicationSearchRequestId++
         val hasPreselected = preselectedPatientId.isNotBlank()
@@ -405,6 +426,13 @@ class DoctorPrescriptionsViewModel private constructor(
                     manualComedicationInput = "",
                     patientSafetyContext = GuardiaPatientContextInput(),
                     ingredientSuggestionsByIndex = emptyMap(),
+                    drugSearchQuery = "",
+                    drugSearchResults = emptyList(),
+                    isSearchingDrugs = false,
+                    drugSearchError = false,
+                    drugSearchLastQuery = "",
+                    drugSearchCorrectedQuery = null,
+                    drugSearchResolvedBrand = null,
                     comedicationSuggestions = emptyList(),
                     isSearchingComedications = false,
                     comedicationSearchError = false,
@@ -615,16 +643,292 @@ class DoctorPrescriptionsViewModel private constructor(
         triggerFullTreatmentEvaluation()
     }
 
-    fun onSelectVademecumIngredient(index: Int, suggestion: VademecumIngredientSuggestion) {
-        updateItemAt(index) {
+    fun onDrugSearchQueryChanged(query: String, locale: Locale = Locale.getDefault()) {
+        val clean = query.trim()
+        _uiState.update { it.copy(drugSearchQuery = query) }
+        if (clean.length < 2) {
+            drugSearchJob?.cancel()
+            drugSearchRequestId++
+            _uiState.update {
+                it.copy(
+                    drugSearchResults = emptyList(),
+                    isSearchingDrugs = false,
+                    drugSearchError = false,
+                    drugSearchLastQuery = "",
+                    drugSearchCorrectedQuery = null,
+                    drugSearchResolvedBrand = null,
+                )
+            }
+            return
+        }
+        executeDrugSearch(clean, locale)
+    }
+
+    fun onClearDrugSearch() {
+        drugSearchJob?.cancel()
+        drugSearchRequestId++
+        _uiState.update {
             it.copy(
-                medicationName = suggestion.innEs,
-                genericName = suggestion.innEs,
-                vademecumDrugId = suggestion.id,
+                drugSearchQuery = "",
+                drugSearchResults = emptyList(),
+                isSearchingDrugs = false,
+                drugSearchError = false,
+                drugSearchLastQuery = "",
+                drugSearchCorrectedQuery = null,
+                drugSearchResolvedBrand = null,
+            )
+        }
+    }
+
+    fun onRetryDrugSearch(locale: Locale = Locale.getDefault()) {
+        val clean = _uiState.value.drugSearchQuery.trim()
+        if (clean.length < 2) return
+        executeDrugSearch(clean, locale)
+    }
+
+    private fun executeDrugSearch(cleanQuery: String, locale: Locale) {
+        drugSearchJob?.cancel()
+        val requestId = ++drugSearchRequestId
+        _uiState.update {
+            it.copy(
+                isSearchingDrugs = true,
+                drugSearchError = false,
+                drugSearchCorrectedQuery = null,
+                drugSearchResolvedBrand = null,
+            )
+        }
+        drugSearchJob = viewModelScope.launch {
+            val primaryResult = prescriptionRepository.searchVademecumIngredients(cleanQuery, limit = 12)
+            currentCoroutineContext().ensureActive()
+            primaryResult
+                .onSuccess { directList ->
+                    if (directList.isNotEmpty()) {
+                        val ranked = rankVademecumIngredientSuggestions(cleanQuery, directList, locale, limit = 8)
+                        _uiState.update { current ->
+                            if (drugSearchRequestId != requestId) current
+                            else current.copy(
+                                drugSearchResults = ranked,
+                                isSearchingDrugs = false,
+                                drugSearchError = false,
+                                drugSearchLastQuery = cleanQuery,
+                                drugSearchCorrectedQuery = null,
+                                drugSearchResolvedBrand = null,
+                            )
+                        }
+                        return@onSuccess
+                    }
+
+                    val brandMatch = resolveBrandMatchForVademecum(cleanQuery)
+                    if (brandMatch != null) {
+                        val brandList = prescriptionRepository
+                            .searchVademecumIngredients(brandMatch.option.name, limit = 12)
+                            .getOrNull()
+                            .orEmpty()
+                        currentCoroutineContext().ensureActive()
+                        if (brandList.isNotEmpty()) {
+                            val ranked = rankVademecumIngredientSuggestions(
+                                rawQuery = brandMatch.option.name,
+                                suggestions = brandList,
+                                locale = locale,
+                                limit = 8,
+                            )
+                            _uiState.update { current ->
+                                if (drugSearchRequestId != requestId) current
+                                else current.copy(
+                                    drugSearchResults = ranked,
+                                    isSearchingDrugs = false,
+                                    drugSearchError = false,
+                                    drugSearchLastQuery = cleanQuery,
+                                    drugSearchCorrectedQuery = brandMatch.option.name,
+                                    drugSearchResolvedBrand = brandMatch.matchedBrand,
+                                )
+                            }
+                            return@onSuccess
+                        }
+                    }
+
+                    val corrected = suggestTypoCorrectedQuery(cleanQuery)
+                    if (corrected != null) {
+                        val fallbackList = prescriptionRepository
+                            .searchVademecumIngredients(corrected, limit = 12)
+                            .getOrNull()
+                            .orEmpty()
+                        currentCoroutineContext().ensureActive()
+                        if (fallbackList.isNotEmpty()) {
+                            val ranked = rankVademecumIngredientSuggestions(
+                                rawQuery = corrected,
+                                suggestions = fallbackList,
+                                locale = locale,
+                                limit = 8,
+                            )
+                            _uiState.update { current ->
+                                if (drugSearchRequestId != requestId) current
+                                else current.copy(
+                                    drugSearchResults = ranked,
+                                    isSearchingDrugs = false,
+                                    drugSearchError = false,
+                                    drugSearchLastQuery = cleanQuery,
+                                    drugSearchCorrectedQuery = corrected,
+                                    drugSearchResolvedBrand = null,
+                                )
+                            }
+                            return@onSuccess
+                        }
+                    }
+
+                    _uiState.update { current ->
+                        if (drugSearchRequestId != requestId) current
+                        else current.copy(
+                            drugSearchResults = emptyList(),
+                            isSearchingDrugs = false,
+                            drugSearchError = false,
+                            drugSearchLastQuery = cleanQuery,
+                            drugSearchCorrectedQuery = null,
+                            drugSearchResolvedBrand = null,
+                        )
+                    }
+                }
+                .onFailure {
+                    currentCoroutineContext().ensureActive()
+                    _uiState.update { current ->
+                        if (drugSearchRequestId != requestId) current
+                        else current.copy(
+                            drugSearchResults = emptyList(),
+                            isSearchingDrugs = false,
+                            drugSearchError = true,
+                            drugSearchLastQuery = cleanQuery,
+                            drugSearchCorrectedQuery = null,
+                            drugSearchResolvedBrand = null,
+                        )
+                    }
+                }
+        }
+    }
+
+    /**
+     * One-tap selection of a physician's recent/frequent drug shortcut.
+     * Preloads its validated posology and immediately runs full-treatment Guardia evaluation.
+     */
+    fun onSelectFrequentDoctorDrug(drug: FrequentDoctorDrug, index: Int = 0) {
+        drugSearchJob?.cancel()
+        drugSearchRequestId++
+        _uiState.update { current ->
+            val mutableItems = current.items.ifEmpty { listOf(PrescriptionItemFormState()) }.toMutableList()
+            val safeIndex = index.coerceIn(0, mutableItems.lastIndex)
+            mutableItems[safeIndex] = PrescriptionItemFormState(
+                medicationName = drug.medicationName,
+                genericName = drug.genericName,
+                dosage = drug.dosage,
+                frequency = drug.frequency,
+                duration = drug.duration,
+                instructions = drug.instructions,
+                vademecumDrugId = drug.vademecumDrugId,
+            )
+            current.copy(
+                items = mutableItems,
+                drugSearchQuery = "",
+                drugSearchResults = emptyList(),
+                isSearchingDrugs = false,
+                drugSearchError = false,
+                drugSearchLastQuery = "",
+                drugSearchCorrectedQuery = null,
+                drugSearchResolvedBrand = null,
+                ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - safeIndex,
+                regimenEvaluation = null,
+                evaluationGeneration = current.evaluationGeneration + 1,
+                createError = null,
+                createErrorResId = null,
+                createErrorArgs = emptyList(),
+                createErrorAction = ClinicalErrorAction.NONE,
+                validationError = null,
+            )
+        }
+        triggerFullTreatmentEvaluation()
+    }
+
+    fun onUseFreeTextDrug(rawName: String, index: Int = 0) {
+        val clean = rawName.trim()
+        if (clean.isBlank()) return
+        drugSearchJob?.cancel()
+        drugSearchRequestId++
+        updateItemAt(index) {
+            PrescriptionItemFormState(
+                medicationName = clean,
+                genericName = clean,
+                vademecumDrugId = null,
             )
         }
         _uiState.update { current ->
             current.copy(
+                drugSearchQuery = "",
+                drugSearchResults = emptyList(),
+                isSearchingDrugs = false,
+                drugSearchError = false,
+                drugSearchLastQuery = "",
+                drugSearchCorrectedQuery = null,
+                drugSearchResolvedBrand = null,
+                regimenEvaluation = null,
+                evaluationGeneration = current.evaluationGeneration + 1,
+            )
+        }
+        triggerFullTreatmentEvaluation()
+    }
+
+    fun onSelectVademecumIngredient(
+        index: Int,
+        suggestion: VademecumIngredientSuggestion,
+        locale: Locale = Locale.getDefault(),
+    ) {
+        val displayName = VademecumGuardiaLocalizer.drugName(
+            innEs = suggestion.innEs,
+            dcbPt = suggestion.dcbPt,
+            locale = locale,
+        )
+        val prefill = parseVademecumAdultDosing(
+            rawGuardiaAdultDosing = suggestion.guardiaAdultDosing,
+            isValidatedMonograph = suggestion.isValidatedMonograph,
+            locale = locale,
+        )
+        drugSearchJob?.cancel()
+        drugSearchRequestId++
+        updateItemAt(index) { existing ->
+            val isSameDrug = existing.vademecumDrugId == suggestion.id ||
+                existing.medicationName.equals(displayName, ignoreCase = true)
+            existing.copy(
+                medicationName = displayName,
+                genericName = suggestion.innEs,
+                vademecumDrugId = suggestion.id,
+                dosage = if (isSameDrug) {
+                    existing.dosage.ifBlank { prefill.dosage }
+                } else {
+                    prefill.dosage
+                },
+                frequency = if (isSameDrug) {
+                    existing.frequency.ifBlank { prefill.frequency }
+                } else {
+                    prefill.frequency
+                },
+                duration = if (isSameDrug) {
+                    existing.duration.ifBlank { prefill.duration }
+                } else {
+                    prefill.duration
+                },
+                instructions = if (isSameDrug) existing.instructions else "",
+                vademecumAdultDosingReference = prefill.referenceText,
+                renalAdjustmentSummary = suggestion.renalAdjustmentSummary,
+                hepaticAdjustmentSummary = suggestion.hepaticAdjustmentSummary,
+                pregnancyLactationSummary = suggestion.pregnancyLactationSummary,
+            )
+        }
+        _uiState.update { current ->
+            current.copy(
+                drugSearchQuery = "",
+                drugSearchResults = emptyList(),
+                isSearchingDrugs = false,
+                drugSearchError = false,
+                drugSearchLastQuery = "",
+                drugSearchCorrectedQuery = null,
+                drugSearchResolvedBrand = null,
                 ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - index,
                 regimenEvaluation = null,
                 evaluationGeneration = current.evaluationGeneration + 1,
@@ -809,11 +1113,7 @@ class DoctorPrescriptionsViewModel private constructor(
 
     fun onClearMedicationSelection(index: Int = 0) {
         updateItemAt(index) {
-            it.copy(
-                medicationName = "",
-                genericName = "",
-                vademecumDrugId = null,
-            )
+            PrescriptionItemFormState()
         }
         _uiState.update { current ->
             current.copy(
