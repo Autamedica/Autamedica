@@ -22,6 +22,8 @@ import com.autamedica.android.domain.model.RenaperIdentity
 import com.autamedica.android.domain.model.RenaperSexId
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
+import com.autamedica.android.domain.model.WalletMovement
+import com.autamedica.android.domain.model.WalletTopupStatus
 import com.autamedica.android.domain.repository.AppointmentPaymentExecution
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.domain.repository.AuthRepository
@@ -614,6 +616,97 @@ class BricksThreePlacesViewModelTest {
             brProfileVm.viewModelScope.cancel()
         }
 
+    @Test
+    fun `wallet movements and locked credit load in Dashboard and Profile and topup never promises accreditation before webhook`() =
+        runTest(testDispatcher) {
+            val creditMovement = WalletMovement(
+                id = "mov-credit-1",
+                kind = "credit_grant",
+                amountCents = 2_000_000L,
+                balanceAfterCents = 2_500_000L,
+                currency = "ARS",
+                reason = "Crédito por consulta sin atención",
+                createdAt = "2026-12-29T18:30:00Z",
+            )
+            val walletRepo = FakeBricksWalletRepo(
+                currency = "ARS",
+                balanceCents = 2_500_000L,
+                lockedCreditCents = 500_000L,
+                movements = listOf(creditMovement),
+            )
+            val dashVm = DashboardViewModel(
+                appointmentRepository = FakeBricksAppointmentRepo(careCountry = "AR"),
+                authRepository = FakeBricksAuthRepo(syntheticArUser),
+                healthRepository = FakeBricksHealthRepo(),
+                telemedicineRepository = FakeBricksTelemedicineRepo(),
+                profileRepository = FakeBricksProfileRepo(syntheticArUser, careCountry = "AR"),
+                notificationRepository = FakeBricksNotificationRepo(),
+                walletRepository = walletRepo,
+            )
+            advanceUntilIdle()
+
+            assertThat(dashVm.uiState.value.walletBalanceCents).isEqualTo(2_500_000L)
+            assertThat(dashVm.uiState.value.walletLockedCreditCents).isEqualTo(500_000L)
+            assertThat(dashVm.uiState.value.walletMovements).containsExactly(creditMovement)
+
+            // Bricks topup returning approved WITHOUT webhook reconciliation must stay PENDING_WEBHOOK
+            dashVm.topupWallet(5000.0)
+            val session = dashVm.uiState.value.activeBricksPayment!!
+            walletRepo.bricksResult = Result.success(
+                BricksSubmissionResult(
+                    status = "approved",
+                    paymentId = "mp-unreconciled",
+                    amountCents = 500_000L,
+                    reconciled = false,
+                    credited = false,
+                ),
+            )
+            dashVm.submitTopupBricksPayment(session.idempotencyKey, syntheticFormData)
+            advanceUntilIdle()
+            assertThat(dashVm.uiState.value.walletTopupStatus).isEqualTo(WalletTopupStatus.PENDING_WEBHOOK)
+
+            // Bricks topup returning approved WITH webhook reconciliation & credited=true -> CONFIRMED_CREDITED
+            walletRepo.bricksResult = Result.success(
+                BricksSubmissionResult(
+                    status = "approved",
+                    paymentId = "mp-reconciled",
+                    amountCents = 500_000L,
+                    reconciled = true,
+                    credited = true,
+                ),
+            )
+            dashVm.submitTopupBricksPayment(session.idempotencyKey, syntheticFormData)
+            advanceUntilIdle()
+            assertThat(dashVm.uiState.value.walletTopupStatus).isEqualTo(WalletTopupStatus.CONFIRMED_CREDITED)
+
+            // Profile Checkout Pro topup (BRL) sets PENDING_WEBHOOK, never CONFIRMED_CREDITED
+            val brWalletRepo = FakeBricksWalletRepo(
+                currency = "BRL",
+                balanceCents = 5000L,
+                lockedCreditCents = 1000L,
+                movements = listOf(
+                    creditMovement.copy(id = "mov-br-1", currency = "BRL", amountCents = 5000L, balanceAfterCents = 5000L),
+                ),
+            )
+            val profileVm = ProfileViewModel(
+                profileRepository = FakeBricksProfileRepo(syntheticArUser, careCountry = "BR"),
+                walletRepository = brWalletRepo,
+                authRepository = FakeBricksAuthRepo(syntheticArUser),
+                renaperIdentityClient = FakeBricksRenaperClient(),
+                notificationRepository = FakeBricksNotificationRepo(),
+            )
+            advanceUntilIdle()
+            assertThat(profileVm.uiState.value.walletLockedCreditCents).isEqualTo(1000L)
+            assertThat(profileVm.uiState.value.walletMovements).hasSize(1)
+
+            profileVm.topupWallet(50.0)
+            advanceUntilIdle()
+            assertThat(profileVm.uiState.value.walletTopupStatus).isEqualTo(WalletTopupStatus.PENDING_WEBHOOK)
+
+            dashVm.viewModelScope.cancel()
+            profileVm.viewModelScope.cancel()
+        }
+
     // ── SYNTHETIC FAKES ─────────────────────────────────────────────────────
 
     private class FakeBricksAuthRepo(private val user: User) : AuthRepository {
@@ -753,15 +846,24 @@ class BricksThreePlacesViewModelTest {
     private class FakeBricksWalletRepo(
         private val currency: String,
         var balanceCents: Long,
+        var lockedCreditCents: Long = 0L,
+        var movements: List<WalletMovement> = emptyList(),
     ) : WalletRepository {
         var lastCheckoutProAmount: Double? = null
         var bricksResult: Result<BricksSubmissionResult> = Result.success(
-            BricksSubmissionResult(status = "approved", paymentId = "mp-w-1", reconciled = true),
+            BricksSubmissionResult(status = "approved", paymentId = "mp-w-1", reconciled = true, credited = true),
         )
 
         override suspend fun getWalletBalance(): Result<Long> = Result.success(balanceCents)
         override suspend fun getWalletBalanceDetails(): Result<WalletBalanceDetails> =
-            Result.success(WalletBalanceDetails(balanceCents, currency))
+            Result.success(
+                WalletBalanceDetails(
+                    availableCreditCents = balanceCents,
+                    currency = currency,
+                    lockedCreditCents = lockedCreditCents,
+                    movements = movements,
+                ),
+            )
         override suspend fun createTopupPreference(amount: Double): Result<String> {
             lastCheckoutProAmount = amount
             return Result.success("https://www.mercadopago.com.ar/checkout/wallet-fallback")

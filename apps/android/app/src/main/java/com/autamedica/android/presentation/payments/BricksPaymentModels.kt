@@ -319,4 +319,38 @@ object BricksPaymentPolicy {
         }
         return "ARS ${formatter.format(amountMinor / 100.0)}"
     }
+
+    /**
+     * Webhook-safe phase resolver for Bricks submissions:
+     * - Top-ups and mixed wallet payments NEVER display APPROVED until server
+     *   reconciliation (and wallet accreditation when applicable) is confirmed.
+     * - Funded-by-credit settlements are already settled atomically on the server.
+     */
+    fun resolveSubmissionPhase(
+        session: BricksPaymentSession,
+        submission: BricksSubmissionResult,
+    ): BricksContainerPhase {
+        if (submission.fundedByCredit) return BricksContainerPhase.APPROVED
+        val normalizedStatus = submission.status.trim().lowercase(Locale.ROOT)
+        return when {
+            session.context == BricksPaymentContext.WALLET_TOPUP -> when {
+                normalizedStatus == "approved" && submission.reconciled && submission.credited != false ->
+                    BricksContainerPhase.APPROVED
+                normalizedStatus in setOf("pending", "in_process", "authorized", "approved") ->
+                    BricksContainerPhase.PENDING_CONFIRMATION
+                else -> BricksContainerPhase.ERROR
+            }
+            session.isMixedWalletPayment -> when {
+                normalizedStatus == "approved" && submission.reconciled ->
+                    BricksContainerPhase.APPROVED
+                normalizedStatus in setOf("pending", "in_process", "authorized", "approved") ->
+                    BricksContainerPhase.PENDING_CONFIRMATION
+                else -> BricksContainerPhase.ERROR
+            }
+            normalizedStatus == "approved" -> BricksContainerPhase.APPROVED
+            normalizedStatus in setOf("pending", "in_process", "authorized") ->
+                BricksContainerPhase.PENDING_CONFIRMATION
+            else -> BricksContainerPhase.ERROR
+        }
+    }
 }

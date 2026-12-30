@@ -696,7 +696,10 @@ class AppointmentsViewModel @Inject constructor(
                     careCountry = state.careCountry,
                 )
             }
-            submission.copy(status = serverStatus)
+            submission.copy(
+                status = serverStatus,
+                reconciled = submission.reconciled || serverStatus == "approved",
+            )
         }
     }
 

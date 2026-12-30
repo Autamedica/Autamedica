@@ -179,6 +179,20 @@ fun WalletTopupDialog(
                             }
                         }
                     }
+
+                    Surface(
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.Colors.RxSurface,
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.wallet_topup_webhook_notice),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.RxText,
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                        )
+                    }
                 }
 
                 if (!errorMessage.isNullOrBlank()) {

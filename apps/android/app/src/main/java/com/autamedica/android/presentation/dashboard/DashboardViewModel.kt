@@ -15,6 +15,9 @@ import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.HealthRepository
 import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.domain.model.PortalNotification
+import com.autamedica.android.domain.model.WalletMovement
+import com.autamedica.android.domain.model.WalletReceiptFormatter
+import com.autamedica.android.domain.model.WalletTopupStatus
 import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.TelemedicineRepository
 import com.autamedica.android.domain.repository.WalletRepository
@@ -60,7 +63,11 @@ data class DashboardUiState(
     val showReserveBanner: Boolean = true,
     // Wallet
     val walletBalanceCents: Long = 0L,
+    val walletLockedCreditCents: Long = 0L,
     val walletCurrency: String? = null,
+    val walletMovements: List<WalletMovement> = emptyList(),
+    val isWalletRefreshing: Boolean = false,
+    val walletTopupStatus: WalletTopupStatus? = null,
     val freeConsultationsCount: Int = 0,
     val isWalletSheetOpen: Boolean = false,
     val isTopupDialogOpen: Boolean = false,
@@ -138,6 +145,35 @@ class DashboardViewModel @Inject constructor(
 
     fun setWalletSheetVisible(visible: Boolean) {
         _uiState.update { it.copy(isWalletSheetOpen = visible) }
+        if (visible) {
+            refreshWallet()
+        }
+    }
+
+    fun refreshWallet() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isWalletRefreshing = true) }
+            walletRepository.getWalletBalanceDetails().fold(
+                onSuccess = { details ->
+                    _uiState.update {
+                        it.copy(
+                            walletBalanceCents = details.availableCreditCents,
+                            walletLockedCreditCents = details.lockedCreditCents,
+                            walletCurrency = details.currency ?: it.walletCurrency,
+                            walletMovements = details.movements,
+                            isWalletRefreshing = false,
+                        )
+                    }
+                },
+                onFailure = {
+                    _uiState.update { it.copy(isWalletRefreshing = false) }
+                },
+            )
+        }
+    }
+
+    fun dismissWalletTopupStatus() {
+        _uiState.update { it.copy(walletTopupStatus = null) }
     }
 
     fun setTopupDialogVisible(visible: Boolean) {
@@ -186,12 +222,16 @@ class DashboardViewModel @Inject constructor(
             idempotencyKey = idempotencyKey,
             formData = formData,
         )
-        return result.onSuccess {
+        return result.onSuccess { submission ->
+            val topupStatus = WalletReceiptFormatter.resolveTopupWebhookStatus(submission)
+            _uiState.update { it.copy(walletTopupStatus = topupStatus) }
             walletRepository.getWalletBalanceDetails().onSuccess { details ->
                 _uiState.update {
                     it.copy(
                         walletBalanceCents = details.availableCreditCents,
+                        walletLockedCreditCents = details.lockedCreditCents,
                         walletCurrency = details.currency ?: it.walletCurrency,
+                        walletMovements = details.movements,
                     )
                 }
             }
@@ -206,16 +246,7 @@ class DashboardViewModel @Inject constructor(
 
     fun dismissTopupBricksPayment() {
         _uiState.update { it.copy(activeBricksPayment = null) }
-        viewModelScope.launch {
-            walletRepository.getWalletBalanceDetails().onSuccess { details ->
-                _uiState.update {
-                    it.copy(
-                        walletBalanceCents = details.availableCreditCents,
-                        walletCurrency = details.currency ?: it.walletCurrency,
-                    )
-                }
-            }
-        }
+        refreshWallet()
     }
 
     private fun launchWalletTopupCheckoutPro(amount: Double) {
@@ -229,6 +260,7 @@ class DashboardViewModel @Inject constructor(
                             isTopupLoading = false,
                             topupError = null,
                             isTopupDialogOpen = false,
+                            walletTopupStatus = WalletTopupStatus.PENDING_WEBHOOK,
                         )
                     }
                 },
@@ -333,7 +365,9 @@ class DashboardViewModel @Inject constructor(
                         userPhone = resolvedPhone,
                         userAvatarUrl = resolvedAvatar,
                         walletBalanceCents = balanceResult.getOrNull()?.availableCreditCents ?: current.walletBalanceCents,
+                        walletLockedCreditCents = balanceResult.getOrNull()?.lockedCreditCents ?: current.walletLockedCreditCents,
                         walletCurrency = balanceResult.getOrNull()?.currency,
+                        walletMovements = balanceResult.getOrNull()?.movements ?: current.walletMovements,
                     )
                 }
             }
