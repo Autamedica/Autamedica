@@ -850,6 +850,170 @@ export function renderEmailTemplateByType(input: EmailTemplateRenderInput): Rend
       break;
     }
 
+    case 'patient_wallet_credit_receipt': {
+      const currency = readStr(data, 'currency') || (isPt ? 'BRL' : 'ARS');
+      const amountCents = readNum(data, 'amount_cents');
+      const balanceAfterCents = readNum(data, 'balance_after_cents');
+      const amountFormatted = formatLocalizedCurrency(
+        amountCents !== null ? amountCents / 100 : feeAmount,
+        locale,
+        resolvedCountry,
+        currency,
+      );
+      const balanceFormatted = formatLocalizedCurrency(
+        balanceAfterCents !== null ? balanceAfterCents / 100 : null,
+        locale,
+        resolvedCountry,
+        currency,
+      );
+      const occurredAtRaw = readStr(data, 'occurred_at');
+      const occurredAtFormatted = occurredAtRaw
+        ? formatLocalizedAppointmentTime(occurredAtRaw, locale, resolvedCountry)
+        : '';
+      const expiresAtRaw = readStr(data, 'expires_at');
+      const expiresLabel = expiresAtRaw
+        ? formatLocalizedAppointmentTime(expiresAtRaw, locale, resolvedCountry)
+        : isPt
+          ? 'Sem prazo de validade'
+          : 'Sin vencimiento';
+      const receiptCode = readStr(data, 'receipt_code') || 'AM-CR';
+      const originCode = readStr(data, 'origin_code');
+      const supportEmail = readStr(data, 'support_email') || 'soporte@autamedica.com';
+
+      const originDescription = (() => {
+        if (originCode === 'unattended_appointment') {
+          return isPt
+            ? 'Consulta agendada não realizada'
+            : 'Consulta programada no realizada';
+        }
+        if (originCode === 'wallet_topup') {
+          return isPt
+            ? 'Recarga de saldo na carteira'
+            : 'Carga de saldo en tu billetera';
+        }
+        if (originCode === 'unattended_dispatch') {
+          return isPt
+            ? 'Consulta de plantão não realizada'
+            : 'Consulta de guardia no realizada';
+        }
+        if (originCode === 'mixed_payment_refund') {
+          return isPt
+            ? 'Restituição de saldo utilizado em consulta'
+            : 'Restitución de saldo utilizado en consulta';
+        }
+        if (originCode === 'consultation_credit_migration') {
+          return isPt
+            ? 'Conversão de crédito de consulta para saldo'
+            : 'Conversión de crédito de consulta a saldo';
+        }
+        return isPt
+          ? 'Acreditação de saldo na carteira AutaMedica'
+          : 'Acreditación de saldo en tu billetera AutaMedica';
+      })();
+
+      subject = isPt
+        ? `AutaMedica · Comprovante de saldo acreditado (${amountFormatted || currency})`
+        : `AutaMedica · Comprobante de saldo acreditado (${amountFormatted || currency})`;
+      title = isPt ? 'Comprovante de crédito na carteira' : 'Comprobante de saldo acreditado';
+      preheader = isPt
+        ? `Acreditamos ${amountFormatted || 'saldo'} na sua carteira AutaMedica. Código ${receiptCode}.`
+        : `Acreditamos ${amountFormatted || 'saldo'} en tu billetera AutaMedica. Comprobante ${receiptCode}.`;
+      intro = isPt ? `Olá, ${greetingName}.` : `Hola, ${greetingName}.`;
+      paragraphs = isPt
+        ? [
+            `Confirmamos o crédito de ${amountFormatted || 'saldo'} na sua carteira AutaMedica.`,
+            balanceFormatted ? `Saldo disponível atualizado: ${balanceFormatted}.` : '',
+            `Motivo: ${originDescription}.`,
+            occurredAtFormatted ? `Data e horário: ${occurredAtFormatted}.` : '',
+            `Código do comprovante: ${receiptCode}.`,
+            `Como usar: seu saldo é aplicado automaticamente na sua próxima consulta na AutaMedica (web ou app), na moeda ${currency}. Validade: ${expiresLabel}.`,
+            'Você também pode consultar este comprovante e todo o histórico de movimentos na sua carteira pelo portal quando quiser.',
+          ].filter(Boolean)
+        : [
+            `Te confirmamos la acreditación de ${amountFormatted || 'saldo'} en tu billetera AutaMedica.`,
+            balanceFormatted ? `Saldo disponible actualizado: ${balanceFormatted}.` : '',
+            `Motivo: ${originDescription}.`,
+            occurredAtFormatted ? `Fecha y hora: ${occurredAtFormatted}.` : '',
+            `Código de comprobante: ${receiptCode}.`,
+            `Cómo usarlo: tu saldo se aplica automáticamente en tu próxima consulta en AutaMedica (web o app), en moneda ${currency}. Vigencia: ${expiresLabel}.`,
+            'También podés consultar este comprobante y todos tus movimientos en tu portal cuando quieras.',
+          ].filter(Boolean);
+      note = isPt
+        ? `Se precisar de ajuda, escreva para ${supportEmail} informando o código ${receiptCode}.`
+        : `Si necesitás ayuda, escribinos a ${supportEmail} indicando el código ${receiptCode}.`;
+      actionLabel = isPt ? 'Ver minha carteira' : 'Ver mi billetera';
+      finalActionUrl = readStr(data, 'action_url') || 'https://patients.autamedica.com/patients/payments';
+      showPersonalSignature = false;
+      break;
+    }
+
+    case 'patient_wallet_reversal_receipt': {
+      const currency = readStr(data, 'currency') || (isPt ? 'BRL' : 'ARS');
+      const amountCents = readNum(data, 'amount_cents');
+      const balanceAfterCents = readNum(data, 'balance_after_cents');
+      const amountFormatted = formatLocalizedCurrency(
+        amountCents !== null ? amountCents / 100 : feeAmount,
+        locale,
+        resolvedCountry,
+        currency,
+      );
+      const balanceFormatted = formatLocalizedCurrency(
+        balanceAfterCents !== null ? balanceAfterCents / 100 : null,
+        locale,
+        resolvedCountry,
+        currency,
+      );
+      const occurredAtRaw = readStr(data, 'occurred_at');
+      const occurredAtFormatted = occurredAtRaw
+        ? formatLocalizedAppointmentTime(occurredAtRaw, locale, resolvedCountry)
+        : '';
+      const receiptCode = readStr(data, 'receipt_code') || 'AM-RV';
+      const originCode = readStr(data, 'origin_code');
+      const supportEmail = readStr(data, 'support_email') || 'soporte@autamedica.com';
+
+      const reversalReason =
+        originCode === 'external_refund_reversal'
+          ? isPt
+            ? 'Ajuste de saldo por estorno processado no seu meio de pagamento original'
+            : 'Ajuste de saldo por devolución procesada en tu medio de pago original'
+          : isPt
+            ? 'Ajuste registrado na sua carteira AutaMedica'
+            : 'Ajuste registrado en tu billetera AutaMedica';
+
+      subject = isPt
+        ? `AutaMedica · Comprovante de ajuste de saldo (${amountFormatted || currency})`
+        : `AutaMedica · Comprobante de ajuste de saldo (${amountFormatted || currency})`;
+      title = isPt ? 'Comprovante de ajuste de saldo' : 'Comprobante de ajuste de saldo';
+      preheader = isPt
+        ? `Registramos um ajuste de ${amountFormatted || 'saldo'} na sua carteira AutaMedica. Código ${receiptCode}.`
+        : `Registramos un ajuste de ${amountFormatted || 'saldo'} en tu billetera AutaMedica. Comprobante ${receiptCode}.`;
+      intro = isPt ? `Olá, ${greetingName}.` : `Hola, ${greetingName}.`;
+      paragraphs = isPt
+        ? [
+            `Registramos um ajuste de ${amountFormatted || 'saldo'} na sua carteira AutaMedica.`,
+            balanceFormatted ? `Saldo disponível atualizado: ${balanceFormatted}.` : '',
+            `Motivo: ${reversalReason}.`,
+            occurredAtFormatted ? `Data e horário: ${occurredAtFormatted}.` : '',
+            `Código do comprovante: ${receiptCode}.`,
+            'Você pode consultar o detalhamento atualizado dos seus movimentos na sua carteira pelo portal quando quiser.',
+          ].filter(Boolean)
+        : [
+            `Registramos un ajuste de ${amountFormatted || 'saldo'} en tu billetera AutaMedica.`,
+            balanceFormatted ? `Saldo disponible actualizado: ${balanceFormatted}.` : '',
+            `Motivo: ${reversalReason}.`,
+            occurredAtFormatted ? `Fecha y hora: ${occurredAtFormatted}.` : '',
+            `Código de comprobante: ${receiptCode}.`,
+            'Podés consultar el detalle actualizado de tus movimientos en tu portal cuando quieras.',
+          ].filter(Boolean);
+      note = isPt
+        ? `Se tiver dúvidas sobre este ajuste, escreva para ${supportEmail} informando o código ${receiptCode}.`
+        : `Si tenés consultas sobre este ajuste, escribinos a ${supportEmail} indicando el código ${receiptCode}.`;
+      actionLabel = isPt ? 'Ver movimentos' : 'Ver movimientos';
+      finalActionUrl = readStr(data, 'action_url') || 'https://patients.autamedica.com/patients/payments';
+      showPersonalSignature = false;
+      break;
+    }
+
     case 'newsletter': {
       const rawParagraphs = data.paragraphs;
       subject =
@@ -1119,6 +1283,81 @@ const CATALOG_TEMPLATE_SPECS: ReadonlyArray<{
       pt: {
         action_url: 'https://www.autamedica.com/patients/anamnesis',
         unsubscribe_url: 'https://www.autamedica.com/unsubscribe?user=demo-br',
+      },
+    },
+  },
+  {
+    jobType: 'patient_wallet_credit_receipt',
+    variables: [
+      'recipient_name',
+      'receipt_code',
+      'origin_code',
+      'amount_cents',
+      'balance_after_cents',
+      'currency',
+      'occurred_at',
+      'expires_at',
+      'support_email',
+      'action_url',
+    ],
+    sampleData: {
+      es: {
+        receipt_code: 'AM-CR-DEMO0001',
+        origin_code: 'unattended_appointment',
+        amount_cents: 2000000,
+        balance_after_cents: 2500000,
+        currency: 'ARS',
+        occurred_at: '2026-12-29T18:30:00Z',
+        expires_at: null,
+        support_email: 'soporte@autamedica.com',
+        action_url: 'https://patients.autamedica.com/patients/payments',
+      },
+      pt: {
+        receipt_code: 'AM-CR-DEMO0002',
+        origin_code: 'wallet_topup',
+        amount_cents: 7900,
+        balance_after_cents: 7900,
+        currency: 'BRL',
+        occurred_at: '2026-12-29T18:30:00Z',
+        expires_at: null,
+        support_email: 'soporte@autamedica.com',
+        action_url: 'https://patients.autamedica.com/patients/payments',
+      },
+    },
+  },
+  {
+    jobType: 'patient_wallet_reversal_receipt',
+    variables: [
+      'recipient_name',
+      'receipt_code',
+      'origin_code',
+      'amount_cents',
+      'balance_after_cents',
+      'currency',
+      'occurred_at',
+      'support_email',
+      'action_url',
+    ],
+    sampleData: {
+      es: {
+        receipt_code: 'AM-RV-DEMO0001',
+        origin_code: 'external_refund_reversal',
+        amount_cents: 2000000,
+        balance_after_cents: 0,
+        currency: 'ARS',
+        occurred_at: '2026-12-29T20:00:00Z',
+        support_email: 'soporte@autamedica.com',
+        action_url: 'https://patients.autamedica.com/patients/payments',
+      },
+      pt: {
+        receipt_code: 'AM-RV-DEMO0002',
+        origin_code: 'external_refund_reversal',
+        amount_cents: 7900,
+        balance_after_cents: 0,
+        currency: 'BRL',
+        occurred_at: '2026-12-29T20:00:00Z',
+        support_email: 'soporte@autamedica.com',
+        action_url: 'https://patients.autamedica.com/patients/payments',
       },
     },
   },
