@@ -8,7 +8,7 @@
 --
 -- GOVERNANCE GUARD:
 --   * Every new/updated row stays in publication_status = 'pending_clinical_approval'.
---   * 0 rows approved or published; existing 299 published rows remain untouched.
+--   * 0 rows approved or published; existing published baseline (299 replay / 648 qx) remains untouched.
 --   * Pre-existing CH-71 rows (FAM-INHIBIDORES-CINASA-ONCO, DRG-MIDOSTAURINA,
 --     DRG-RIBOCICLIB, DRG-VENETOCLAX, INT-T181-A5-064..068, CTX-T181-A5-036,
 --     ADR-T181-A5-027..029) are NOT mutated.
@@ -21,6 +21,20 @@ BEGIN;
 
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '120s';
+
+-- 0) Capture pre-existing approved_published baseline (299 in clean replay, 648 in qx).
+DO $capture_pub_baseline$
+DECLARE
+    v_pub_before int;
+BEGIN
+    SELECT count(*) INTO v_pub_before
+    FROM public.vademecum_active_ingredients
+    WHERE publication_status = 'approved_published';
+    IF v_pub_before NOT IN (299, 648) THEN
+        RAISE EXCEPTION 'CH-71 migration unexpected approved_published baseline before insert (expected 299 replay or 648 qx, got %)', v_pub_before;
+    END IF;
+    PERFORM set_config('autamedica.ch71_pub_before', v_pub_before::text, true);
+END $capture_pub_baseline$;
 
 -- 1) Update CH-71 chapter metadata (status='completed_validated', pending_clinical_approval).
 INSERT INTO public.vademecum_chapters (id, chapter_number, is_appendix, title, pdf_page_start, pdf_page_end, guardia_wave, guardia_domains, status, drugs_extracted, interactions_count, context_rules_count, adverse_rx_count, alternatives_count, validation_notes, bibliographic_ref, publication_status, content_hash) VALUES ('CH-71', 71, false, 'CAPÍTULO 71: Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía', 2587, 2651, 'wave_2_specialty_clinical', ARRAY['farmacoterapia_clínica_especialidad']::text[], 'completed_validated', 91, 77, 29, 27, 14, 'Extracción completa verificada de Cap. 71 (Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía, pp. PDF 2587-2651, Anton Wellstein; Giuseppe Giaccone; más entradas PK del Apéndice I pp. 2909, 2921, 2950, 2954, 2957-2959, 2961): inventario real congelado desde base previa (1 familia [FAM-INHIBIDORES-CINASA-ONCO], 3 fármacos [Midostaurina, Ribociclib, Venetoclax], 5 interacciones, 1 regla de contexto y 3 RAM preservados intactos con updated=0) hasta 16 familias (+15 nuevas), 91 principios activos primarios (+88 nuevos: 7 con dosis adulta numérica en Goodman 14e [Bortezomib, Talidomida, Lenalidomida, Temsirolimús, Imatinib, Regorafenib, Rucaparib], 75 con NULL en Goodman rellenados estrictamente desde etiquetas monoterapia de openFDA con set_id/fecha verificados, y 6 bloqueados explícitamente en NULL por carecer de dosis numérica en Goodman y de etiqueta monoterapia activa en openFDA/DailyMed [Mobocertinib, Infigratinib, Copanlisib, Umbralisib, Panobinostat, Omacetaxina]), 77 interacciones (+72 nuevas clasificadas con las seis etiquetas de acción médica #1431: 12 NO DAR, 18 EVITAR, 9 NO SIRVE, 14 AJUSTAR DOSIS, 6 SEPARAR HORARIOS, 13 VIGILAR; condición en la misma línea y mapeo documentado a severity_tier), 29 reglas de contexto paciente (+28 nuevas), 27 RAM (+24 nuevas) y 14 alternativas terapéuticas justificadas (+14 nuevas). Everolimus y Sirolimus (CH-39) reutilizados sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx, dose gate intacto).', 'Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 71: Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía, pp. PDF 2587–2651.', 'pending_clinical_approval', '0807a62280419712') ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, drugs_extracted = EXCLUDED.drugs_extracted, interactions_count = EXCLUDED.interactions_count, context_rules_count = EXCLUDED.context_rules_count, adverse_rx_count = EXCLUDED.adverse_rx_count, alternatives_count = EXCLUDED.alternatives_count, validation_notes = EXCLUDED.validation_notes, publication_status = CASE WHEN public.vademecum_chapters.content_hash IS DISTINCT FROM EXCLUDED.content_hash AND public.vademecum_chapters.publication_status = 'approved_published' THEN 'pending_clinical_approval' ELSE public.vademecum_chapters.publication_status END, approved_by = CASE WHEN public.vademecum_chapters.content_hash IS DISTINCT FROM EXCLUDED.content_hash AND public.vademecum_chapters.publication_status = 'approved_published' THEN NULL ELSE public.vademecum_chapters.approved_by END, approved_at = CASE WHEN public.vademecum_chapters.content_hash IS DISTINCT FROM EXCLUDED.content_hash AND public.vademecum_chapters.publication_status = 'approved_published' THEN NULL ELSE public.vademecum_chapters.approved_at END, content_hash = EXCLUDED.content_hash, updated_at = now();
@@ -288,6 +302,7 @@ DECLARE
     v_ch_ctx int;
     v_ch_adr int;
     v_ch_alt int;
+    v_pub_before int;
     v_pub_total int;
     v_new_pend int;
     v_new_goodman int;
@@ -310,10 +325,11 @@ BEGIN
             v_ch_status, v_ch_pub, v_ch_drugs, v_ch_ints, v_ch_ctx, v_ch_adr, v_ch_alt;
     END IF;
 
+    v_pub_before := current_setting('autamedica.ch71_pub_before')::int;
     SELECT count(*) INTO v_pub_total
     FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published';
-    IF v_pub_total <> 299 THEN
-        RAISE EXCEPTION 'CH-71 migration must publish 0 rows (expected 299 approved_published, got %)', v_pub_total;
+    IF v_pub_total <> v_pub_before OR v_pub_total NOT IN (299, 648) THEN
+        RAISE EXCEPTION 'CH-71 migration must publish 0 rows (expected unchanged baseline % [299 replay / 648 qx], got %)', v_pub_before, v_pub_total;
     END IF;
 
     SELECT

@@ -2578,7 +2578,11 @@ fun RxPreSubmitSummaryAndCtaBar(
             }
 
             if (filledItems.isNotEmpty()) {
-                RxOneLinePerMedicationSummary(filledItems = filledItems)
+                RxOneLinePerMedicationSummary(
+                    filledItems = filledItems,
+                    patientName = uiState.selectedPatient?.fullName,
+                    diagnosis = uiState.diagnosis.takeIf { it.isNotBlank() },
+                )
             }
 
             if (readinessHint != null && createErrorText == null) {
@@ -2605,6 +2609,8 @@ fun RxPreSubmitSummaryAndCtaBar(
 @Composable
 private fun RxOneLinePerMedicationSummary(
     filledItems: List<PrescriptionItemFormState>,
+    patientName: String? = null,
+    diagnosis: String? = null,
 ) {
     Surface(
         shape = AutamedicaTokens.Shapes.Tag,
@@ -2624,15 +2630,38 @@ private fun RxOneLinePerMedicationSummary(
         ) {
             filledItems.forEach { item ->
                 val medName = item.medicationName.ifBlank { item.genericName }.trim()
-                val line = listOf(medName, item.dosage, item.frequency, item.duration)
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .joinToString(" · ")
+                val qtyPart = if (item.catalogCountry.equals("AR", ignoreCase = true) || !item.farmalinkCodProducto.isNullOrBlank()) {
+                    pluralStringResource(R.plurals.rx_ar_quantity_unit, item.quantity, item.quantity)
+                } else {
+                    null
+                }
+                val line = listOfNotNull(
+                    medName,
+                    item.presentation?.trim()?.takeIf { it.isNotEmpty() },
+                    item.laboratory?.trim()?.takeIf { it.isNotEmpty() },
+                    qtyPart,
+                    item.dosage.trim().takeIf { it.isNotEmpty() },
+                    item.frequency.trim().takeIf { it.isNotEmpty() },
+                    item.duration.trim().takeIf { it.isNotEmpty() },
+                ).joinToString(" · ")
                 Text(
                     text = line,
                     style = AutamedicaTokens.Typography.Caption,
                     fontWeight = FontWeight.SemiBold,
                     color = DrugSelectorPalette.SkyText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val metaLine = listOfNotNull(
+                patientName?.trim()?.takeIf { it.isNotEmpty() },
+                diagnosis?.trim()?.takeIf { it.isNotEmpty() },
+            ).joinToString(" · ")
+            if (metaLine.isNotBlank()) {
+                Text(
+                    text = metaLine,
+                    style = AutamedicaTokens.Typography.Badge,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

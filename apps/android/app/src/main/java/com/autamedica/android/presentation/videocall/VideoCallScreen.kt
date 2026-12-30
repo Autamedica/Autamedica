@@ -831,6 +831,8 @@ fun VideoCallScreen(
                                     onAddItem = viewModel::addPrescriptionDraftItem,
                                     onRemoveItem = viewModel::removePrescriptionDraftItem,
                                     onResetDraft = viewModel::resetPrescriptionDraft,
+                                    onSearchArPresentations = viewModel::searchInCallArPresentations,
+                                    onSelectArPresentation = viewModel::selectInCallArPresentation,
                                     onSubmitPrescription = {
                                         viewModel.issueInCallPrescriptionItems(
                                             draftItems = uiState.prescriptionDraft.items,
@@ -848,6 +850,7 @@ fun VideoCallScreen(
                                         )
                                     },
                                     onDismiss = viewModel::closeClinicalRailFunction,
+                                    allergyAlerts = uiState.allergyAlerts,
                                 )
 
                                 ClinicalRailFunction.CERTIFICATE -> InCallCertificateGlassPanel(
@@ -910,6 +913,7 @@ fun VideoCallScreen(
                                         )
                                     },
                                     onDismiss = viewModel::closeClinicalRailFunction,
+                                    onToggleSuggestedPractice = viewModel::toggleOrderSuggestedPractice,
                                 )
 
                                 ClinicalRailFunction.CHART_SOAP -> ClinicalChartSoapGlassPanel(
