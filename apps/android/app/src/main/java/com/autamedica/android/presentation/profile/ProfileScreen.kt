@@ -76,12 +76,14 @@ fun ProfileScreen(
     onNavigateToVademecumValidator: (() -> Unit)? = null,
     viewModel: ProfileViewModel = hiltViewModel(),
     doctorDashboardViewModel: DoctorDashboardViewModel = hiltViewModel(),
+    publicProfileViewModel: DoctorPublicProfileViewModel = hiltViewModel(),
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val deletionMailto = stringResource(R.string.patient_deletion_mailto_url)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val doctorDashboardState by doctorDashboardViewModel.uiState.collectAsStateWithLifecycle()
+    val publicProfileState by publicProfileViewModel.uiState.collectAsStateWithLifecycle()
     val user = uiState.user
     var showPrivacy by remember { mutableStateOf(false) }
 
@@ -185,6 +187,18 @@ fun ProfileScreen(
                         onLastNameChange = viewModel::onLastNameChange,
                         onPhoneChange = viewModel::onPhoneChange,
                         onSave = viewModel::saveProfile,
+                    )
+                    DoctorPublicProfileCard(
+                        uiState = publicProfileState,
+                        onRetry = publicProfileViewModel::retry,
+                        onNavigateToVademecumValidator = onNavigateToVademecumValidator,
+                        onPublicProfileEnabledChanged = publicProfileViewModel::onPublicProfileEnabledChanged,
+                        onAcceptsConsultationsChanged = publicProfileViewModel::onAcceptsConsultationsChanged,
+                        onSocialInputChanged = publicProfileViewModel::onSocialInputChanged,
+                        onSocialInputNormalize = publicProfileViewModel::onSocialInputNormalize,
+                        onClearSocialInput = publicProfileViewModel::onClearSocialInput,
+                        onSocialConsentChanged = publicProfileViewModel::onSocialConsentChanged,
+                        onSave = publicProfileViewModel::saveChanges,
                     )
                 }
                 else -> {
