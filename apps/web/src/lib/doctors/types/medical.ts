@@ -167,6 +167,9 @@ export interface Prescription {
     effective_date: string;
     active_ingredient: string;
     presentation: string | null;
+    commercial_name?: string | null;
+    laboratory?: string | null;
+    farmalink_cod_producto?: string | null;
     sale_condition:
       | "otc"
       | "rx_simple"

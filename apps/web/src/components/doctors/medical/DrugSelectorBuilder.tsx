@@ -1,9 +1,18 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { motionDistance } from "@autamedica/ui";
-import { AlertCircle, BookOpen, Check, Plus, Search, ShieldAlert, X } from "lucide-react";
+import { AlertCircle, BookOpen, Check, Loader2, Plus, Search, ShieldAlert, X } from "lucide-react";
+
+interface FarmalinkArPresentationOption {
+  codProducto: string;
+  principioActivo: string;
+  marca: string | null;
+  presentacion: string;
+  laboratorio: string | null;
+  catalogVersion: string;
+}
 import {
   MotionStatePanel,
   getMotionTransition,
@@ -81,11 +90,70 @@ export function DrugSelectorBuilder({
   const [query, setQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(items[0]?.id ?? null);
+  const [arPresentations, setArPresentations] = useState<FarmalinkArPresentationOption[]>([]);
+  const [arPresentationsLoading, setArPresentationsLoading] = useState(false);
+  const [arPickerOptions, setArPickerOptions] = useState<FarmalinkArPresentationOption[]>([]);
+  const [arPickerLoading, setArPickerLoading] = useState(false);
+  const [arPickerRequestedFor, setArPickerRequestedFor] = useState<string | null>(null);
 
   const { matches: suggestions, exact, blocked, canAddCustom } = useMemo(
     () => countryDrugSearchState(query, country, 6, contraindications ?? []),
     [query, country, contraindications],
   );
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (
+      country !== "AR"
+      || loadingHistory
+      || blocked
+      || trimmed.length < 2
+      || typeof fetch !== "function"
+    ) {
+      setArPresentations([]);
+      setArPresentationsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setArPresentationsLoading(true);
+      void fetch(
+        `/api/doctors/prescriptions/ar-presentations?q=${encodeURIComponent(trimmed)}&limit=10`,
+        {
+          credentials: "include",
+          signal: controller.signal,
+        },
+      )
+        .then(async (response) => {
+          if (!response.ok) return [];
+          const json = (await response.json().catch(() => null)) as
+            | { success?: boolean; data?: { items?: FarmalinkArPresentationOption[] } }
+            | null;
+          return json?.success && Array.isArray(json.data?.items) ? json.data.items : [];
+        })
+        .then((results) => {
+          if (!controller.signal.aborted) {
+            setArPresentations(results);
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setArPresentations([]);
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setArPresentationsLoading(false);
+          }
+        });
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, country, loadingHistory, blocked]);
 
   const effectiveActiveItem =
     items.find((item) => item.id === activeId) ?? items[0] ?? null;
@@ -186,6 +254,123 @@ export function DrugSelectorBuilder({
     });
   };
 
+  const handleSelectArPresentation = (option: FarmalinkArPresentationOption, targetItemId?: string) => {
+    const cleanName = option.principioActivo.trim();
+    if (!cleanName) return;
+
+    const arFields: Partial<DrugChipItem> = {
+      name: cleanName,
+      catalogItemId: `farmalink:${option.codProducto}`,
+      catalogCountry: "AR",
+      catalogVersion: option.catalogVersion,
+      presentation: option.presentacion,
+      commercialName: option.marca ?? undefined,
+      laboratory: option.laboratorio ?? undefined,
+      farmalinkCodProducto: option.codProducto,
+      isCustomEntry: false,
+    };
+
+    if (targetItemId) {
+      onChange(
+        items.map((item) =>
+          item.id === targetItemId
+            ? {
+                ...item,
+                ...arFields,
+                dosage: item.dosage || option.presentacion,
+              }
+            : item,
+        ),
+      );
+      setActiveId(targetItemId);
+      setArPickerOptions([]);
+      setArPickerRequestedFor(null);
+      return;
+    }
+
+    const firstItem = items[0];
+    if (items.length === 1 && firstItem && !firstItem.name.trim()) {
+      const updated: DrugChipItem = {
+        ...firstItem,
+        ...arFields,
+        dosage: firstItem.dosage || option.presentacion,
+      };
+      onChange([updated]);
+      setActiveId(updated.id);
+    } else if (!allowMultiple) {
+      const updated: DrugChipItem = {
+        id: firstItem?.id ?? makeChipId(),
+        name: cleanName,
+        dosage: option.presentacion,
+        frequency: firstItem?.frequency ?? "",
+        duration: firstItem?.duration ?? "",
+        instructions: firstItem?.instructions ?? "",
+        ...arFields,
+      };
+      onChange([updated]);
+      setActiveId(updated.id);
+    } else {
+      const created: DrugChipItem = {
+        id: makeChipId(),
+        name: cleanName,
+        dosage: option.presentacion,
+        frequency: "",
+        duration: "",
+        instructions: "",
+        ...arFields,
+      };
+      onChange([...items, created]);
+      setActiveId(created.id);
+    }
+    setQuery("");
+    setDropdownOpen(false);
+    setArPresentations([]);
+  };
+
+  const handleSearchArPresentationsForActive = async () => {
+    const searchTerm = effectiveActiveItem?.name.trim() ?? "";
+    if (country !== "AR" || searchTerm.length < 2 || typeof fetch !== "function") return;
+    setArPickerLoading(true);
+    setArPickerRequestedFor(effectiveActiveItem?.id ?? null);
+    try {
+      const response = await fetch(
+        `/api/doctors/prescriptions/ar-presentations?q=${encodeURIComponent(searchTerm)}&limit=15`,
+        { credentials: "include" },
+      );
+      if (!response.ok) {
+        setArPickerOptions([]);
+        return;
+      }
+      const json = (await response.json().catch(() => null)) as
+        | { success?: boolean; data?: { items?: FarmalinkArPresentationOption[] } }
+        | null;
+      setArPickerOptions(json?.success && Array.isArray(json.data?.items) ? json.data.items : []);
+    } catch {
+      setArPickerOptions([]);
+    } finally {
+      setArPickerLoading(false);
+    }
+  };
+
+  const handleClearArPresentation = () => {
+    if (!effectiveActiveItem) return;
+    onChange(
+      items.map((item) =>
+        item.id === effectiveActiveItem.id
+          ? {
+              ...item,
+              farmalinkCodProducto: undefined,
+              commercialName: undefined,
+              laboratory: undefined,
+              catalogItemId: item.catalogItemId?.startsWith("farmalink:")
+                ? undefined
+                : item.catalogItemId,
+            }
+          : item,
+      ),
+    );
+  };
+
   const handleRemoveChip = (id: string) => {
     const remaining = items.filter((item) => item.id !== id);
     const firstRemaining = remaining[0];
@@ -211,9 +396,20 @@ export function DrugSelectorBuilder({
   const updateActiveField = (field: keyof Omit<DrugChipItem, "id">, value: string) => {
     if (!effectiveActiveItem) return;
     onChange(
-      items.map((item) =>
-        item.id === effectiveActiveItem.id ? { ...item, [field]: value } : item,
-      ),
+      items.map((item) => {
+        if (item.id !== effectiveActiveItem.id) return item;
+        if (field === "presentation" && item.farmalinkCodProducto && value !== item.presentation) {
+          return {
+            ...item,
+            [field]: value,
+            farmalinkCodProducto: undefined,
+            catalogItemId: item.catalogItemId?.startsWith("farmalink:")
+              ? undefined
+              : item.catalogItemId,
+          };
+        }
+        return { ...item, [field]: value };
+      }),
     );
   };
 
@@ -452,7 +648,41 @@ export function DrugSelectorBuilder({
           </motion.div>
         )}
 
-        {!loadingHistory && !blocked && dropdownOpen && query.trim().length >= 2 && suggestions.length === 0 && (
+        {!loadingHistory && !blocked && dropdownOpen && country === "AR" && (arPresentationsLoading || arPresentations.length > 0) && (
+          <div
+            data-testid="farmalink-ar-presentations-dropdown"
+            className="mt-1.5 overflow-hidden rounded-xl border border-sky-200 bg-white shadow-sm"
+          >
+            <div className="flex items-center justify-between bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-[#0284C7]">
+              <span>Presentaciones AR oficiales (Farmalink)</span>
+              {arPresentationsLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0EA5E9]" />}
+            </div>
+            {arPresentations.map((option) => (
+              <button
+                key={option.codProducto}
+                type="button"
+                onClick={() => handleSelectArPresentation(option)}
+                className="flex min-h-[48px] w-full items-center justify-between gap-2 border-t border-sky-100 px-3 py-2 text-left text-xs transition-colors hover:bg-sky-50/70 focus-visible:bg-sky-50 focus-visible:outline-none"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-slate-900">
+                    {option.principioActivo}
+                    {option.marca ? ` · ${option.marca}` : ""}
+                  </span>
+                  <span className="block truncate text-[11px] text-slate-600">
+                    {option.presentacion}
+                    {option.laboratorio ? ` · ${option.laboratorio}` : ""}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
+                  Cód. {option.codProducto}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!loadingHistory && !blocked && dropdownOpen && query.trim().length >= 2 && suggestions.length === 0 && !arPresentationsLoading && arPresentations.length === 0 && (
           <div className="mt-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
             {copy.noCatalogMatches}
           </div>
@@ -515,6 +745,88 @@ export function DrugSelectorBuilder({
               <span className="font-semibold text-[var(--au-accent-text)]">{copy.summary}: </span>
               {effectiveActiveItem.name ? `${effectiveActiveItem.name} — ` : ""}
               {posologyPreview}
+            </div>
+          )}
+
+          {/* Server-side Farmalink AR presentation binding for active drug */}
+          {country === "AR" && effectiveActiveItem.name.trim().length >= 2 && (
+            <div
+              data-testid="farmalink-ar-presentation-panel"
+              className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/50 p-3 text-xs"
+            >
+              {effectiveActiveItem.farmalinkCodProducto ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#0284C7] px-2 py-0.5 text-[10px] font-bold text-white">
+                      Farmalink AR · Cód. {effectiveActiveItem.farmalinkCodProducto}
+                    </span>
+                    <p className="mt-1 font-medium text-slate-800">
+                      {effectiveActiveItem.presentation}
+                      {effectiveActiveItem.commercialName ? ` · ${effectiveActiveItem.commercialName}` : ""}
+                      {effectiveActiveItem.laboratory ? ` (${effectiveActiveItem.laboratory})` : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleClearArPresentation}
+                    className="rounded-lg border border-sky-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0284C7] transition hover:bg-sky-50"
+                  >
+                    Cambiar presentación
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium text-slate-700">
+                      Seleccioná una presentación oficial AR (Farmalink) para emitir con código válido.
+                    </span>
+                    <button
+                      type="button"
+                      disabled={arPickerLoading}
+                      onClick={() => void handleSearchArPresentationsForActive()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0EA5E9] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-60"
+                    >
+                      {arPickerLoading ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Search className="h-3.5 w-3.5" />
+                      )}
+                      Buscar presentación AR
+                    </button>
+                  </div>
+                  {arPickerRequestedFor === effectiveActiveItem.id && !arPickerLoading && arPickerOptions.length === 0 && (
+                    <p className="text-[11px] text-slate-600">
+                      Sin presentaciones AR coincidentes en el catálogo servidor.
+                    </p>
+                  )}
+                  {arPickerRequestedFor === effectiveActiveItem.id && arPickerOptions.length > 0 && (
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-sky-200 bg-white">
+                      {arPickerOptions.map((option) => (
+                        <button
+                          key={option.codProducto}
+                          type="button"
+                          onClick={() => handleSelectArPresentation(option, effectiveActiveItem.id)}
+                          className="flex w-full items-center justify-between gap-2 border-b border-sky-100 px-3 py-2 text-left text-xs last:border-b-0 hover:bg-sky-50"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-semibold text-slate-900">
+                              {option.principioActivo}
+                              {option.marca ? ` · ${option.marca}` : ""}
+                            </span>
+                            <span className="block truncate text-[11px] text-slate-600">
+                              {option.presentacion}
+                              {option.laboratorio ? ` · ${option.laboratorio}` : ""}
+                            </span>
+                          </span>
+                          <span className="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
+                            Cód. {option.codProducto}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
