@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import com.autamedica.android.domain.model.ArPresentationOption
 import com.autamedica.android.domain.model.COMMON_MEDICATIONS
 import com.autamedica.android.domain.model.CURATED_DRUG_CATALOG
 import com.autamedica.android.domain.model.DrugCatalogOption
@@ -443,6 +444,61 @@ fun rankCatalogItemsFuzzy(
                 .thenBy { it.originalIndex },
         )
         .map { it.item }
+}
+
+private data class RankedArPresentation(
+    val option: ArPresentationOption,
+    val tier: Int,
+    val score: Int,
+    val originalIndex: Int,
+)
+
+/**
+ * Fuzzy relevance ranking for real Argentine presentations returned by
+ * `GET /api/doctors/prescriptions/ar-presentations` across commercial brand, active ingredient,
+ * presentation, and laboratory. Deduplicates by `codProducto`.
+ */
+fun rankArPresentationOptions(
+    rawQuery: String,
+    options: List<ArPresentationOption>,
+    limit: Int = 12,
+): List<ArPresentationOption> {
+    if (options.isEmpty() || limit <= 0) return emptyList()
+    val query = normalizeDrugSearchText(rawQuery)
+    val deduplicated = options.distinctBy { it.codProducto }
+    if (query.isEmpty()) return deduplicated.take(limit)
+
+    return deduplicated
+        .mapIndexed { idx, opt ->
+            val brandScore = opt.marca?.let { drugFuzzyMatchScore(query, it) } ?: Int.MAX_VALUE
+            val ingredientScore = drugFuzzyMatchScore(query, opt.principioActivo)
+            val presentationScore = drugFuzzyMatchScore(query, opt.presentacion)
+            val labScore = opt.laboratorio?.let { drugFuzzyMatchScore(query, it) } ?: Int.MAX_VALUE
+            val primaryScore = minOf(brandScore, ingredientScore)
+            val secondaryScore = minOf(presentationScore, labScore)
+            val tier = when {
+                primaryScore <= DIRECT_MATCH_MAX_SCORE -> 0
+                secondaryScore <= DIRECT_MATCH_MAX_SCORE -> 1
+                primaryScore < Int.MAX_VALUE -> 2
+                secondaryScore < Int.MAX_VALUE -> 3
+                else -> 4
+            }
+            RankedArPresentation(
+                option = opt,
+                tier = tier,
+                score = minOf(primaryScore, secondaryScore),
+                originalIndex = idx,
+            )
+        }
+        .sortedWith(
+            compareBy<RankedArPresentation> { it.tier }
+                .thenBy { it.score }
+                .thenComparator { a, b -> compareDrugAlphabetical(a.option.displayTitle, b.option.displayTitle) }
+                .thenComparator { a, b -> compareDrugAlphabetical(a.option.presentacion, b.option.presentacion) }
+                .thenBy { it.originalIndex },
+        )
+        .take(limit)
+        .map { it.option }
 }
 
 private const val SYNONYM_ONLY_MATCH_SCORE = 30

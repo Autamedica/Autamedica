@@ -831,6 +831,8 @@ fun VideoCallScreen(
                                     onAddItem = viewModel::addPrescriptionDraftItem,
                                     onRemoveItem = viewModel::removePrescriptionDraftItem,
                                     onResetDraft = viewModel::resetPrescriptionDraft,
+                                    onSearchArPresentations = viewModel::searchInCallArPresentations,
+                                    onSelectArPresentation = viewModel::selectInCallArPresentation,
                                     onSubmitPrescription = {
                                         viewModel.issueInCallPrescriptionItems(
                                             draftItems = uiState.prescriptionDraft.items,

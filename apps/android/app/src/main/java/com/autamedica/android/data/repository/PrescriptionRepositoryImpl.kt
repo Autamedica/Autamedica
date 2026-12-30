@@ -2,6 +2,7 @@ package com.autamedica.android.data.repository
 
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.remote.EdgeFunctionException
+import com.autamedica.android.domain.model.ArPresentationOption
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DEFAULT_PATIENT_SELECTOR_PAGE_SIZE
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
@@ -379,20 +380,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
         val firstItem = request.items.first()
         val itemsArray = buildJsonArray {
             for (item in request.items) {
-                add(buildJsonObject {
-                    put("name", item.medicationName)
-                    put("generic_name", item.genericName.ifBlank { item.medicationName })
-                    put("commercial_name", item.medicationName)
-                    put("trade_name", item.medicationName)
-                    put("quantity", 1)
-                    put("dosage", item.dosage)
-                    put("frequency", item.frequency)
-                    put("duration", item.duration)
-                    put("instructions", item.instructions)
-                    item.vademecumDrugId?.takeIf { it.isNotBlank() }?.let {
-                        put("vademecum_drug_id", it)
-                    }
-                })
+                add(buildPrescriptionItemJsonObject(item))
             }
         }
 
@@ -1195,6 +1183,14 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 val dur = itemObj["duration"]?.jsonPrimitive?.contentOrNull ?: ""
                 val instr = itemObj["instructions"]?.jsonPrimitive?.contentOrNull ?: ""
                 val vademecumId = itemObj["vademecum_drug_id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                val qty = itemObj["quantity"]?.jsonPrimitive?.intOrNull?.coerceIn(1, 99) ?: 1
+                val commercial = itemObj["commercial_name"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                val presentation = itemObj["presentation"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                val laboratory = itemObj["laboratory"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                val farmalinkCodProducto = itemObj["farmalink_cod_producto"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                val catalogCountry = itemObj["catalog_country"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                val catalogItemId = itemObj["catalog_item_id"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                val catalogVersion = itemObj["catalog_version"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
                 if (medName.isNotBlank()) {
                     parsedItems.add(
                         PrescriptionItem(
@@ -1205,6 +1201,14 @@ class PrescriptionRepositoryImpl @Inject constructor(
                             duration = dur.trim(),
                             instructions = instr.trim(),
                             vademecumDrugId = vademecumId,
+                            quantity = qty,
+                            commercialName = commercial,
+                            presentation = presentation,
+                            laboratory = laboratory,
+                            farmalinkCodProducto = farmalinkCodProducto,
+                            catalogCountry = catalogCountry,
+                            catalogItemId = catalogItemId,
+                            catalogVersion = catalogVersion,
                         )
                     )
                 }
@@ -1390,6 +1394,44 @@ class PrescriptionRepositoryImpl @Inject constructor(
         @SerialName("coverage_name") val coverageName: String? = null,
         @SerialName("sort_key") val sortKey: String? = null,
     )
+
+    override suspend fun searchArPresentations(
+        query: String,
+        limit: Int,
+    ): Result<List<ArPresentationOption>> {
+        val clean = query.trim().take(80)
+        if (clean.length < 2) return Result.success(emptyList())
+        return try {
+            val items = withContext(Dispatchers.IO) {
+                val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+                    ?: throw IllegalStateException("Sesión autenticada requerida")
+                val baseUrl = (BuildConfig.WEB_API_URL.trimEnd('/') + "/api/doctors/prescriptions/ar-presentations")
+                    .toHttpUrlOrNull()
+                    ?: throw IllegalStateException("Configuración de servicio inválida")
+                val url = baseUrl.newBuilder()
+                    .addQueryParameter("q", clean)
+                    .addQueryParameter("limit", limit.coerceIn(1, 25).toString())
+                    .build()
+                val req = Request.Builder()
+                    .url(url)
+                    .header("Authorization", "Bearer $accessToken")
+                    .header("Accept", "application/json")
+                    .get()
+                    .build()
+                val (statusCode, rawBody) = executeCancellableHttpCall(req)
+                if (statusCode !in 200..299) {
+                    throw IllegalStateException("No se pudieron consultar presentaciones AR (HTTP $statusCode)")
+                }
+                parseArPresentationsResponse(rawBody)
+            }
+            Result.success(items)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (err: Throwable) {
+            SecureLog.warn("[Prescriptions] AR presentations search failed: ${err.message}")
+            Result.failure(err)
+        }
+    }
 
     override suspend fun searchVademecumIngredients(
         query: String,
@@ -1816,4 +1858,102 @@ internal fun parseEventualPatientApiError(
             "No se pudo vincular el paciente por DNI. Verificá los datos e intentá nuevamente."
         },
     )
+}
+
+private val FARMALINK_CODE_REGEX = Regex("""^\d{1,12}$""")
+private val FARMALINK_ALL_ZERO_REGEX = Regex("""^0+$""")
+
+internal fun buildPrescriptionItemJsonObject(item: PrescriptionItem): JsonObject {
+    val isFarmalinkArItem = !item.farmalinkCodProducto.isNullOrBlank() ||
+        item.catalogCountry.equals("AR", ignoreCase = true) ||
+        item.catalogItemId?.startsWith("farmalink:", ignoreCase = true) == true
+    val safeQuantity = item.quantity.coerceIn(1, 99)
+    return buildJsonObject {
+        put("name", item.medicationName)
+        put("generic_name", item.genericName.ifBlank { item.medicationName })
+        if (isFarmalinkArItem) {
+            // For Farmalink AR items, only send commercial_name when the presentation has a brand
+            // so server-side rowMatchesCatalogItem never fails on generic rows (marca = null).
+            item.commercialName?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                put("commercial_name", it)
+                put("trade_name", it)
+            }
+        } else {
+            val commercial = item.commercialName?.trim()?.takeIf { it.isNotEmpty() } ?: item.medicationName
+            put("commercial_name", commercial)
+            put("trade_name", commercial)
+        }
+        put("quantity", safeQuantity)
+        put("dosage", item.dosage)
+        put("frequency", item.frequency)
+        put("duration", item.duration)
+        put("instructions", item.instructions)
+        item.presentation?.trim()?.takeIf { it.isNotEmpty() }?.let { put("presentation", it) }
+        item.laboratory?.trim()?.takeIf { it.isNotEmpty() }?.let { put("laboratory", it) }
+        item.farmalinkCodProducto?.trim()?.takeIf { it.isNotEmpty() }?.let { put("farmalink_cod_producto", it) }
+        item.catalogCountry?.trim()?.takeIf { it.isNotEmpty() }?.let { put("catalog_country", it) }
+        item.catalogItemId?.trim()?.takeIf { it.isNotEmpty() }?.let { put("catalog_item_id", it) }
+        item.catalogVersion?.trim()?.takeIf { it.isNotEmpty() }?.let { put("catalog_version", it) }
+        item.vademecumDrugId?.takeIf { it.isNotBlank() }?.let {
+            put("vademecum_drug_id", it)
+        }
+    }
+}
+
+internal fun parseArPresentationsResponse(rawBody: String): List<ArPresentationOption> {
+    val root = runCatching { Json.parseToJsonElement(rawBody) as? JsonObject }.getOrNull()
+        ?: return emptyList()
+    val isSuccess = (root["success"] as? JsonPrimitive)?.booleanOrNull == true ||
+        (root["success"] as? JsonPrimitive)?.contentOrNull == "true"
+    if (!isSuccess) return emptyList()
+
+    val dataObj = root["data"] as? JsonObject ?: return emptyList()
+    val itemsArr = dataObj["items"] as? JsonArray ?: return emptyList()
+    return itemsArr.mapNotNull { element ->
+        val obj = element as? JsonObject ?: return@mapNotNull null
+        val codProducto = (obj["codProducto"] as? JsonPrimitive)?.contentOrNull?.trim()
+            ?: (obj["cod_producto"] as? JsonPrimitive)?.contentOrNull?.trim()
+            ?: return@mapNotNull null
+        if (!FARMALINK_CODE_REGEX.matches(codProducto) || FARMALINK_ALL_ZERO_REGEX.matches(codProducto)) {
+            return@mapNotNull null
+        }
+        val principioActivo = (obj["principioActivo"] as? JsonPrimitive)?.contentOrNull?.trim()
+            ?: (obj["principio_activo"] as? JsonPrimitive)?.contentOrNull?.trim()
+            ?: return@mapNotNull null
+        if (principioActivo.isEmpty()) return@mapNotNull null
+
+        val presentacion = (obj["presentacion"] as? JsonPrimitive)?.contentOrNull?.trim()
+            ?: return@mapNotNull null
+        if (presentacion.isEmpty()) return@mapNotNull null
+
+        val catalogVersion = (obj["catalogVersion"] as? JsonPrimitive)?.contentOrNull?.trim()
+            ?: (obj["catalog_version"] as? JsonPrimitive)?.contentOrNull?.trim()
+            ?: return@mapNotNull null
+        if (catalogVersion.isEmpty()) return@mapNotNull null
+
+        val marca = (obj["marca"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+        val laboratorio = (obj["laboratorio"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+
+        // Only populate reference PVP when the endpoint explicitly exposes a valid positive number.
+        val rawPvp = listOf("pvpReferencia", "pvp_referencia", "pvpReferenceArs", "pvpArs", "pvp_ars", "pvp")
+            .firstNotNullOfOrNull { key ->
+                (obj[key] as? JsonPrimitive)?.doubleOrNull
+            }
+            ?.takeIf { it.isFinite() && it > 0.0 }
+        val pvpUpdatedAt = listOf("pvpUpdatedAt", "pvp_updated_at")
+            .firstNotNullOfOrNull { key ->
+                (obj[key] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+            }
+
+        ArPresentationOption(
+            codProducto = codProducto,
+            principioActivo = principioActivo,
+            marca = marca,
+            presentacion = presentacion,
+            laboratorio = laboratorio,
+            catalogVersion = catalogVersion,
+            pvpReferenceArs = rawPvp,
+            pvpUpdatedAt = pvpUpdatedAt,
+        )
+    }
 }

@@ -1,5 +1,6 @@
 package com.autamedica.android.presentation.videocall
 
+import com.autamedica.android.domain.model.ArPresentationOption
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.StudyType
 
@@ -30,10 +31,22 @@ enum class ClinicalRailFunction {
 
 data class InCallPrescriptionDraftItem(
     val medicationName: String = "",
+    val genericName: String = "",
     val dosage: String = "",
     val frequency: String = "",
     val duration: String = "",
     val instructions: String = "",
+    val quantity: Int = 1,
+    val commercialName: String? = null,
+    val presentation: String? = null,
+    val laboratory: String? = null,
+    val farmalinkCodProducto: String? = null,
+    val catalogCountry: String? = null,
+    val catalogItemId: String? = null,
+    val catalogVersion: String? = null,
+    val vademecumDrugId: String? = null,
+    val vademecumAdultDosingReference: String? = null,
+    val pvpReferenceArs: Double? = null,
 ) {
     val hasContent: Boolean
         get() = medicationName.isNotBlank() ||
@@ -49,6 +62,11 @@ data class InCallPrescriptionDraft(
     val notes: String = "",
     val lastIssuedCuir: String? = null,
     val errorMessage: String? = null,
+    val arPresentationResults: List<ArPresentationOption> = emptyList(),
+    val isSearchingArPresentations: Boolean = false,
+    val arSearchError: Boolean = false,
+    val arSearchLastQuery: String = "",
+    val arSearchTargetIndex: Int = 0,
 ) {
     val hasDraftContent: Boolean
         get() = items.any { it.hasContent } || diagnosis.isNotBlank() || notes.isNotBlank()
