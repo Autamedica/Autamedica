@@ -46,10 +46,14 @@ class FakeAuthRepository : AuthRepository {
 class FakeNotificationRepository : NotificationRepository {
     var registerResult: Result<Unit> = Result.success(Unit)
     var registeredToken: String? = null
+    val scheduledSyncForces = mutableListOf<Boolean>()
 
     override suspend fun registerFcmToken(token: String): Result<Unit> {
         registeredToken = token
         return registerResult
+    }
+    override fun scheduleFcmTokenSync(force: Boolean) {
+        scheduledSyncForces += force
     }
     override suspend fun clearFcmToken(): Result<Unit> = Result.success(Unit)
     override fun getCachedToken(): String? = registeredToken
@@ -105,6 +109,7 @@ class LoginViewModelTest {
         val viewModel = LoginViewModel(fakeRepo, fakeNotificationRepo)
 
         assertThat(viewModel.uiState.value.loggedInUser).isEqualTo(testUser)
+        assertThat(fakeNotificationRepo.scheduledSyncForces).containsExactly(true)
     }
 
     @Test
@@ -120,6 +125,7 @@ class LoginViewModelTest {
         assertThat(viewModel.uiState.value.isLoading).isFalse()
         assertThat(viewModel.uiState.value.error).isNull()
         assertThat(fakeRepo.lastLoginEmail).isEqualTo("test@autamedica.com")
+        assertThat(fakeNotificationRepo.scheduledSyncForces).containsExactly(true)
     }
 
     @Test

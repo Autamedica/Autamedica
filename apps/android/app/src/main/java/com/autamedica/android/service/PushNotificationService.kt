@@ -182,7 +182,10 @@ class PushNotificationService : FirebaseMessagingService() {
         val isMessage = parsedType == NotificationType.MESSAGE_NEW
         val isPrescription = parsedType == NotificationType.PRESCRIPTION_READY
 
-        val appointmentId = data["appointment_id"] ?: data["request_id"] ?: eventEntityId.takeIf { isCall || isAppointment }
+        val appointmentId = data["appointment_id"]
+            ?: data["appointmentId"]
+            ?: data["request_id"]
+            ?: eventEntityId.takeIf { isCall || isAppointment }
         val callId = data["call_id"] ?: eventEntityId.takeIf { isCall }
         val chatRoomId = data["chat_room_id"] ?: eventEntityId.takeIf { isMessage }
         val prescriptionId = data["prescription_id"] ?: eventEntityId.takeIf { isPrescription }

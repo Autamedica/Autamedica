@@ -23,7 +23,10 @@ class PatientProfileUxStateTest {
         val openedLocale = togglePatientProfileSection(null, PatientProfileSection.LANGUAGE_REGION)
         assertThat(openedLocale).isEqualTo(PatientProfileSection.LANGUAGE_REGION)
 
-        val switchedToPrivacy = togglePatientProfileSection(openedLocale, PatientProfileSection.PRIVACY)
+        val switchedToNotifications = togglePatientProfileSection(openedLocale, PatientProfileSection.NOTIFICATIONS)
+        assertThat(switchedToNotifications).isEqualTo(PatientProfileSection.NOTIFICATIONS)
+
+        val switchedToPrivacy = togglePatientProfileSection(switchedToNotifications, PatientProfileSection.PRIVACY)
         assertThat(switchedToPrivacy).isEqualTo(PatientProfileSection.PRIVACY)
 
         val collapsedPrivacy = togglePatientProfileSection(switchedToPrivacy, PatientProfileSection.PRIVACY)

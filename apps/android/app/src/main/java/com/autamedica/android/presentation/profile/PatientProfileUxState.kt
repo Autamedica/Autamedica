@@ -9,6 +9,7 @@ internal enum class PatientProfileSection {
     PERSONAL_DATA,
     IDENTITY,
     WALLET,
+    NOTIFICATIONS,
     PRIVACY,
 }
 

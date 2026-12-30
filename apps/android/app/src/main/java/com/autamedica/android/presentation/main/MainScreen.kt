@@ -182,6 +182,9 @@ fun MainScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         Timber.d("[Notifications] POST_NOTIFICATIONS permission granted=$granted")
+        if (granted) {
+            viewModel.refreshFcmToken()
+        }
     }
 
     LaunchedEffect(Unit) {

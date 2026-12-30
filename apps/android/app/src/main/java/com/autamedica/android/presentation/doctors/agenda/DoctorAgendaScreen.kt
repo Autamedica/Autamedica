@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,6 +90,7 @@ import java.time.LocalDate
 fun DoctorAgendaScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initialAppointmentId: String = "",
     onNavigateToVideoCall: (appointmentId: String) -> Unit = {},
     onNavigateToDoctorOnDemand: () -> Unit = {},
     onNavigateToCreatePrescription: (patientId: String) -> Unit = {},
@@ -98,6 +100,11 @@ fun DoctorAgendaScreen(
     viewModel: DoctorAgendaViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(initialAppointmentId) {
+        if (initialAppointmentId.isNotBlank()) {
+            viewModel.focusAppointment(initialAppointmentId)
+        }
+    }
     RefreshDoctorOnReturn(viewModel::refresh)
     DoctorLocale(uiState.access.profile?.countryCode) {
         if (!uiState.access.canPractice) {

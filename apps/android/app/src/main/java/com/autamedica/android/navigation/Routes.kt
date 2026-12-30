@@ -83,7 +83,9 @@ sealed interface Route {
     data object PatientCommunity : Route
 
     @Serializable
-    data object DoctorAgenda : Route
+    data class DoctorAgenda(
+        val appointmentId: String = "",
+    ) : Route
 
     @Serializable
     data object DoctorPrescriptions : Route
