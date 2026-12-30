@@ -75,11 +75,15 @@ fun AppNavHost(
         navController.currentBackStackEntryFlow.collect { backStackEntry ->
             if (consumed) return@collect
             val currentRoute = backStackEntry.destination.route
-            // A pending deep link is never consumed on Register, ForgotPassword
-            // or other unauthenticated screens. Only the authenticated landing
-            // route (Main) can release it after login/profile verification.
-            val isOnAuthenticatedLanding = currentRoute?.contains("Route.Main") == true
-            if (isOnAuthenticatedLanding) {
+            // A pending deep link is never consumed on Login, Register, ForgotPassword
+            // or guest PharmacyIntake screens. Once the user is inside any authenticated
+            // destination, release the deep link immediately.
+            val isUnauthenticatedScreen = currentRoute.isNullOrBlank() ||
+                currentRoute.contains("Route.Login") ||
+                currentRoute.contains("Route.Register") ||
+                currentRoute.contains("Route.ForgotPassword") ||
+                currentRoute.contains("Route.PharmacyIntake")
+            if (!isUnauthenticatedScreen) {
                 consumed = true
                 navController.navigate(route) {
                     launchSingleTop = true
@@ -259,7 +263,7 @@ private fun AppDestinations(
                     navController.navigate(Route.DoctorMedicalOrders)
                 },
                 onNavigateToDoctorAgenda = {
-                    navController.navigate(Route.DoctorAgenda)
+                    navController.navigate(Route.DoctorAgenda())
                 },
                 onNavigateToCreatePrescription = {
                     navController.navigate(Route.CreatePrescription(""))
@@ -424,8 +428,10 @@ private fun AppDestinations(
             )
         }
 
-        composable<Route.DoctorAgenda> {
+        composable<Route.DoctorAgenda> { backStackEntry ->
+            val route = backStackEntry.toRoute<Route.DoctorAgenda>()
             com.autamedica.android.presentation.doctors.agenda.DoctorAgendaScreen(
+                initialAppointmentId = route.appointmentId,
                 onBack = { navController.popBackStack() },
                 onNavigateToVideoCall = { targetId ->
                     val isRoom = targetId.startsWith("cf-room") || targetId.startsWith("room_")
