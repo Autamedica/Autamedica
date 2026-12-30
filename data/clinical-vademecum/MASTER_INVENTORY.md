@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-30T03:00:05.756651+00:00`
-- **Unidades completadas y validadas:** `20 / 78` (`25.64%`)
-- **Cobertura real por páginas:** `747 / 2982` págs (`25.05%`)
+- **Última validación:** `2026-12-30T04:03:13.541154+00:00`
+- **Unidades completadas y validadas:** `21 / 78` (`26.92%`)
+- **Cobertura real por páginas:** `776 / 2982` págs (`26.02%`)
 - **Oleada 1 (Guardia Crítica):** `17 / 25` capítulos
-- **Principios activos:** `757` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `607` aprobados por curaduría + `152` pendientes (`152` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Principios activos:** `782` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `627` aprobados por curaduría + `157` pendientes (`157` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `182` familias · `1200` interacciones · `600` reglas de contexto paciente · `412` RAM · `270` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `189` familias · `1267` interacciones · `624` reglas de contexto paciente · `430` RAM · `282` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -70,7 +70,7 @@
 | `CH-70` | `wave_2_specialty_clinical` | 2515–2586 (72p) | `in_progress` | 3 | 0 | 2 | 2 | 0 | CAPÍTULO 70: Citotóxicos y antimetabolitos |
 | `CH-71` | `wave_2_specialty_clinical` | 2587–2651 (65p) | `in_progress` | 3 | 5 | 1 | 3 | 0 | CAPÍTULO 71: Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía |
 | `CH-72` | `wave_2_specialty_clinical` | 2652–2688 (37p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 72: Anticuerpos, linfocitos T CAR y proteínas para tratar el cáncer |
-| `CH-73` | `wave_2_specialty_clinical` | 2689–2717 (29p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 73: Hormonas, antagonistas de receptor hormonal y fármacos relacionados para el tratamiento del cáncer |
+| `CH-73` | `wave_2_specialty_clinical` | 2689–2717 (29p) | `completed_validated` | 25 | 67 | 24 | 18 | 12 | CAPÍTULO 73: Hormonas, antagonistas de receptor hormonal y fármacos relacionados para el tratamiento del cáncer |
 | `CH-74` | `wave_2_specialty_clinical` | 2718–2759 (42p) | `completed_validated` | 35 | 45 | 20 | 18 | 12 | CAPÍTULO 74: Farmacología ocular |
 | `CH-75` | `wave_2_specialty_clinical` | 2760–2821 (62p) | `completed_validated` | 56 | 45 | 26 | 20 | 14 | CAPÍTULO 75: Farmacología dermatológica |
 | `CH-76` | `wave_2_specialty_clinical` | 2822–2880 (59p) | `in_progress` | 1 | 0 | 0 | 0 | 0 | CAPÍTULO 76: Toxicología ambiental |

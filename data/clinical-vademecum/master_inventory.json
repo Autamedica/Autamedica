@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 20,
-    "pending_units": 58,
-    "completed_pages": 747,
+    "completed_units": 21,
+    "pending_units": 57,
+    "completed_pages": 776,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 25.64,
-    "page_coverage_pct": 25.05,
+    "unit_coverage_pct": 26.92,
+    "page_coverage_pct": 26.02,
     "wave_1_completed": 17,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 757,
+    "validated_monograph_drugs": 782,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 607,
-    "publication_pending_no_adult_dosing": 152,
+    "publication_approved_published": 627,
+    "publication_pending_no_adult_dosing": 157,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 152,
+    "publication_pending_total": 157,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 182,
-    "interactions_count": 1200,
-    "patient_context_rules_count": 600,
-    "adverse_reactions_count": 412,
-    "therapeutic_alternatives_count": 270,
+    "families_count": 189,
+    "interactions_count": 1267,
+    "patient_context_rules_count": 624,
+    "adverse_reactions_count": 430,
+    "therapeutic_alternatives_count": 282,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -1587,13 +1587,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "completed_validated",
+      "drugs_extracted": 25,
+      "interactions_count": 67,
+      "context_rules_count": 24,
+      "adverse_rx_count": 18,
+      "alternatives_count": 12,
+      "validation_notes": "Extracción completa verificada de Cap. 73 (pp. PDF 2689-2717, Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel; APP-01 pp. 2959-2960; Cap. 18 p. 629; Cap. 46 p. 1755; Cap. 48 pp. 1844-1845; Cap. 49 p. 1871): inventario real congelado en 25 principios activos primarios (0 previos + 25 nuevos: 12 con dosis adulta numérica en Goodman 14e [Tamoxifeno, Fulvestrant, Anastrozol, Letrozol, Exemestano, Degarelix, Relugolix, Enzalutamida, Apalutamida, Darolutamida, Bicalutamida, Acetato de abiraterona], 8 con NULL en Goodman rellenados estrictamente desde openFDA con set_id/fecha [Toremifeno, Acetato de megestrol, Leuprolida, Goserelina, Triptorelina, Cetrorelix, Nilutamida, Flutamida], y 5 bloqueados explícitamente en NULL [Histrelina (implante adulto Vantas discontinuado; única etiqueta FDA activa Supprelin LA es pediátrica), Buserelina (no comercializada en EE. UU.), Abarelix (retirado), Aminoglutetimida (en desuso), Formestano (en desuso)]), 7 familias nuevas (FAM-SERM-ONCOLOGICOS, FAM-SERD, FAM-INHIBIDORES-AROMATASA, FAM-AGONISTAS-GNRH, FAM-ANTAGONISTAS-GNRH, FAM-ANTIANDROGENOS-AR, FAM-INHIBIDORES-CYP17A1; reutiliza FAM-MODULADORES-UTERINOS-PROGESTAGENOS de CH-48 para Megestrol), 67 interacciones clasificadas con las 6 etiquetas de acción #1431 (NO DAR / EVITAR / NO SIRVE / AJUSTAR DOSIS / SEPARAR HORARIOS / VIGILAR) y condición en la misma línea, 24 reglas de contexto, 18 RAM y 12 alternativas terapéuticas. Fármacos existentes en otros capítulos (Prednisona/Dexametasona/Hidrocortisona CH-50, Ketoconazol CH-61, Finasterida CH-49, Everolimús CH-39, Ribociclib CH-71) se preservan intactos; Raloxifeno/Medroxiprogesterona (CH-48), Nafarelina (CH-46/CH-48), Dutasterida (CH-49) y Palbociclib/Abemaciclib/Alpelisib (CH-71) quedan diferidos a sus capítulos primarios sin duplicar. Todo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 73: Hormonas, antagonistas de receptor hormonal y fármacos relacionados para el tratamiento del cáncer, pp. PDF 2689–2717."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-30T03:00:05.756651+00:00"
+  "validated_at": "2026-12-30T04:03:13.541154+00:00"
 }

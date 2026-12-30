@@ -34,6 +34,40 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-ABARELIX",
+    "inn_es": "Abarelix",
+    "inn_en": "Abarelix",
+    "dcb_pt": "abarelix",
+    "synonyms": [
+      "Plenaxis",
+      "Abarelix depot"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-GNRH",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Antagonista peptídico de GnRH (retirado)",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2697",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Antagonista de GnRH de primera generación históricamente usado en cáncer prostático avanzado; ya no comercializado por riesgo de reacciones alérgicas sistémicas graves (p. 2697)."
+    ],
+    "mechanism_of_action": "Péptido antagonista competitivo de primera generación del receptor de GnRH que suprimía LH/FSH sin pico inicial de testosterona; retirado por anafilaxia/reacciones alérgicas sistémicas graves (p. 2697).",
+    "pk_oral_bioavailability": "No especificada en Goodman 14e (fármaco ya no comercializado; p. 2697).",
+    "pk_half_life": "No especificada en Goodman 14e (p. 2697).",
+    "pk_protein_binding": "No especificada en Goodman 14e (p. 2697).",
+    "metabolism_pathway": "Hidrólisis peptídica; retirado del mercado (p. 2697).",
+    "elimination_route": "No especificada en Goodman 14e (p. 2697).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Fármaco retirado del comercio (Goodman 14e p. 2697; HTTP 404 openFDA, 0 registros DailyMed); bloqueado en NULL.",
+    "hepatic_adjustment_summary": "Reemplazado por degarelix y relugolix sin riesgo de anafilaxia sistémica de clase antigua (p. 2697).",
+    "pregnancy_lactation_summary": "No indicado en mujeres ni en embarazo; fármaco retirado (p. 2697).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ABCIXIMAB",
     "inn_es": "Abciximab",
     "inn_en": "Abciximab",
@@ -65,6 +99,44 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ABIRATERONA",
+    "inn_es": "Abiraterona, acetato de",
+    "inn_en": "Abiraterone acetate",
+    "dcb_pt": "acetato de abiraterona",
+    "synonyms": [
+      "Abiraterona",
+      "Acetato de abiraterona",
+      "Zytiga",
+      "Abiraterone",
+      "Abiraterone acetate"
+    ],
+    "family_id": "FAM-INHIBIDORES-CYP17A1",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Inhibidor irreversible de CYP17A1",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2693-2696, 2707-2709, 2713",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Cáncer prostático metastásico resistente a la castración (mCRPC), antes o después de quimioterapia con docetaxel, en combinación con prednisona y ADT (pp. 2694, 2708, 2713).",
+      "Cáncer prostático metastásico sensible a la castración (mCSPC) en combinación con prednisona y ADT (prolonga supervivencia general) (pp. 2694, 2696, 2708, 2713)."
+    ],
+    "mechanism_of_action": "Profármaco hidrolizado a abiraterona, inhibidor irreversible de 17α-hidroxilasa y 17,20-liasa (CYP17A1) en testículo, suprarrenal y tumor prostático que bloquea la conversión de pregnenolona/progesterona a DHEA y androstenediona reduciendo testosterona a niveles casi indetectables; posee además leve antagonismo AR (pp. 2693, 2708).",
+    "pk_oral_bioavailability": "Oral; los alimentos aumentan intensamente Cmáx y AUC, por lo que debe tomarse en ayunas (o 250 mg/día con desayuno bajo en grasa según alternativa NCCN citada en Goodman 14e p. 2708).",
+    "pk_half_life": "No especificada numéricamente en Goodman 14e Cap. 73 (p. 2708).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2708).",
+    "metabolism_pathway": "Hidrólisis a abiraterona activa y metabolismo hepático vía CYP3A4 (evitar inductores potentes de CYP3A4); inhibe CYP2D6 y CYP2C8 (pp. 2708, 2713).",
+    "elimination_route": "Eliminación metabólica hepática/fecal predominante (p. 2708).",
+    "guardia_adult_dosing": "1000 mg VO una vez al día con el estómago vacío (4 tabletas de 250 mg o 2 de 500 mg) junto con prednisona 5 mg VO c/24 h (cáncer prostático metastásico sensible a la castración) o 5 mg VO c/12 h (CRPC metastásico); alternativa NCCN citada en Goodman: 250 mg/día con desayuno bajo en grasa (Cuadro 73-2 p. 2694; p. 2708).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Goodman 14e no reporta ajuste renal específico; vigilar hipopotasemia, retención hídrica e hipertensión (pp. 2708, 2713).",
+    "hepatic_adjustment_summary": "Hepatotoxicidad documentada y metabolismo por CYP3A4; monitorizar AST/ALT/bilirrubina basal y periódicamente y evitar en insuficiencia hepática grave (p. 2713).",
+    "pregnancy_lactation_summary": "Indicado exclusivamente en varones con cáncer prostático; contraindicado en embarazo y mujeres en edad fértil (pp. 2694, 2708).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2693-2696, 2707-2709, 2713.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ACARBOSA",
@@ -1488,6 +1560,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-AMINOGLUTETIMIDA",
+    "inn_es": "Aminoglutetimida",
+    "inn_en": "Aminoglutethimide",
+    "dcb_pt": "aminoglutetimida",
+    "synonyms": [
+      "Cytadren",
+      "Aminoglutethimide"
+    ],
+    "family_id": "FAM-INHIBIDORES-AROMATASA",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Inhibidor de la aromatasa de 1.ª generación (en desuso)",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2703",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Inhibidor de la aromatasa de primera generación históricamente empleado en cáncer mamario; actualmente en desuso por efectos adversos frente a IA de tercera generación (p. 2703)."
+    ],
+    "mechanism_of_action": "Inhibidor no selectivo de la aromatasa (CYP19A1) y de otras enzimas del citocromo P450 implicadas en la esteroidogénesis suprarrenal; reemplazado en clínica por IA selectivos de tercera generación (p. 2703).",
+    "pk_oral_bioavailability": "No especificada en Goodman 14e Cap. 73 (p. 2703).",
+    "pk_half_life": "No especificada en Goodman 14e Cap. 73 (p. 2703).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2703).",
+    "metabolism_pathway": "Metabolismo hepático (inductor enzimático histórico; en desuso en Cap. 73 p. 2703).",
+    "elimination_route": "No especificada en Goodman 14e Cap. 73 (p. 2703).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin posología adulta vigente en Goodman 14e ni etiqueta activa en openFDA/DailyMed; fármaco en desuso (p. 2703).",
+    "hepatic_adjustment_summary": "Fármaco en desuso por toxicidad; sustituido por anastrozol, letrozol o exemestano (p. 2703).",
+    "pregnancy_lactation_summary": "Contraindicado en embarazo (inhibición de esteroidogénesis y toxicidad fetal de clase; pp. 2703-2704).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2703.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-AMIODARONA",
     "inn_es": "Amiodarona",
     "inn_en": "Amiodarone",
@@ -1817,6 +1923,42 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-ANASTROZOL",
+    "inn_es": "Anastrozol",
+    "inn_en": "Anastrozole",
+    "dcb_pt": "anastrozol",
+    "synonyms": [
+      "Arimidex",
+      "Anastrozole"
+    ],
+    "family_id": "FAM-INHIBIDORES-AROMATASA",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Inhibidor de la aromatasa no esteroideo (tipo 2)",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2692, 2700-2703, 2711",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento adyuvante inicial (5 a 10 años) o secuencial tras tamoxifeno del cáncer mamario ER+ en etapa temprana en mujeres posmenopáusicas o premenopáusicas de alto riesgo con supresión ovárica (pp. 2692, 2703, 2711).",
+      "Tratamiento de primera línea del cáncer mamario ER+/PR+ avanzado o metastásico (solo o con inhibidor CDK4/6; en premenopáusicas siempre con agonista GnRH) (pp. 2692, 2703, 2711).",
+      "Quimioprevención del cáncer mamario en mujeres posmenopáusicas de alto riesgo (5 años) (pp. 2692, 2703, 2711)."
+    ],
+    "mechanism_of_action": "Inhibidor competitivo triazólico no esteroideo de tercera generación (tipo 2) que se une reversiblemente al grupo hem de la aromatasa (CYP19A1), reduciendo >95% la aromatización periférica y tumoral de andrógenos a estrógenos tras 1 mes (pp. 2701-2703).",
+    "pk_oral_bioavailability": "Absorción oral rápida; los alimentos reducen la velocidad pero no la magnitud total; estado de equilibrio en 7 días (p. 2703).",
+    "pk_half_life": "t1/2 de eliminación ~50 h (p. 2703).",
+    "pk_protein_binding": "No especificada en Goodman 14e (p. 2703).",
+    "metabolism_pathway": "Metabolismo hepático (85% de la dosis) por N-desalquilación, hidroxilación (principalmente CYP3A4) y glucuronidación (UGT1A4) hacia metabolito triazol inactivo; sustrato de P-gp/ABCB1 pero no de BCRP/ABCG2 (p. 2703).",
+    "elimination_route": "85% como metabolitos hepáticos por bilis y heces; ~10% en orina como fármaco original sin metabolizar (p. 2703).",
+    "guardia_adult_dosing": "1 mg VO una vez al día (adyuvancia 5 a 10 años, quimioprevención 5 años o enfermedad metastásica) (Cuadro 73-1 p. 2692; p. 2703).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Solo ~10% se excreta sin cambios en orina; Goodman 14e no reporta ajuste en insuficiencia renal (p. 2703).",
+    "hepatic_adjustment_summary": "Eliminación 85% por metabolismo hepático/biliar (CYP3A4/UGT1A4); cautela en insuficiencia hepática grave (p. 2703).",
+    "pregnancy_lactation_summary": "Contraindicado en embarazo y en mujeres premenopáusicas con función ovárica intacta sin supresión ovárica (pp. 2702, 2704, 2711).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2692, 2700-2703, 2711.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ANDEXANET-ALFA",
     "inn_es": "Andexanet alfa",
     "inn_en": "Andexanet alfa",
@@ -1955,6 +2097,44 @@
     "pregnancy_lactation_summary": "Datos limitados en embarazo y lactancia; evitar aplicación en piel inflamada aguda, cara o pliegues.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2808.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-APALUTAMIDA",
+    "inn_es": "Apalutamida",
+    "inn_en": "Apalutamide",
+    "dcb_pt": "apalutamida",
+    "synonyms": [
+      "Erleada",
+      "ARN-509",
+      "Apalutamide"
+    ],
+    "family_id": "FAM-ANTIANDROGENOS-AR",
+    "pk_classifier_families": [
+      "FAM-INDUCTORES-FUERTES-CYP"
+    ],
+    "category": "Hormonoterapia oncológica - Antagonista del receptor androgénico de 2.ª generación",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2694, 2705-2706, 2712-2713",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Cáncer prostático resistente a la castración (CRPC) no metastásico en combinación con ADT (pp. 2694, 2706, 2713).",
+      "Cáncer prostático metastásico sensible a la castración en combinación con ADT (pp. 2694, 2706, 2713)."
+    ],
+    "mechanism_of_action": "Antagonista no esteroideo del receptor androgénico (AR) de segunda generación que inhibe competitivamente la unión de andrógenos al AR, bloquea su translocación nuclear y suprime la transcripción génica andrógeno-dependiente (pp. 2705-2706).",
+    "pk_oral_bioavailability": "Biodisponibilidad oral absoluta media cercana a 100% (con o sin alimento); Tmáx mediana 2 h (puede aumentar con comida rica en grasa); equilibrio en ~4 semanas (p. 2706).",
+    "pk_half_life": "t1/2 media de eliminación de 3 a 4 días (p. 2706).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2706).",
+    "metabolism_pathway": "Inductor potente de CYP3A4 y CYP2C19, inductor débil de CYP2C9 e inductor de UGT, P-gp, BCRP y OATP1B1, reduciendo la exposición a múltiples fármacos concomitantes (pp. 2706, 2713).",
+    "elimination_route": "Eliminación metabólica hepática predominante (p. 2706).",
+    "guardia_adult_dosing": "240 mg VO cada 24 h (4 tabletas de 60 mg una vez al día, con o sin alimento) en combinación con ADT (Cuadro 73-2 p. 2694; p. 2706).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Goodman 14e no reporta ajuste en enfermedad renal leve a moderada; vigilar edema, hipertensión y QT (p. 2706).",
+    "hepatic_adjustment_summary": "Revisión obligatoria de interacciones CYP3A4/2C19/2C9/UGT/transportadores y vigilancia de función tiroidea y hepática (p. 2706).",
+    "pregnancy_lactation_summary": "Indicado exclusivamente en varones con cáncer prostático; no indicado en mujeres ni en embarazo (pp. 2694, 2706).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2694, 2705-2706, 2712-2713.",
     "validation_status": "validated"
   },
   {
@@ -3325,6 +3505,40 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-BICALUTAMIDA",
+    "inn_es": "Bicalutamida",
+    "inn_en": "Bicalutamide",
+    "dcb_pt": "bicalutamida",
+    "synonyms": [
+      "Casodex",
+      "Bicalutamide"
+    ],
+    "family_id": "FAM-ANTIANDROGENOS-AR",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Antagonista del receptor androgénico de 1.ª generación",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2694, 2705, 2707, 2713",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Bloqueo androgénico combinado con agonista de GnRH en cáncer prostático avanzado, principalmente para prevenir o aminorar el pico inicial de testosterona (tumor flare) durante 2 a 4 semanas (pp. 2694, 2696, 2707, 2713)."
+    ],
+    "mechanism_of_action": "Antagonista competitivo no esteroideo del receptor androgénico (AR) de primera generación con mejor perfil farmacocinético y tolerabilidad que flutamida y nilutamida; bloquea la unión de testosterona/DHT al AR (pp. 2705, 2707, 2713).",
+    "pk_oral_bioavailability": "Oral una vez al día (pp. 2694, 2707).",
+    "pk_half_life": "t1/2 de 5 a 6 días (aumenta en insuficiencia hepática grave; p. 2707).",
+    "pk_protein_binding": "Unión elevada a proteínas plasmáticas (puede desplazar anticoagulantes cumarínicos; pp. 2707, 2713).",
+    "metabolism_pathway": "Sufre glucuronidación hepática hacia metabolitos inactivos; inhibe CYP3A4 y desplaza anticoagulantes cumarínicos de sus sitios de unión a proteínas (pp. 2707, 2713).",
+    "elimination_route": "El compuesto original y sus metabolitos se eliminan por bilis y orina (p. 2707).",
+    "guardia_adult_dosing": "50 mg VO una vez al día (1 tableta de 50 mg/día) en combinación con ADT (no usar como monoterapia en cáncer prostático por inferioridad frente a castración) (Cuadro 73-2 p. 2694; p. 2707).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "La t1/2 no se modifica en la insuficiencia renal; no requiere ajuste renal según Goodman 14e (p. 2707).",
+    "hepatic_adjustment_summary": "La t1/2 aumenta en la insuficiencia hepática grave; usar con precaución y monitorizar transaminasas (p. 2707).",
+    "pregnancy_lactation_summary": "Indicado exclusivamente en varones con cáncer prostático; contraindicado en mujeres y embarazo (pp. 2694, 2707).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2694, 2705, 2707, 2713.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-BICARBONATO-SODIO",
     "inn_es": "Bicarbonato de sodio",
     "inn_en": "Sodium bicarbonate",
@@ -3987,6 +4201,42 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (Farmacoterapia de la depresión y trastornos por ansiedad), pp. 622-635; APP-01 p. 2889.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-BUSERELINA",
+    "inn_es": "Buserelina",
+    "inn_en": "Buserelin",
+    "dcb_pt": "acetato de busserrelina",
+    "synonyms": [
+      "Buserelina acetato",
+      "Busserrelina",
+      "Suprefact",
+      "Buserelin acetate"
+    ],
+    "family_id": "FAM-AGONISTAS-GNRH",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Agonista de GnRH/LHRH",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2695, 2711",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Supresión química de la función hipofisaria (ADT) en cáncer prostático avanzado (no disponible en Estados Unidos) (pp. 2695, 2711; Cap. 49 p. 1871)."
+    ],
+    "mechanism_of_action": "Análogo sintético agonista de GnRH de acción prolongada que reduce receptores hipofisarios de GnRH y lleva la testosterona sérica a niveles de castración tras destello inicial (pp. 2695, 2711).",
+    "pk_oral_bioavailability": "Administración parenteral de depósito; sin posología numérica en Goodman 14e (p. 2695).",
+    "pk_half_life": "No especificada en Goodman 14e Cap. 73 (p. 2695).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2695).",
+    "metabolism_pathway": "Hidrólisis peptídica sin interacciones CYP mayores reportadas (p. 2711).",
+    "elimination_route": "Degradación peptídica (pp. 2695, 2711).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin dosis adulta en Goodman 14e y no comercializada en EE. UU. (Cap. 49 p. 1871; HTTP 404 en openFDA); bloqueada en NULL.",
+    "hepatic_adjustment_summary": "Sin interacciones CYP mayores reportadas en Goodman 14e (p. 2711).",
+    "pregnancy_lactation_summary": "Contraindicado en el embarazo (hipogonadismo de clase; pp. 2695-2696).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2695, 2711; Cap. 49 p. 1871 (no disponible en Estados Unidos).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-BUSPIRONA",
@@ -5574,6 +5824,43 @@
     "pregnancy_lactation_summary": "No utilizar; desarrollo clínico detenido/retrasado sin aprobación ni datos reproductivos en Cap. 60 (p. 2208).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2207-2208.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-CETRORELIX",
+    "inn_es": "Cetrorelix",
+    "inn_en": "Cetrorelix",
+    "dcb_pt": "acetato de cetrorrelix",
+    "synonyms": [
+      "Cetrorelix acetato",
+      "Cetrorrelix",
+      "Cetrotide",
+      "Cetrorelix acetate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-GNRH",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica / Reproductiva - Antagonista peptídico de GnRH de 1.ª generación",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2697, 2712",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Antagonista de GnRH de generación anterior rara vez usado en cáncer prostático (requiere inyección más frecuente, mayor costo y riesgo de reacciones alérgicas sistémicas graves) (pp. 2697, 2712).",
+      "Inhibición de picos prematuros de LH en mujeres sometidas a estimulación ovárica controlada (Cap. 46 p. 1755; Cap. 48 p. 1845)."
+    ],
+    "mechanism_of_action": "Antagonista peptídico competitivo reversible del receptor de GnRH que suprime rápidamente la secreción hipofisaria de LH y FSH sin pico inicial (pp. 2696-2697).",
+    "pk_oral_bioavailability": "Inyección subcutánea (requiere administración más frecuente que degarelix; p. 2712).",
+    "pk_half_life": "No especificada en Goodman 14e Cap. 73 (pp. 2697, 2712).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (pp. 2697, 2712).",
+    "metabolism_pathway": "Hidrólisis peptídica por peptidasas; sin metabolismo CYP mayor reportado en Cap. 73 (p. 2697).",
+    "elimination_route": "Eliminación de péptidos/metabolitos (p. 2697).",
+    "guardia_adult_dosing": "0.25 mg SC una vez al día durante fase folicular temprana a media en estimulación ovárica controlada (openFDA Cetrorelix Acetate, set_id 9b3057ac-6cac-4509-a355-df76247b992c, 2026-09-17; sin régimen adulto aprobado por FDA para cáncer prostático; Goodman 14e sin dosis numérica).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Cautela en insuficiencia renal moderada a grave; uso oncológico desplazado por degarelix y relugolix (pp. 2697, 2712).",
+    "hepatic_adjustment_summary": "Cautela en hepatopatía grave; vigilar reacciones alérgicas sistémicas graves descritas en antagonistas antiguos (p. 2697).",
+    "pregnancy_lactation_summary": "Contraindicado en embarazo establecido y lactancia (supresión de gonadotropinas; pp. 2697, 2712).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697, 2712; Cap. 46 p. 1755; Cap. 48 p. 1845; openFDA set_id 9b3057ac-6cac-4509-a355-df76247b992c (2026-09-17) solo para dosis adulta NULL en Goodman 14e.",
     "validation_status": "validated"
   },
   {
@@ -7519,6 +7806,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DAROLUTAMIDA",
+    "inn_es": "Darolutamida",
+    "inn_en": "Darolutamide",
+    "dcb_pt": "darolutamida",
+    "synonyms": [
+      "Nubeqa",
+      "ODM-201",
+      "Darolutamide"
+    ],
+    "family_id": "FAM-ANTIANDROGENOS-AR",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Antagonista del receptor androgénico de 2.ª generación",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2694, 2705-2707, 2713",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Cáncer prostático resistente a la castración (CRPC) no metastásico en combinación con ADT (prolonga significativamente la supervivencia libre de metástasis) (pp. 2694, 2706, 2713)."
+    ],
+    "mechanism_of_action": "Antagonista no esteroideo del receptor androgénico (AR) de segunda generación con estructura química distinta que no cruza significativamente la barrera hematoencefálica ni induce enzimas CYP, inhibiendo competitivamente la señalización del AR (pp. 2706-2707).",
+    "pk_oral_bioavailability": "Oral cada 12 h con alimento; Cpmáx ~4 h tras dosis oral única de 600 mg (p. 2706).",
+    "pk_half_life": "t1/2 cercana a 20 h (p. 2706).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2706).",
+    "metabolism_pathway": "A diferencia de enzalutamida y apalutamida, no induce enzimas CYP; su exposición depende de P-gp y CYP3A4 e inhibe los transportadores BCRP, OATP1B1 y OATP1B3 (pp. 2706-2707, 2713).",
+    "elimination_route": "Eliminación metabólica hepática y renal (pp. 2706-2707).",
+    "guardia_adult_dosing": "600 mg VO cada 12 h (2 tabletas de 300 mg cada 12 h con alimento; total 1200 mg/día) en combinación con ADT (Cuadro 73-2 p. 2694; p. 2706).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Vigilar función renal y retención urinaria/hematuria; considerar ajuste según ficha técnica en insuficiencia renal grave (pp. 2706-2707).",
+    "hepatic_adjustment_summary": "Exposición sensible a P-gp/CYP3A4; vigilar eventos cardiovasculares y función hepática en insuficiencia hepática moderada (pp. 2706-2707).",
+    "pregnancy_lactation_summary": "Indicado exclusivamente en varones con cáncer prostático; no indicado en mujeres ni en embarazo (pp. 2694, 2706).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2694, 2705-2707, 2713.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DASABUVIR",
     "inn_es": "Dasabuvir",
     "inn_en": "Dasabuvir",
@@ -7583,6 +7905,41 @@
     "pregnancy_lactation_summary": "Rescate de urgencia ante hipoglucemia grave; contraindicado en feocromocitoma (riesgo de crisis hipertensiva) e insulinoma (riesgo de hipoglucemia de rebote) (FDA label Zegalogue).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1953; FDA label Zegalogue (dasiglucagon injection), set_id 14704879-872c-4967-8779-04a3bbdfb4e6 (2023-01-01).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-DEGARELIX",
+    "inn_es": "Degarelix",
+    "inn_en": "Degarelix",
+    "dcb_pt": "degarelix",
+    "synonyms": [
+      "Firmagon",
+      "Degarelix acetate",
+      "Degarelix acetato"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-GNRH",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Antagonista peptídico de GnRH",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2696-2697, 2712",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de privación androgénica (ADT) en todas las formas de cáncer prostático avanzado y metastásico, con supresión rápida de testosterona sin pico hormonal inicial (pp. 2696-2697, 2712)."
+    ],
+    "mechanism_of_action": "Péptido antagonista competitivo reversible del receptor hipofisario de GnRH que suprime de inmediato la secreción de LH y FSH y reduce rápidamente la testosterona testicular a niveles de castración sin fenómeno de pico inicial (pp. 2696-2697).",
+    "pk_oral_bioavailability": "Depósito subcutáneo con distribución lenta hacia agua corporal total; Cmáx a los 2 días (pp. 2696-2697).",
+    "pk_half_life": "Liberación prolongada desde depósito subcutáneo mensual (pp. 2696-2697).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (pp. 2696-2697).",
+    "metabolism_pathway": "No interactúa con P-gp ni se metaboliza mediante enzimas CYP hepáticas; sufre hidrólisis hepatobiliar hacia fragmentos peptídicos (p. 2697).",
+    "elimination_route": "Excreción principal hepatobiliar/fecal (~75% como fragmentos peptídicos) y ~25% del fármaco original en orina (pp. 2696-2697).",
+    "guardia_adult_dosing": "Dosis inicial de impregnación de 240 mg SC (administrada como dos inyecciones de 120 mg), seguida de mantenimiento de 80 mg SC una vez al mes (p. 2696).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "~25% se excreta sin cambios en orina; cautela en insuficiencia renal grave (p. 2697).",
+    "hepatic_adjustment_summary": "Eliminación principal (~75%) por hidrólisis hepatobiliar; vigilar en insuficiencia hepática grave (pp. 2696-2697).",
+    "pregnancy_lactation_summary": "Indicado exclusivamente en varones con cáncer prostático; no indicado en mujeres ni en embarazo (pp. 2696-2697).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2696-2697, 2712.",
     "validation_status": "validated"
   },
   {
@@ -9821,6 +10178,44 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-ENZALUTAMIDA",
+    "inn_es": "Enzalutamida",
+    "inn_en": "Enzalutamide",
+    "dcb_pt": "enzalutamida",
+    "synonyms": [
+      "Xtandi",
+      "MDV3100",
+      "Enzalutamide"
+    ],
+    "family_id": "FAM-ANTIANDROGENOS-AR",
+    "pk_classifier_families": [
+      "FAM-INDUCTORES-FUERTES-CYP"
+    ],
+    "category": "Hormonoterapia oncológica - Antagonista del receptor androgénico de 2.ª generación",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2693-2695, 2705-2706, 2709, 2712",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Cáncer prostático resistente a la castración (CRPC) metastásico (previo o posterior a docetaxel) y no metastásico con PSA en rápido ascenso, combinado con ADT (pp. 2694, 2705, 2712).",
+      "Cáncer prostático metastásico sensible a la castración en combinación con ADT (pp. 2694, 2705, 2712)."
+    ],
+    "mechanism_of_action": "Antagonista competitivo no esteroideo del receptor androgénico (AR) de segunda generación con afinidad 5 a 8 veces mayor que bicalutamida; impide la unión de DHT/testosterona, reduce la interacción con coactivadores y elementos de respuesta androgénica (ARE) y bloquea la transcripción mediada por AR (pp. 2693, 2705).",
+    "pk_oral_bioavailability": "Oral una vez al día; mediana de Tmáx 1 h; estado de equilibrio en 28 días (p. 2705).",
+    "pk_half_life": "t1/2 aproximada de 6 días (p. 2705).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2705).",
+    "metabolism_pathway": "Metabolizada por CYP2C8 y CYP3A4; es un inductor potente de múltiples CYP hepáticos (CYP3A4, CYP2C9 y CYP2C19) capaz de modificar el metabolismo de hasta 50% de los fármacos (pp. 2705-2706, 2712).",
+    "elimination_route": "Eliminación predominantemente metabólica hepática (pp. 2705-2706).",
+    "guardia_adult_dosing": "160 mg VO cada 24 h (4 tabletas de 40 mg una vez al día) en combinación con ADT (Cuadro 73-2 p. 2694; p. 2705).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Goodman 14e no reporta ajuste en enfermedad renal leve a moderada; vigilar comorbilidad cardiovascular y presión arterial (pp. 2705-2706).",
+    "hepatic_adjustment_summary": "Metabolizada por CYP2C8/CYP3A4; revisar exhaustivamente interacciones CYP y vigilar función hepática (pp. 2705-2706).",
+    "pregnancy_lactation_summary": "Indicado exclusivamente en varones con cáncer prostático; no indicado en mujeres ni en embarazo (pp. 2694, 2705).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2693-2695, 2705-2706, 2709, 2712.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-EPINASTINA",
     "inn_es": "Epinastina",
     "inn_en": "Epinastine",
@@ -10657,6 +11052,42 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-EXEMESTANO",
+    "inn_es": "Exemestano",
+    "inn_en": "Exemestane",
+    "dcb_pt": "exemestano",
+    "synonyms": [
+      "Aromasin",
+      "Exemestane"
+    ],
+    "family_id": "FAM-INHIBIDORES-AROMATASA",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Inactivador esteroideo irreversible de la aromatasa (tipo 1)",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2692, 2701-2705, 2711",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento adyuvante (5 a 10 años, antes o después de tamoxifeno) y quimioprevención (5 años) del cáncer mamario ER+ en mujeres posmenopáusicas (pp. 2692, 2703-2704, 2711).",
+      "Cáncer mamario ER+ avanzado/metastásico tras progresión con IA no esteroideos tipo 2, en combinación con el inhibidor de mTOR everolimús (pp. 2704-2705, 2711).",
+      "Tratamiento adyuvante o metastásico en mujeres premenopáusicas combinado con agonista de GnRH (pp. 2692, 2703, 2711)."
+    ],
+    "mechanism_of_action": "Análogo esteroideo de androstenediona (IA tipo 1 de tercera generación) que actúa como sustrato suicida uniéndose de forma covalente e irreversible al sitio del sustrato de CYP19A1 (desactivador de la aromatasa), reduciendo >95% la aromatización corporal total (pp. 2701-2704).",
+    "pk_oral_bioavailability": "Absorción oral rápida; aumenta 40% después de una comida rica en grasa (p. 2704).",
+    "pk_half_life": "t1/2 terminal aproximada de 24 h (p. 2704).",
+    "pk_protein_binding": "No especificada en Goodman 14e (p. 2704).",
+    "metabolism_pathway": "Metabolismo hepático extenso (con participación de CYP3A4; inductores de CYP3A4 reducen exposición) hasta metabolitos inactivos y 17-hidroxiexemestano con actividad androgénica débil (pp. 2704, 2711).",
+    "elimination_route": "Metabolitos excretados en orina (y heces); Goodman 14e indica recomendar ajuste de dosis en falla renal (p. 2704).",
+    "guardia_adult_dosing": "25 mg VO una vez al día (preferiblemente tras alimento; adyuvancia 5 a 10 años, quimioprevención 5 años o enfermedad metastásica) (Cuadro 73-1 p. 2692; p. 2704).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Goodman 14e p. 2704 señala explícitamente que, aunque los metabolitos se excretan en orina, se recomienda evaluar/ajustar dosis en pacientes con falla renal.",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso (CYP3A4); vigilar exposición en insuficiencia hepática moderada a grave (pp. 2704, 2711).",
+    "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo: causa toxicidad fetal y aborto en estudios animales; mujeres con capacidad reproductiva deben usar anticoncepción durante el tratamiento y 1 mes después (p. 2704).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2692, 2701-2705, 2711.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-EXENATIDA",
@@ -11837,6 +12268,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-FLUTAMIDA",
+    "inn_es": "Flutamida",
+    "inn_en": "Flutamide",
+    "dcb_pt": "flutamida",
+    "synonyms": [
+      "Eulexin",
+      "Flutamide",
+      "Hidroxiflutamida profármaco"
+    ],
+    "family_id": "FAM-ANTIANDROGENOS-AR",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Antagonista del receptor androgénico de 1.ª generación",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2705, 2707",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Antagonista no esteroideo del AR de primera generación combinado con agonista de GnRH en cáncer prostático (uso poco frecuente por perfil adverso desfavorable frente a bicalutamida y agentes de 2.ª generación) (pp. 2705, 2707)."
+    ],
+    "mechanism_of_action": "Antagonista competitivo no esteroideo del receptor androgénico (AR) de primera generación que actúa mediante su metabolito biológicamente activo hidroxiflutamida (pp. 2705, 2707).",
+    "pk_oral_bioavailability": "Administración oral tres veces al día (p. 2707).",
+    "pk_half_life": "t1/2 de 5 h (p. 2707).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2707).",
+    "metabolism_pathway": "Metabolismo hepático rápido hacia su principal metabolito activo, hidroxiflutamida (p. 2707).",
+    "elimination_route": "Eliminación metabólica renal/fecal (p. 2707).",
+    "guardia_adult_dosing": "250 mg VO cada 8 h (2 cápsulas de 125 mg tres veces al día; total 750 mg/día en combinación con agonista de GnRH) (openFDA Eulexin, set_id 0a905e25-42b6-4937-a689-f01a8f22e644, 2025-02-04; Goodman 14e indica tres veces al día sin cifra en mg).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Goodman 14e no reporta ajuste renal específico; vigilar diarrea e hidratación (p. 2707).",
+    "hepatic_adjustment_summary": "Riesgo documentado de hepatotoxicidad rara potencialmente letal; monitorizar transaminasas basales y periódicas y suspender ante elevación o ictericia (p. 2707).",
+    "pregnancy_lactation_summary": "Indicado exclusivamente en varones con cáncer prostático; no indicado en mujeres ni embarazo (p. 2707).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2705, 2707; openFDA Eulexin set_id 0a905e25-42b6-4937-a689-f01a8f22e644 (2025-02-04) solo para dosis adulta NULL en Goodman 14e.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-FLUTICASONA",
     "inn_es": "Fluticasona",
     "inn_en": "Fluticasone",
@@ -11946,6 +12412,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-FORMESTANO",
+    "inn_es": "Formestano",
+    "inn_en": "Formestane",
+    "dcb_pt": "formestano",
+    "synonyms": [
+      "Lentaron",
+      "4-hidroxiandrostenediona",
+      "Formestane"
+    ],
+    "family_id": "FAM-INHIBIDORES-AROMATASA",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Inhibidor esteroideo de la aromatasa de 2.ª generación (en desuso)",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2703-2704",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Inhibidor esteroideo de la aromatasa de segunda generación predecesor de exemestano; ya no se usa en cáncer mamario por efectos secundarios y menor potencia frente a exemestano (pp. 2703-2704)."
+    ],
+    "mechanism_of_action": "Inactivador esteroideo de la aromatasa (tipo 1) de segunda generación, predecesor del exemestano, desplazado de la práctica clínica por los IA orales de tercera generación (pp. 2703-2704).",
+    "pk_oral_bioavailability": "No especificada en Goodman 14e Cap. 73 (no oral como exemestano; pp. 2703-2704).",
+    "pk_half_life": "No especificada en Goodman 14e Cap. 73 (pp. 2703-2704).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (pp. 2703-2704).",
+    "metabolism_pathway": "Metabolismo esteroideo hepático; sin detalle cuantitativo en Goodman 14e Cap. 73 (pp. 2703-2704).",
+    "elimination_route": "No especificada en Goodman 14e Cap. 73 (pp. 2703-2704).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin posología adulta en Goodman 14e ni aprobación/etiqueta activa en openFDA/DailyMed; en desuso (pp. 2703-2704).",
+    "hepatic_adjustment_summary": "Reemplazado en clínica por exemestano, anastrozol y letrozol (pp. 2703-2704).",
+    "pregnancy_lactation_summary": "Contraindicado en embarazo por inhibición de aromatasa (pp. 2703-2704).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2703-2704.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-FORMOTEROL",
     "inn_es": "Formoterol",
     "inn_en": "Formoterol",
@@ -12048,6 +12549,42 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-FULVESTRANT",
+    "inn_es": "Fulvestrant",
+    "inn_en": "Fulvestrant",
+    "dcb_pt": "fulvestranto",
+    "synonyms": [
+      "Faslodex",
+      "Fulvestranto",
+      "ICI 182780"
+    ],
+    "family_id": "FAM-SERD",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - SERD (antiestrógeno puro)",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2691-2692, 2697, 2700, 2705, 2710",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Cáncer mamario ER+/PR+ avanzado o metastásico en mujeres posmenopáusicas (monoterapia o combinado con inhibidores de CDK4/6 o inhibidor de PI3K alpelisib) tras progresión con antiestrógenos (pp. 2692, 2700, 2705, 2710).",
+      "Cáncer mamario ER+/PR+ metastásico en mujeres premenopáusicas combinado con agonista de GnRH (pp. 2692, 2696, 2700)."
+    ],
+    "mechanism_of_action": "Antiestrógeno puro esteroideo (SERD) que se une a ER con afinidad >100 veces mayor que tamoxifeno, inhibe su dimerización y promueve su degradación en el proteasoma, disminuyendo el contenido celular de ER sin ninguna actividad agonista estrogénica (pp. 2692, 2700, 2710).",
+    "pk_oral_bioavailability": "Administración intramuscular de depósito; Cpmáx ~7 días tras inyección IM; estado de equilibrio en el primer mes con esquema de impregnación (p. 2700).",
+    "pk_half_life": "t1/2 plasmática aproximada de 40 días (p. 2700).",
+    "pk_protein_binding": "Unión extensa a proteínas plasmáticas (molécula muy lipófila; p. 2700).",
+    "metabolism_pathway": "Metabolismo hepático por múltiples vías análogas a esteroides (oxidación, hidroxilación aromática y conjugación), con CYP3A4 como principal isoenzima implicada; metabolito 17-ceto conserva solo 22% de actividad antiestrogénica (p. 2700).",
+    "elimination_route": "Eliminación metabólica hepatobiliar; <1% del fármaco original se excreta en orina (p. 2700).",
+    "guardia_adult_dosing": "500 mg IM los días 1, 15 y 29 (impregnación inicial en el primer mes), seguidos de 500 mg IM una vez al mes (aplicación lenta para disminuir reacciones locales) (Cuadro 73-1 p. 2692; p. 2700).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Excreción renal <1% del fármaco original; no se reporta ajuste en disfunción renal leve a moderada en Goodman 14e (p. 2700).",
+    "hepatic_adjustment_summary": "Metabolismo hepático principal (vías esteroideas/CYP3A4); vigilar exposición en insuficiencia hepática moderada a grave (p. 2700).",
+    "pregnancy_lactation_summary": "Contraindicado en el embarazo; en mujeres premenopáusicas requiere supresión ovárica (agonista GnRH) y anticoncepción efectiva (pp. 2692, 2700).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2691-2692, 2697, 2700, 2705, 2710.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-FUROSEMIDA",
@@ -12511,6 +13048,43 @@
     "pregnancy_lactation_summary": "Sin datos específicos en embarazo o lactancia en Cap. 44; evaluar riesgo-beneficio considerando su baja absorción sistémica inhalada (p. 1644).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 382-384, 387; Cap. 11 pp. 382-384, 387.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-GOSERELINA",
+    "inn_es": "Goserelina",
+    "inn_en": "Goserelin",
+    "dcb_pt": "acetato de gosserrelina",
+    "synonyms": [
+      "Goserelina acetato",
+      "Gosserrelina",
+      "Zoladex",
+      "Goserelin acetate"
+    ],
+    "family_id": "FAM-AGONISTAS-GNRH",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Agonista de GnRH/LHRH",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2692, 2695-2696, 2711-2712",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "ADT en cáncer prostático avanzado y localizado de riesgo moderado/alto (combinado con radioterapia, antiandrógeno o abiraterona) (pp. 2695-2696, 2711-2712).",
+      "Supresión de la producción ovárica de estrógenos en cáncer mamario ER+ en mujeres premenopáusicas y perimenopáusicas junto a tamoxifeno, IA o fulvestrant (pp. 2692, 2695-2696, 2712)."
+    ],
+    "mechanism_of_action": "Análogo sintético agonista de GnRH de acción prolongada que induce regulación a la baja de receptores hipofisarios de GnRH tras estimulación inicial transitoria, suprimiendo LH/FSH, testosterona testicular y estrógenos ováricos (pp. 2695-2696).",
+    "pk_oral_bioavailability": "Implante subcutáneo de depósito administrado cada mes o cada 3 meses; supresión sostenida tras 14 a 21 días (pp. 2695-2696).",
+    "pk_half_life": "Liberación prolongada por implante subcutáneo (28 días o 12 semanas; p. 2695).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2695).",
+    "metabolism_pathway": "Hidrólisis peptídica sin interacciones CYP mayores documentadas (pp. 2711-2712).",
+    "elimination_route": "Eliminación de fragmentos peptídicos y renal (p. 2695).",
+    "guardia_adult_dosing": "3.6 mg SC en pared abdominal anterior cada 28 días (cáncer prostático y cáncer mamario pre/perimenopáusico) o 10.8 mg SC cada 12 semanas (cáncer prostático) (openFDA Zoladex, set_id 294b168b-6e5f-4db9-bf70-d599271458b3 y e4cb3c20-2738-400a-b522-3f36f71fe6c5, 2026-03-24; Goodman 14e sin dosis numérica).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Goodman 14e no reporta ajuste renal específico; vigilar obstrucción urinaria en pico inicial (p. 2696).",
+    "hepatic_adjustment_summary": "Goodman 14e no reporta ajuste hepático ni interacciones mayores (pp. 2711-2712).",
+    "pregnancy_lactation_summary": "Contraindicado en el embarazo y lactancia; produce hipoestrogenismo y amenorrea (pp. 2696, 2712).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2692, 2695-2696, 2711-2712; openFDA Zoladex set_id 294b168b-6e5f-4db9-bf70-d599271458b3 y e4cb3c20-2738-400a-b522-3f36f71fe6c5 (2026-03-24) solo para dosis adulta NULL en Goodman 14e.",
     "validation_status": "validated"
   },
   {
@@ -13018,6 +13592,41 @@
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 43 pp. 1604-1609; Ap. I p. 2920",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-HISTRELINA",
+    "inn_es": "Histrelina",
+    "inn_en": "Histrelin",
+    "dcb_pt": "acetato de histrelina",
+    "synonyms": [
+      "Histrelina acetato",
+      "Vantas",
+      "Histrelin acetate"
+    ],
+    "family_id": "FAM-AGONISTAS-GNRH",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Agonista de GnRH/LHRH",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2695, 2711",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento paliativo de privación androgénica (ADT) en cáncer prostático avanzado (pp. 2695, 2711; Cap. 49 p. 1871)."
+    ],
+    "mechanism_of_action": "Agonista sintético de GnRH de acción prolongada que induce regulación a la baja de receptores hipofisarios de GnRH tras pico inicial transitorio, suprimiendo LH, FSH y testosterona (pp. 2695, 2711).",
+    "pk_oral_bioavailability": "Implante subcutáneo de liberación prolongada; sin cifra posológica adulta en Goodman 14e (pp. 2695, 2711).",
+    "pk_half_life": "No especificada en Goodman 14e Cap. 73 (pp. 2695, 2711).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (pp. 2695, 2711).",
+    "metabolism_pathway": "Hidrólisis peptídica sin interacciones CYP mayores reportadas (p. 2711).",
+    "elimination_route": "Degradación peptídica (pp. 2695, 2711).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin posología adulta en Goodman 14e ni etiqueta adulta activa en openFDA/DailyMed (implante adulto Vantas discontinuado; única etiqueta activa Supprelin LA es exclusivamente pediátrica).",
+    "hepatic_adjustment_summary": "Sin interacciones CYP mayores documentadas en Goodman 14e (p. 2711).",
+    "pregnancy_lactation_summary": "Contraindicado en el embarazo (hipogonadismo hipogonadotrópico de clase; pp. 2695-2696).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2695, 2711.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-HOMATROPINA",
@@ -14773,6 +15382,80 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-LETROZOL",
+    "inn_es": "Letrozol",
+    "inn_en": "Letrozole",
+    "dcb_pt": "letrozol",
+    "synonyms": [
+      "Femara",
+      "Letrozole"
+    ],
+    "family_id": "FAM-INHIBIDORES-AROMATASA",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Inhibidor de la aromatasa no esteroideo (tipo 2)",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2692, 2701-2704, 2711",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento adyuvante inicial o extendido (5 a 10 años, antes o después de tamoxifeno) del cáncer mamario ER+ en mujeres posmenopáusicas o premenopáusicas con supresión ovárica (pp. 2692, 2703-2704, 2711).",
+      "Tratamiento de primera línea del cáncer mamario ER+/PR+ avanzado o metastásico en monoterapia o combinado con inhibidor de CDK4/6 (mejora supervivencia libre de progresión) (pp. 2692, 2704, 2711)."
+    ],
+    "mechanism_of_action": "Inhibidor competitivo no esteroideo de tercera generación (tipo 2) que se une reversiblemente al grupo hem de la aromatasa (CYP19A1), suprimiendo >95% la síntesis periférica y tumoral de estrógenos en mujeres posmenopáusicas (pp. 2701-2704).",
+    "pk_oral_bioavailability": "Absorción oral rápida con biodisponibilidad de 99.9%; estado de equilibrio en 2 a 6 semanas (p. 2704).",
+    "pk_half_life": "t1/2 aproximada de 41 h (p. 2704).",
+    "pk_protein_binding": "No especificada en Goodman 14e (p. 2704).",
+    "metabolism_pathway": "Metabolismo hepático mediado por CYP2A6 y CYP3A4 hacia metabolito inactivo (p. 2704).",
+    "elimination_route": "Eliminación principalmente por vía renal como metabolito inactivo (p. 2704).",
+    "guardia_adult_dosing": "2.5 mg VO una vez al día (adyuvancia 5 a 10 años o enfermedad metastásica) (Cuadro 73-1 p. 2692; pp. 2703-2704).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Se excreta principalmente por orina como metabolito inactivo; Goodman 14e no reporta ajuste específico en enfermedad renal leve a moderada (p. 2704).",
+    "hepatic_adjustment_summary": "Metabolismo hepático por CYP2A6 y CYP3A4; vigilar exposición y toxicidad en cirrosis o insuficiencia hepática grave (p. 2704).",
+    "pregnancy_lactation_summary": "Contraindicado en embarazo y en mujeres premenopáusicas con función ovárica intacta sin supresión ovárica (pp. 2702, 2704, 2711).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2692, 2701-2704, 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-LEUPROLIDA",
+    "inn_es": "Leuprolida",
+    "inn_en": "Leuprolide",
+    "dcb_pt": "acetato de leuprorrelina",
+    "synonyms": [
+      "Leuprolida acetato",
+      "Leuprorrelina",
+      "Lupron",
+      "Lupron Depot",
+      "Eligard",
+      "Leuprolide acetate"
+    ],
+    "family_id": "FAM-AGONISTAS-GNRH",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Agonista de GnRH/LHRH",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2692, 2694-2696, 2711-2712",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de privación androgénica (ADT) en cáncer prostático avanzado, metastásico o localizado de riesgo intermedio/alto junto a radioterapia, cirugía, antiandrógenos o abiraterona (pp. 2694-2696, 2711-2712).",
+      "Supresión ovárica en mujeres premenopáusicas y perimenopáusicas con cáncer mamario ER+ adyuvante o metastásico junto a tamoxifeno, IA o fulvestrant (pp. 2692, 2695-2696, 2712)."
+    ],
+    "mechanism_of_action": "Decapéptido sintético agonista de GnRH ~100 veces más potente que la GnRH natural; tras un pico inicial de LH/FSH y testosterona, desensibiliza y reduce los receptores hipofisarios de GnRH suprimiendo esteroides gonadales a niveles de castración en 3-4 semanas (pp. 2695-2696).",
+    "pk_oral_bioavailability": "Inyección parenteral de depósito (IM/SC cada 1, 3, 4 o 6 meses); descenso sostenido de LH/estrógenos/testosterona tras 14 a 21 días (pp. 2695-2696).",
+    "pk_half_life": "Liberación sostenida por formulación de depósito (1 a 6 meses; p. 2695).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2695).",
+    "metabolism_pathway": "Degradación peptídica enzimática reducida por sustituciones de aminoácidos; sin interacciones CYP mayores documentadas (pp. 2695, 2711-2712).",
+    "elimination_route": "Degradación peptídica y eliminación de fragmentos (p. 2695).",
+    "guardia_adult_dosing": "Cáncer prostático avanzado (Lupron Depot IM): 7.5 mg c/mes, 22.5 mg c/3 meses, 30 mg c/4 meses o 45 mg c/6 meses (openFDA Lupron Depot, set_id cbc8f94e-7330-4465-05ad-16d64493a5dd, 2026-03-15; Goodman 14e describe intervalos de 1, 3, 4 o 6 meses sin cifra en mg).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Goodman 14e no reporta ajuste renal; vigilar obstrucción urinaria durante el pico inicial de testosterona (pp. 2695-2696).",
+    "hepatic_adjustment_summary": "Goodman 14e no reporta ajuste hepático ni interacciones CYP mayores (pp. 2711-2712).",
+    "pregnancy_lactation_summary": "Contraindicado en el embarazo y lactancia; produce amenorrea e hipoestrogenismo (pp. 2695-2696, 2712).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2692, 2694-2696, 2711-2712; openFDA Lupron Depot set_id cbc8f94e-7330-4465-05ad-16d64493a5dd (2026-03-15) solo para dosis adulta NULL en Goodman 14e.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-LEVALBUTEROL",
     "inn_es": "Levalbuterol",
     "inn_en": "Levalbuterol",
@@ -16189,6 +16872,44 @@
     "pregnancy_lactation_summary": "Cruza la placenta; evitar en embarazo (riesgo teratogénico/abstinencia neonatal de barbitúricos) y lactancia (p. 795).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 794-798, 805; Bloqueada NULL: uso no autorizado en EE.UU. (p. 794), sin dosis adulta en Goodman 14e y 0 etiquetas openFDA/DailyMed.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-MEGESTROL",
+    "inn_es": "Megestrol, acetato de",
+    "inn_en": "Megestrol acetate",
+    "dcb_pt": "acetato de megestrol",
+    "synonyms": [
+      "Megestrol",
+      "Acetato de megestrol",
+      "Megace",
+      "Megestrol acetate"
+    ],
+    "family_id": "FAM-MODULADORES-UTERINOS-PROGESTAGENOS",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Agonista del receptor de progesterona",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2704, 2711",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento paliativo del carcinoma endometrial avanzado o metastásico (beneficio en ~30% de pacientes) (pp. 2704, 2711).",
+      "Tratamiento hormonal secundario (rara vez usado actualmente) del cáncer mamario ER+/PR+ metastásico y cáncer prostático (pp. 2704, 2711).",
+      "Estimulante del apetito en anorexia/caquexia asociada a cáncer avanzado o SIDA (pp. 2704, 2711)."
+    ],
+    "mechanism_of_action": "Progestágeno sintético oral que activa el receptor de progesterona (PR), ejerciendo acción antiproliferativa sobre el endometrio y respuesta hormonal dosis-dependiente en cáncer mamario ER+/PR+; estimula además el apetito y ganancia ponderal en caquexia (p. 2704).",
+    "pk_oral_bioavailability": "Disponible para administración oral (comprimidos y suspensión); biodisponibilidad no cuantificada en Goodman 14e Cap. 73 (p. 2704).",
+    "pk_half_life": "No especificada en Goodman 14e Cap. 73 (p. 2704).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2704).",
+    "metabolism_pathway": "Metabolismo hepático esteroideo; reduce exposición del inhibidor de proteasa del VIH indinavir (p. 2711).",
+    "elimination_route": "Eliminación metabólica renal y fecal (p. 2704).",
+    "guardia_adult_dosing": "Cáncer de mama avanzado: 160 mg/día VO (40 mg c/6 h); carcinoma endometrial: 40 a 320 mg/día VO en dosis divididas (openFDA Megestrol Acetate tablets, set_id 2c755c6b-32e9-4029-8b70-855007f7375b, 2026-11-16); anorexia/caquexia por SIDA: suspensión oral 800 mg/día [400 a 800 mg/día] (openFDA set_id 01119031-9943-4afb-8b45-cb71682f0482, 2026-07-09; Goodman 14e sin dosis numérica).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Cautela en insuficiencia renal y ancianos por retención hídrica/edema (p. 2711).",
+    "hepatic_adjustment_summary": "Metabolismo hepático; precaución en hepatopatía grave y vigilar tromboflebitis/embolia pulmonar (p. 2711).",
+    "pregnancy_lactation_summary": "Contraindicado en el embarazo y lactancia; riesgo de daño fetal por progestágenos a dosis oncológicas (pp. 2704, 2711).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2704, 2711; openFDA set_id 2c755c6b-32e9-4029-8b70-855007f7375b (2026-11-16) y 01119031-9943-4afb-8b45-cb71682f0482 (2026-07-09) solo para dosis adulta NULL en Goodman 14e.",
     "validation_status": "validated"
   },
   {
@@ -18838,6 +19559,41 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31 / Cap. 48 / Ap. I (Thomas Eschenhagen; Ellis R. Levin et al.), pp. 1138–1143, 1152, 1834–1835, 2937.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-NILUTAMIDA",
+    "inn_es": "Nilutamida",
+    "inn_en": "Nilutamide",
+    "dcb_pt": "nilutamida",
+    "synonyms": [
+      "Nilandron",
+      "Anandron",
+      "Nilutamide"
+    ],
+    "family_id": "FAM-ANTIANDROGENOS-AR",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Antagonista del receptor androgénico de 1.ª generación",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2705, 2707",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Antagonista no esteroideo del AR de primera generación combinado con castración quirúrgica en cáncer prostático metastásico (desplazado en gran medida por bicalutamida y agentes de 2.ª generación) (pp. 2705, 2707)."
+    ],
+    "mechanism_of_action": "Antagonista competitivo no esteroideo del receptor androgénico (AR) de primera generación que inhibe la acción androgénica en tejido prostático (pp. 2705, 2707).",
+    "pk_oral_bioavailability": "Administración oral una vez al día (p. 2707).",
+    "pk_half_life": "t1/2 de eliminación de 45 h (p. 2707).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2707).",
+    "metabolism_pathway": "Metabolismo hepático hacia cinco metabolitos (p. 2707).",
+    "elimination_route": "Metabolitos excretados en la orina (p. 2707).",
+    "guardia_adult_dosing": "300 mg VO una vez al día durante 30 días, seguido de 150 mg VO una vez al día (con o sin alimentos, en combinación con castración quirúrgica) (openFDA Nilutamide, set_id d5740b8f-fbb3-4023-9133-9e359a9ab980, 2026-06-26; Goodman 14e sin dosis numérica).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Excreción urinaria de cinco metabolitos; vigilar función renal y síntomas pulmonares/visuales (p. 2707).",
+    "hepatic_adjustment_summary": "Metabolismo hepático a cinco metabolitos; vigilar transaminasas y evitar en insuficiencia hepática grave (p. 2707).",
+    "pregnancy_lactation_summary": "Indicado exclusivamente en varones con cáncer prostático; no indicado en mujeres ni embarazo (p. 2707).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2705, 2707; openFDA Nilutamide set_id d5740b8f-fbb3-4023-9133-9e359a9ab980 (2026-06-26) solo para dosis adulta NULL en Goodman 14e.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-NISOLDIPINO",
@@ -22196,6 +22952,40 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-RELUGOLIX",
+    "inn_es": "Relugolix",
+    "inn_en": "Relugolix",
+    "dcb_pt": "relugolix",
+    "synonyms": [
+      "Orgovyx",
+      "Relugolix oral"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-GNRH",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Antagonista oral no peptídico de GnRH",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2696-2697, 2712",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento oral de privación androgénica (ADT) en cáncer prostático avanzado y metastásico, con supresión rápida de testosterona sin pico inicial y menos eventos cardiovasculares mayores que leuprolida (pp. 2696-2697, 2712)."
+    ],
+    "mechanism_of_action": "Antagonista no peptídico oral, competitivo y reversible del receptor de GnRH en adenohipófisis que bloquea directamente la liberación de LH y FSH y reduce de inmediato la testosterona sérica a niveles de castración (pp. 2696-2697).",
+    "pk_oral_bioavailability": "Oral; estado de equilibrio alcanzado en 7 días; el alimento puede disminuir la biodisponibilidad oral en 50% (p. 2696).",
+    "pk_half_life": "No especificada numéricamente en Goodman 14e Cap. 73 (estado de equilibrio a los 7 días; p. 2696).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2696).",
+    "metabolism_pathway": "Metabolismo principal mediado por CYP3A4 y transporte de expulsión por glucoproteína P (P-gp); sensible a inhibidores de P-gp e inductores de P-gp/CYP3A4 (pp. 2697, 2712).",
+    "elimination_route": "Metabolitos excretados principalmente en las heces (p. 2697).",
+    "guardia_adult_dosing": "Dosis inicial de impregnación de 360 mg VO el día 1, seguida de mantenimiento de 120 mg VO (1 tableta) una vez al día (p. 2696).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Eliminación predominante fecal de metabolitos; Goodman 14e no reporta ajuste en enfermedad renal leve a moderada (p. 2697).",
+    "hepatic_adjustment_summary": "Puede elevar enzimas hepáticas y depende de metabolismo CYP3A4; vigilar hepatograma y evitar en insuficiencia hepática grave (p. 2697).",
+    "pregnancy_lactation_summary": "Causa daño reproductivo y fetal en estudios animales; varones con parejas femeninas con capacidad reproductiva deben usar anticoncepción eficaz durante el tratamiento y 2 semanas después de la última dosis (p. 2697).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2696-2697, 2712.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-REMIMAZOLAM",
     "inn_es": "Remimazolam",
     "inn_en": "Remimazolam",
@@ -24021,6 +24811,45 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-TAMOXIFENO",
+    "inn_es": "Tamoxifeno",
+    "inn_en": "Tamoxifen",
+    "dcb_pt": "citrato de tamoxifeno",
+    "synonyms": [
+      "Tamoxifeno citrato",
+      "Nolvadex",
+      "Tamoxifen citrate",
+      "4-hidroxitamoxifeno profármaco"
+    ],
+    "family_id": "FAM-SERM-ONCOLOGICOS",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - SERM",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2691-2693, 2697-2699, 2710",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento adyuvante de cáncer mamario ER+/PR+ en mujeres premenopáusicas (5 a 10 años, solo o con agonista GnRH) y posmenopáusicas (2 a 5 años antes de IA o alternativa a IA) (pp. 2692, 2699, 2710).",
+      "Tratamiento de cáncer mamario ER+/PR+ avanzado o metastásico en mujeres pre/posmenopáusicas y en varones (p. 2691, 2692, 2699, 2710).",
+      "Quimioprevención del cáncer mamario ER+ en mujeres premenopáusicas y posmenopáusicas de alto riesgo (5 años; reduce incidencia 40%-50%) (pp. 2692, 2697, 2699, 2710).",
+      "Carcinoma endometrial metastásico de baja malignidad (uso ocasional) (pp. 2695, 2710)."
+    ],
+    "mechanism_of_action": "Modulador selectivo de los receptores estrogénicos (SERM) que inhibe competitivamente la unión de 17β-estradiol a ERα/ERβ; su metabolito activo 4-hidroxitamoxifeno y endoxifeno reacomodan la hélice 12 reclutando correpresores en mama (efecto antagonista antiproliferativo) y coactivadores en endometrio, coagulación, hueso e hígado (agonismo parcial) (pp. 2692-2693, 2697-2698).",
+    "pk_oral_bioavailability": "Absorción oral fácil; Tmáx 3 a 7 h; estado de equilibrio en 4 a 6 semanas (3 a 4 semanas en Cuadro resumen; p. 2698, 2710; APP-01 p. 2960).",
+    "pk_half_life": "t1/2 terminal ~7 días (4 a 11 días en fase de acumulación; APP-01 p. 2960; p. 2698).",
+    "pk_protein_binding": ">98% (APP-01 p. 2960).",
+    "metabolism_pathway": "Metabolismo hepático extenso por CYP3A4/5 y CYP2D6 hacia N-desmetiltamoxifeno y por CYP2D6 hacia los metabolitos de alta afinidad 4-hidroxitamoxifeno y endoxifeno (4-hidroxi-N-desmetiltamoxifeno), seguido de glucuronidación y circulación enterohepática (p. 2698; APP-01 p. 2960).",
+    "elimination_route": "Excreción predominante en heces como glucurónidos y metabolitos tras circulación enterohepática; excreción renal mínima (<1% sin cambios; p. 2698; APP-01 p. 2960).",
+    "guardia_adult_dosing": "20 mg VO una vez al día (adyuvancia 5 a 10 años, quimioprevención 5 años o enfermedad metastásica hasta progresión o toxicidad) (Cuadro 73-1 p. 2692; p. 2698).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Excreción urinaria mínima (<1%); Goodman 14e no reporta ajuste por insuficiencia renal (p. 2698; APP-01 p. 2960).",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso y asociación con hígado graso (rara vez clínicamente relevante); vigilar función hepática en hepatopatía crónica (pp. 2698-2699).",
+    "pregnancy_lactation_summary": "Induce ovulación y está contraindicado en el embarazo por riesgo fetal de SERM; requiere anticoncepción no hormonal eficaz en mujeres premenopáusicas (pp. 2697, 2699).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2691-2693, 2697-2699, 2710; APP-01 pp. 2959-2960; Cap. 18 p. 629.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-TAMSULOSINA",
     "inn_es": "Tamsulosina",
     "inn_en": "Tamsulosin",
@@ -25290,6 +26119,42 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-TOREMIFENO",
+    "inn_es": "Toremifeno",
+    "inn_en": "Toremifene",
+    "dcb_pt": "citrato de toremifeno",
+    "synonyms": [
+      "Toremifeno citrato",
+      "Fareston",
+      "Toremifene citrate"
+    ],
+    "family_id": "FAM-SERM-ONCOLOGICOS",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - SERM",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2697, 2699-2700, 2710",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento del cáncer mamario metastásico ER+ o con receptor desconocido en mujeres posmenopáusicas (pp. 2700, 2710).",
+      "Tratamiento de tumores desmoides (uso descrito en Goodman 14e p. 2700)."
+    ],
+    "mechanism_of_action": "Derivado trifeniletileno del tamoxifeno (SERM) con unión competitiva a receptores estrogénicos y perfil farmacológico, eficacia antitumoral y efectos agonistas/antagonistas tisulares similares a los del tamoxifeno (pp. 2697, 2700, 2710).",
+    "pk_oral_bioavailability": "Administración oral una vez al día; biodisponibilidad no cuantificada en Goodman 14e (pp. 2700, 2710).",
+    "pk_half_life": "No especificada en Goodman 14e (perfil farmacológico similar a tamoxifeno; p. 2700).",
+    "pk_protein_binding": "No especificada en Goodman 14e (p. 2700).",
+    "metabolism_pathway": "Metabolismo hepático dependiente de CYP3A4 (inductores e inhibidores de CYP3A4 modifican AUC y Cmáx) e interacción con sustratos de CYP2C9 (warfarina, fenitoína) (p. 2710).",
+    "elimination_route": "Eliminación predominantemente metabólica hepática (pp. 2700, 2710).",
+    "guardia_adult_dosing": "60 mg VO una vez al día en mujeres posmenopáusicas con cáncer mamario metastásico hasta progresión de la enfermedad (openFDA Fareston, set_id 2cab8dd1-3a10-48e6-86ce-0e5275ed49e5, 2024-11-13; Goodman 14e sin dosis numérica).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Goodman 14e no reporta ajuste renal; vigilar electrolitos (K+/Mg2+) por riesgo de prolongación QT (pp. 2700, 2710).",
+    "hepatic_adjustment_summary": "Metabolismo principalmente hepático (CYP3A4); vigilar función hepática y evitar acumulación que incrementa riesgo de prolongación del intervalo QT (p. 2710).",
+    "pregnancy_lactation_summary": "Indicado únicamente en mujeres posmenopáusicas; evitar en embarazo y lactancia (pp. 2700, 2710).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697, 2699-2700, 2710; openFDA Fareston set_id 2cab8dd1-3a10-48e6-86ce-0e5275ed49e5 (2024-11-13) solo para dosis adulta NULL en Goodman 14e.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-TORSEMIDA",
     "inn_es": "Torsemida",
     "inn_en": "Torsemide",
@@ -25785,6 +26650,44 @@
     "pregnancy_lactation_summary": "Evitar si es posible en embarazo/lactancia; marcada sedación, ortostatismo, carga anticolinérgica y riesgo cardiaco en sobredosis (pp. 622, 632).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 622, 628, 630-635.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-TRIPTORELINA",
+    "inn_es": "Triptorelina",
+    "inn_en": "Triptorelin",
+    "dcb_pt": "pamoato de triptorrelina",
+    "synonyms": [
+      "Triptorelina pamoato",
+      "Triptorrelina",
+      "Trelstar",
+      "Decapeptyl",
+      "Triptorelin pamoate"
+    ],
+    "family_id": "FAM-AGONISTAS-GNRH",
+    "pk_classifier_families": [],
+    "category": "Hormonoterapia oncológica - Agonista de GnRH/LHRH",
+    "primary_chapter_id": "CH-73",
+    "source_pages": "2695-2696, 2711-2712",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de privación androgénica (ADT) en cáncer prostático avanzado y en bloqueo androgénico combinado (pp. 2695, 2711-2712).",
+      "Supresión ovárica adyuvante/metastásica en mujeres premenopáusicas con cáncer mamario ER+ (pp. 2695-2696)."
+    ],
+    "mechanism_of_action": "Análogo sintético agonista de GnRH de liberación sostenida que reduce los receptores hipofisarios de GnRH tras pico inicial transitorio de LH/FSH, suprimiendo la síntesis testicular de testosterona y ovárica de estrógenos (pp. 2695-2696).",
+    "pk_oral_bioavailability": "Inyección intramuscular de depósito cada 1, 3 o 6 meses; supresión sostenida a partir de 14-21 días (pp. 2695-2696).",
+    "pk_half_life": "Liberación sostenida por microesferas IM (4, 12 o 24 semanas; p. 2695).",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 73 (p. 2695).",
+    "metabolism_pathway": "Hidrólisis peptídica sin interacciones CYP mayores reportadas (p. 2711).",
+    "elimination_route": "Eliminación metabólica peptídica y renal (p. 2695).",
+    "guardia_adult_dosing": "Cáncer prostático avanzado (Trelstar IM glúteo): 3.75 mg cada 4 semanas, 11.25 mg cada 12 semanas o 22.5 mg cada 24 semanas (presentaciones no intercambiables ni aditivas) (openFDA Trelstar, set_id b1b84d62-a369-a4b7-5c41-dd1f553a18f3, 2026-06-30; Goodman 14e sin dosis numérica).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Goodman 14e no reporta ajuste renal específico; vigilar obstrucción urinaria en pico inicial (p. 2696).",
+    "hepatic_adjustment_summary": "Goodman 14e no reporta ajuste hepático ni interacciones mayores (p. 2711).",
+    "pregnancy_lactation_summary": "Contraindicado en el embarazo y lactancia (pp. 2696, 2711).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2695-2696, 2711-2712; openFDA Trelstar set_id b1b84d62-a369-a4b7-5c41-dd1f553a18f3 (2026-06-30) solo para dosis adulta NULL en Goodman 14e.",
     "validation_status": "validated"
   },
   {

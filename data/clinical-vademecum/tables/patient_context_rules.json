@@ -13495,6 +13495,1027 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH73-001",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2702, 2711",
+    "source_section": "Inhibidores de la aromatasa — Uso en premenopáusicas",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-INHIBIDORES-AROMATASA",
+    "context_domain": "comorbidity",
+    "condition_key": "premenopausal_ovarian_function_without_ofs",
+    "condition_label_es": "Mujer premenopáusica con función ovárica intacta (sin supresión ovárica)",
+    "threshold_spec": "premenopausal_with_ovarian_function_and_no_gnrh_or_oophorectomy",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Ineficacia terapéutica y aumento reflejo de gonadotropinas que estimula la síntesis ovárica de estrógenos.",
+    "mechanism": "En premenopáusicas los estrógenos provienen sobre todo del ovario; los IA elevan gonadotropinas hipofisarias anulando la supresión estrogénica si no se bloquea el ovario (pp. 2702, 2711).",
+    "dose_adjustment_rule": "Contraindicado como monoterapia; únicamente indicar asociado a supresión ovárica (agonista GnRH u ooforectomía) o utilizar tamoxifeno.",
+    "action_now": "No prescribir IA solo en mujer premenopáusica; confirmar menopausia bioquímica o asociar agonista GnRH, o indicar tamoxifeno.",
+    "monitoring_required": "Confirmar estado menopáusico (FSH/estradiol) en mujeres perimenopáusicas o con amenorrea post-quimioterapia.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TAMOXIFENO",
+        "inn_es": "Tamoxifeno",
+        "rationale": "Eficaz como monoterapia en mujeres premenopáusicas con cáncer mamario ER+ (Cuadro 73-1 p. 2692)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "premenopausal_ovarian_function"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "C50"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2702, 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-002",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2704",
+    "source_section": "Inhibidores de la aromatasa — Toxicidad reproductiva",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-INHIBIDORES-AROMATASA",
+    "context_domain": "pregnancy",
+    "condition_key": "ai_pregnancy_embryofetal_toxicity",
+    "condition_label_es": "Embarazo o potencial reproductivo sin anticoncepción eficaz",
+    "threshold_spec": "pregnancy == true",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Toxicidad embriofetal y aborto demostrados en estudios preclínicos con inhibidores de aromatasa.",
+    "mechanism": "La supresión profunda de la síntesis de estrógenos altera el desarrollo embriofetal y la viabilidad gestacional (p. 2704).",
+    "dose_adjustment_rule": "Contraindicado durante el embarazo; en mujeres con capacidad reproductiva exigir anticoncepción durante el tratamiento y 1 mes después.",
+    "action_now": "Descartar embarazo antes de iniciar IA e indicar anticoncepción eficaz durante y por 1 mes posterior al término.",
+    "monitoring_required": "Prueba de embarazo previa en pacientes con potencial reproductivo.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O09",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2704.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-003",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2704",
+    "source_section": "Exemestano — ADME",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-EXEMESTANO",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "exemestane_renal_impairment_adjust",
+    "condition_label_es": "Insuficiencia renal (evaluar ajuste de exemestano)",
+    "threshold_spec": "egfr_ml_min < 30",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Excreción urinaria de metabolitos de exemestano reducida en insuficiencia renal avanzada.",
+    "mechanism": "Aunque el metabolismo de exemestano es hepático, sus metabolitos se excretan en orina y Goodman 14e p. 2704 indica recomendar evaluación/ajuste de dosis en falla renal.",
+    "dose_adjustment_rule": "Evaluar función renal y tolerabilidad; considerar anastrozol (85% biliar/fecal) si hay ERC avanzada con toxicidad.",
+    "action_now": "Revisar TFG y tolerancia clínica en falla renal; vigilar artralgias y síntomas vasomotores.",
+    "monitoring_required": "Creatinina/TFG basal y seguimiento de tolerabilidad clínica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "Eliminación predominante hepática/biliar (85%; p. 2703)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2704.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-004",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2703, 2711",
+    "source_section": "Inhibidores de la aromatasa — Salud ósea",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-INHIBIDORES-AROMATASA",
+    "context_domain": "comorbidity",
+    "condition_key": "ai_osteoporosis_fracture_risk",
+    "condition_label_es": "Osteoporosis, osteopenia o alto riesgo de fractura por fragilidad",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Pérdida acelerada de densidad mineral ósea en columna lumbar y cadera total con incremento significativo del riesgo de fracturas.",
+    "mechanism": "La privación estrogénica profunda inducida por los IA aumenta la resorción ósea osteoclástica (pp. 2703, 2711).",
+    "dose_adjustment_rule": "Mantener dosis estándar del IA y asociar medidas de protección ósea (calcio/vitamina D y bisfosfonatos según Cap. 52).",
+    "action_now": "Solicitar densitometría ósea basal/seriada y valorar profilaxis con bisfosfonatos (o considerar tamoxifeno si existe alto riesgo de fractura sin riesgo tromboembólico).",
+    "monitoring_required": "Densitometría mineral ósea periódica y evaluación clínica de dolor óseo/fracturas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TAMOXIFENO",
+        "inn_es": "Tamoxifeno",
+        "rationale": "Ejerce efecto agonista estrogénico en hueso preservando densidad mineral ósea (p. 2698)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "osteoporosis",
+      "fracture_risk"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "M80",
+      "M81"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2703, 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-005",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2698-2699, 2710",
+    "source_section": "Tamoxifeno — Efectos adversos tromboembólicos",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TAMOXIFENO",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "tamoxifen_vte_or_perioperative_risk",
+    "condition_label_es": "Antecedente de tromboembolia venosa (TVP/TEP) o cirugía programada",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento del riesgo de trombosis venosa profunda, embolia pulmonar y accidente cerebrovascular isquémico (alerta FDA en caja), mayor con la edad y en el perioperatorio.",
+    "mechanism": "Actividad agonista estrogénica parcial del tamoxifeno sobre el sistema de coagulación hepático (pp. 2698-2699).",
+    "dose_adjustment_rule": "Suspender temporalmente tamoxifeno antes de cirugía mayor programada o inmovilización prolongada; en posmenopáusicas con historia de TVP/TEP preferir IA.",
+    "action_now": "Evaluar suspensión perioperatoria temporal del tamoxifeno y educar sobre signos de alarma de TVP/TEP (disnea, dolor/edema unilateral de pierna).",
+    "monitoring_required": "Vigilancia clínica de signos tromboembólicos; en posmenopáusicas valorar cambio a anastrozol/letrozol.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "Menor incidencia de eventos tromboembólicos venosos y ACV isquémico frente a tamoxifeno en posmenopáusicas (p. 2703)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "vte_history",
+      "upcoming_surgery",
+      "preoperative"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I82",
+      "I26",
+      "Z86.71"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2698-2699, 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-006",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2698-2699, 2710",
+    "source_section": "Tamoxifeno — Efectos adversos uterinos",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TAMOXIFENO",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "tamoxifen_endometrial_cancer_postmenopausal",
+    "condition_label_es": "Mujer posmenopáusica con útero intacto o sangrado vaginal anormal",
+    "threshold_spec": "duration_gt_2_years_postmenopausal",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de 2 a 3 veces en la incidencia de carcinoma endometrial e hiperplasia endometrial, especialmente tras >2 años de tratamiento en posmenopáusicas.",
+    "mechanism": "Reclutamiento de coactivadores transcripcionales en el endometrio uterino con efecto agonista estrogénico (pp. 2693, 2698-2699).",
+    "dose_adjustment_rule": "Mantener seguimiento ginecológico y evaluar de inmediato cualquier sangrado vaginal anormal; en posmenopáusicas preferir IA si no hay contraindicación.",
+    "action_now": "Derivar a evaluación ginecológica inmediata ante todo sangrado vaginal o flujo anormal; valorar IA en posmenopáusicas.",
+    "monitoring_required": "Control ginecológico anual y estudio endometrial inmediato ante sangrado posmenopáusico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "Menor incidencia de sangrado vaginal y cáncer endometrial que tamoxifeno (p. 2703)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "postmenopausal_intact_uterus",
+      "abnormal_vaginal_bleeding"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N95.0",
+      "C54.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2698-2699, 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-007",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697, 2699",
+    "source_section": "Tamoxifeno — Embarazo y fertilidad",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TAMOXIFENO",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "tamoxifen_pregnancy_contraindicated",
+    "condition_label_es": "Embarazo o ausencia de anticoncepción no hormonal en premenopáusica",
+    "threshold_spec": "pregnancy == true",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Tamoxifeno induce ovulación (no es anticonceptivo) y conlleva riesgo teratogénico/fetal por modulación estrogénica.",
+    "mechanism": "Acción inductora ovulatoria y alteración de señalización ER fetal (p. 2697).",
+    "dose_adjustment_rule": "Contraindicado en el embarazo; exigir anticoncepción de barrera/no hormonal eficaz durante tratamiento.",
+    "action_now": "Descartar embarazo antes de iniciar tamoxifeno e indicar anticoncepción no hormonal obligatoria en mujeres fértiles.",
+    "monitoring_required": "Confirmar prueba de embarazo negativa antes del inicio y reforzar adherencia anticonceptiva.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O09",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697, 2699.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-008",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2700, 2710",
+    "source_section": "Toremifeno — Prolongación del intervalo QT",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TOREMIFENO",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "toremifene_long_qt_or_electrolyte_disorder",
+    "condition_label_es": "Síndrome de QT largo, hipopotasemia o hipomagnesemia no corregidas",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo elevado de prolongación grave del intervalo QT y taquicardia ventricular polimorfa (torsades de pointes).",
+    "mechanism": "Toremifeno prolonga la repolarización ventricular (QTc) de forma dosis-dependiente (pp. 2700, 2710).",
+    "dose_adjustment_rule": "Contraindicado en síndrome de QT largo congénito o hipopotasemia/hipomagnesemia sin corregir; elegir anastrozol, letrozol o fulvestrant.",
+    "action_now": "No prescribir toremifeno en QT largo o trastornos electrolíticos; solicitar ECG y K+/Mg2+ antes de iniciar.",
+    "monitoring_required": "ECG basal/seriado y corrección de K+ y Mg2+ si se considera su uso.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "Alternativa posmenopáusica sin prolongación del intervalo QT."
+      },
+      {
+        "drug_id": "DRG-FULVESTRANT",
+        "inn_es": "Fulvestrant",
+        "rationale": "SERD parenteral sin riesgo de torsades de pointes."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "long_qt_syndrome",
+      "hypokalemia",
+      "hypomagnesemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I45.81",
+      "E87.6",
+      "E83.42"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2700, 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-009",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2700",
+    "source_section": "Fulvestrant — Embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-FULVESTRANT",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "fulvestrant_pregnancy_contraindicated",
+    "condition_label_es": "Embarazo o mujer premenopáusica sin supresión ovárica/anticoncepción",
+    "threshold_spec": "pregnancy == true",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Degradación pura del receptor estrogénico incompatible con la gestación y riesgo embriofetal grave.",
+    "mechanism": "Antiestrógeno puro con semivida plasmática de ~40 días que suprime la señalización estrogénica (p. 2700).",
+    "dose_adjustment_rule": "Contraindicado en el embarazo; en premenopáusicas administrar únicamente junto con agonista de GnRH y anticoncepción eficaz.",
+    "action_now": "Descartar embarazo antes de iniciar fulvestrant y asegurar anticoncepción prolongada considerando su t1/2 de 40 días.",
+    "monitoring_required": "Prueba de embarazo previa en pacientes premenopáusicas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O09",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2700.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-010",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2695-2696, 2711",
+    "source_section": "Agonistas de GnRH — Destello de testosterona",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-AGONISTAS-GNRH",
+    "context_domain": "comorbidity",
+    "condition_key": "gnrh_agonist_prostate_metastatic_flare_risk",
+    "condition_label_es": "Cáncer prostático con metástasis vertebrales/óseas u obstrucción urinaria",
+    "threshold_spec": "initial_2_to_4_weeks_of_gnrh_agonist",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "El pico inicial de testosterona (tumor flare) durante las primeras 2-3 semanas puede precipitar dolor óseo agudo, compresión de la médula espinal o retención urinaria obstructiva.",
+    "mechanism": "Los agonistas de GnRH provocan una liberación transitoria inicial de LH/FSH y testosterona antes de desensibilizar los receptores hipofisarios (pp. 2695-2696).",
+    "dose_adjustment_rule": "Administrar un antagonista AR oral (p. ej., bicalutamida 50 mg/día) durante 2 a 4 semanas al inicio, o elegir directamente un antagonista de GnRH (degarelix o relugolix).",
+    "action_now": "Cubrir el inicio del agonista GnRH con bicalutamida oral durante 2-4 semanas o indicar degarelix/relugolix en pacientes con riesgo de compresión medular u obstrucción vesical.",
+    "monitoring_required": "Vigilar déficit neurológico de miembros inferiores, dolor raquídeo agudo y diuresis durante las primeras 3-4 semanas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEGARELIX",
+        "inn_es": "Degarelix",
+        "rationale": "Suprime testosterona rápidamente sin pico inicial hormonal (pp. 2696-2697)."
+      },
+      {
+        "drug_id": "DRG-RELUGOLIX",
+        "inn_es": "Relugolix",
+        "rationale": "Antagonista oral de GnRH sin destello inicial de testosterona (pp. 2696-2697)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "vertebral_metastases",
+      "spinal_cord_compression_risk",
+      "urinary_outlet_obstruction"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "C61",
+      "C79.5",
+      "G95.2",
+      "N32.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2695-2696, 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-011",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2696, 2711",
+    "source_section": "Agonistas de GnRH — Riesgo metabólico y cardiovascular",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-AGONISTAS-GNRH",
+    "context_domain": "comorbidity",
+    "condition_key": "gnrh_agonist_cv_diabetes_risk",
+    "condition_label_es": "Diabetes mellitus o cardiopatía coronaria/vascular preexistente",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento pequeño pero significativo del riesgo de diabetes mellitus, dislipidemia y cardiopatía coronaria (bajo revisión/advertencia FDA desde 2010).",
+    "mechanism": "La privación androgénica sostenida disminuye la sensibilidad a la insulina, altera el perfil lipídico y favorece eventos cardiovasculares (pp. 2696, 2711).",
+    "dose_adjustment_rule": "Mantener vigilancia cardiometabólica estrecha; en pacientes con alto riesgo cardiovascular valorar antagonista de GnRH (relugolix o degarelix).",
+    "action_now": "Controlar glucemia/HbA1c, perfil lipídico y presión arterial; evaluar relugolix o degarelix por menor tasa de eventos cardiovasculares mayores.",
+    "monitoring_required": "Glucemia en ayunas, HbA1c, lípidos y evaluación cardiovascular periódica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RELUGOLIX",
+        "inn_es": "Relugolix",
+        "rationale": "Menos eventos cardiovasculares mayores comparado con leuprolida (pp. 2697, 2712)."
+      },
+      {
+        "drug_id": "DRG-DEGARELIX",
+        "inn_es": "Degarelix",
+        "rationale": "Menor tasa de eventos cardiovasculares que los agonistas de GnRH (p. 2697)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "cardiovascular_disease",
+      "diabetes_mellitus"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I25",
+      "E11"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2696, 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-012",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697, 2712",
+    "source_section": "Antagonistas de GnRH — Prolongación QT",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-GNRH",
+    "context_domain": "comorbidity",
+    "condition_key": "gnrh_antagonist_qt_prolongation_risk",
+    "condition_label_es": "Síndrome de QT largo, insuficiencia cardiaca o alteraciones electrolíticas",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación del intervalo QT/QTc con riesgo potencial de arritmias ventriculares graves.",
+    "mechanism": "La supresión androgénica con relugolix o degarelix prolonga el intervalo QT/QTc cardiaco (pp. 2697, 2712).",
+    "dose_adjustment_rule": "Evaluar relación riesgo-beneficio, corregir hipopotasemia/hipomagnesemia y evitar fármacos coadyuvantes que prolonguen QT.",
+    "action_now": "Realizar ECG basal y periódico (QTc) y corregir K+/Mg2+ antes y durante el tratamiento con degarelix o relugolix.",
+    "monitoring_required": "ECG periódico y electrolitos séricos (K+, Mg2+).",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "long_qt_syndrome",
+      "heart_failure",
+      "hypokalemia",
+      "hypomagnesemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I45.81",
+      "I50",
+      "E87.6"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-013",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697",
+    "source_section": "Antagonistas de GnRH — Toxicidad reproductiva de relugolix",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-RELUGOLIX",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "relugolix_reproductive_fetal_toxicity",
+    "condition_label_es": "Toxicidad fetal/reproductiva (pareja con capacidad reproductiva)",
+    "threshold_spec": "treatment_duration_plus_2_weeks_post_dose",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Daño reproductivo y fetal demostrado en estudios animales de toxicidad.",
+    "mechanism": "Antagonismo potente de GnRH con alteración endocrina y toxicidad embriofetal (p. 2697).",
+    "dose_adjustment_rule": "No indicado en mujeres; varones con parejas con capacidad reproductiva deben emplear anticoncepción eficaz durante el tratamiento y 2 semanas tras la última dosis.",
+    "action_now": "Indicar anticoncepción eficaz al varón con pareja en edad fértil durante todo el tratamiento y hasta 2 semanas después de suspender relugolix.",
+    "monitoring_required": "Confirmar asesoramiento anticonceptivo en la consulta de inicio.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy",
+      "partner_reproductive_potential"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z30",
+      "O09"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-014",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2712",
+    "source_section": "Enzalutamida — Toxicidad del SNC",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ENZALUTAMIDA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "enzalutamide_seizure_history_risk",
+    "condition_label_es": "Antecedente de convulsiones, lesión cerebral o predisposición convulsiva",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo aumentado de crisis convulsivas (0.5% a 2.2% en población general tratada), caídas, fracturas y deterioro cognitivo.",
+    "mechanism": "Enzalutamida cruza la barrera hematoencefálica e inhibe receptores GABAA centrales (pp. 2706, 2712).",
+    "dose_adjustment_rule": "Evitar enzalutamida en pacientes con antecedente convulsivo o lesiones del SNC; suspender definitivamente si aparece una convulsión.",
+    "action_now": "Preferir darolutamida (CRPC no metastásico) o abiraterona en pacientes con antecedentes de epilepsia, ACV o metástasis cerebrales.",
+    "monitoring_required": "Vigilancia neurológica, riesgo de caídas y revisión de fármacos que reduzcan umbral convulsivo.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "No cruza la barrera hematoencefálica y no incrementa convulsiones ni deterioro cognitivo frente a ADT solo (p. 2707)."
+      },
+      {
+        "drug_id": "DRG-ABIRATERONA",
+        "inn_es": "Abiraterona, acetato de",
+        "rationale": "Inhibidor CYP17A1 sin riesgo intrínseco de convulsiones del SNC."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "seizure_history",
+      "brain_metastases",
+      "prior_stroke"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "G40",
+      "C79.3",
+      "I63"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-015",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2712",
+    "source_section": "Enzalutamida — Comorbilidad cardiovascular en ancianos",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ENZALUTAMIDA",
+    "family_id": null,
+    "context_domain": "age_elderly",
+    "condition_key": "enzalutamide_elderly_cv_comorbidity_mortality",
+    "condition_label_es": "Varón adulto mayor (≥65 años) con enfermedad cardiovascular preexistente",
+    "threshold_spec": "age_years >= 65 AND cardiovascular_disease",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Mayor riesgo de mortalidad a corto plazo, hipertensión, caídas y eventos cardiovasculares en ancianos con comorbilidad CV preexistente.",
+    "mechanism": "Efectos hemodinámicos/hipertensivos y carga cardiovascular adicional documentada en estudios poblacionales (pp. 2706, 2712).",
+    "dose_adjustment_rule": "Optimizar control de presión arterial y factores de riesgo cardiovascular antes y durante el tratamiento; evaluar alternativas según escenario clínico.",
+    "action_now": "Realizar evaluación cardiovascular estrecha, controlar presión arterial periódicamente y vigilar signos de isquemia o descompensación.",
+    "monitoring_required": "Presión arterial, evaluación cardiovascular y prevención de caídas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "No aumentó hipertensión ni caídas frente a ADT solo en CRPC no metastásico (p. 2707), aunque requiere vigilar eventos isquémicos."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly",
+      "cardiovascular_disease"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I25",
+      "I50",
+      "I10"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-016",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706",
+    "source_section": "Apalutamida — Efectos secundarios",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-APALUTAMIDA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "apalutamide_seizure_and_qt_risk",
+    "condition_label_es": "Antecedente de convulsiones, QT largo o hipotiroidismo",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo de convulsiones (0.2%, interacción GABAA), prolongación del intervalo QT, caídas/fracturas e hipotiroidismo (o empeoramiento de hipotiroidismo tratado).",
+    "mechanism": "Penetración central con interacción GABAA, efecto sobre repolarización cardiaca e inducción del metabolismo de hormonas tiroideas (p. 2706).",
+    "dose_adjustment_rule": "Suspender definitivamente si ocurre una convulsión; controlar TSH y ECG/QTc y ajustar levotiroxina si es necesario.",
+    "action_now": "Evaluar antecedentes convulsivos, ECG basal (QTc) y TSH antes y durante apalutamida; en pacientes con riesgo convulsivo considerar darolutamida.",
+    "monitoring_required": "TSH periódica, ECG (QTc), presión arterial y vigilancia de exantema y caídas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "Sin cruce significativo de BHE ni exceso de caídas o convulsiones (p. 2707)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "seizure_history",
+      "long_qt_syndrome",
+      "hypothyroidism"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "G40",
+      "I45.81",
+      "E03"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-017",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2707",
+    "source_section": "Bicalutamida",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BICALUTAMIDA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "bicalutamide_severe_hepatic_impairment",
+    "condition_label_es": "Insuficiencia hepática grave (Child-Pugh C)",
+    "threshold_spec": "hepatic_child_pugh == C",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación de la semivida de eliminación (basal 5-6 días) con riesgo de acumulación y hepatotoxicidad.",
+    "mechanism": "Bicalutamida se elimina por glucuronidación hepática y excreción biliar; su t1/2 aumenta en insuficiencia hepática grave (p. 2707).",
+    "dose_adjustment_rule": "Usar con extrema precaución en insuficiencia hepática moderada a grave; monitorizar transaminasas y suspender ante ictericia o elevación marcada.",
+    "action_now": "Solicitar transaminasas y bilirrubina basales y periódicas; evitar en hepatopatía grave descompensada.",
+    "monitoring_required": "AST, ALT y bilirrubina totales periódicas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2707.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-018",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2707",
+    "source_section": "Bicalutamida — Restricción de monoterapia",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BICALUTAMIDA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "bicalutamide_monotherapy_inferior_prostate",
+    "condition_label_es": "Prescripción de bicalutamida como monoterapia sin castración (ADT)",
+    "threshold_spec": "prostate_cancer_without_adt",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Supervivencia y control tumoral significativamente inferiores a la castración médica o quirúrgica.",
+    "mechanism": "Los antagonistas AR solos no suprimen la producción hipofisaria de LH ni la testosterona circulante; Goodman 14e p. 2707 indica expresamente que bicalutamida diaria no debe usarse en monoterapia.",
+    "dose_adjustment_rule": "Asociar siempre a castración (agonista/antagonista GnRH u orquidectomía bilateral); su uso principal actual es prevenir el pico inicial del agonista GnRH.",
+    "action_now": "No indicar bicalutamida en monoterapia para cáncer prostático; combinar con ADT o escalar a antiandrógeno de 2.ª generación + ADT.",
+    "monitoring_required": "Confirmar castración efectiva (testosterona ≤50 ng/dL) y PSA.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ENZALUTAMIDA",
+        "inn_es": "Enzalutamida",
+        "rationale": "Estándar de 2.ª generación combinado con ADT en enfermedad avanzada/CRPC (p. 2694)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "prostate_cancer_no_adt"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "C61"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2707.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-019",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2707",
+    "source_section": "Flutamida — Hepatotoxicidad",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-FLUTAMIDA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "flutamide_hepatotoxicity_liver_disease",
+    "condition_label_es": "Enfermedad hepática grave o elevación basal de transaminasas",
+    "threshold_spec": "hepatic_impairment_or_alt_gt_2x_uln",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de lesión hepática grave idiosincrásica con informes de hepatotoxicidad letal.",
+    "mechanism": "Toxicidad hepatocelular y colestásica directa/metabólica; flutamida posee el perfil adverso menos favorable de los antiandrógenos (p. 2707).",
+    "dose_adjustment_rule": "Contraindicada en insuficiencia hepática grave; suspender inmediatamente ante ictericia o elevación significativa de transaminasas.",
+    "action_now": "Evitar flutamida en hepatopatía y preferir bicalutamida o antiandrógenos de 2.ª generación; controlar hepatograma mensual los primeros 4 meses.",
+    "monitoring_required": "AST, ALT y bilirrubina basales y periódicas; advertir síntomas de coluria, ictericia o náuseas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BICALUTAMIDA",
+        "inn_es": "Bicalutamida",
+        "rationale": "Mejor perfil de tolerabilidad y menor hepatotoxicidad grave que flutamida (p. 2707)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K71",
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2707.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-020",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2707",
+    "source_section": "Nilutamida — Toxicidad pulmonar y visual",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-NILUTAMIDA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "nilutamide_interstitial_pneumonitis_and_night_vision",
+    "condition_label_es": "Neumopatía intersticial/insuficiencia respiratoria o conducción nocturna",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Neumonitis intersticial potencialmente grave (rara) y retraso en la adaptación visual a la oscuridad (25%-40% de los pacientes).",
+    "mechanism": "Toxicidad pulmonar idiosincrásica y efecto sobre la regeneración visual retiniana descritos en Goodman 14e p. 2707.",
+    "dose_adjustment_rule": "Evitar en insuficiencia respiratoria grave; suspender de inmediato ante disnea o infiltrados intersticiales; advertir precaución al conducir de noche o en túneles.",
+    "action_now": "Realizar radiografía de tórax basal, suspender nilutamida ante disnea/tos nueva y preferir bicalutamida o agentes de 2.ª generación.",
+    "monitoring_required": "Vigilancia de disnea, tos seca, saturación de O2 y síntomas visuales.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BICALUTAMIDA",
+        "inn_es": "Bicalutamida",
+        "rationale": "Carece de la alta tasa de intolerancia a la oscuridad y alcohol de nilutamida (p. 2707)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "interstitial_lung_disease",
+      "respiratory_insufficiency"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J84",
+      "J96"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2707.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-021",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — Exceso mineralocorticoide y riesgo CV",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ABIRATERONA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "abiraterone_mineralocorticoid_excess_cv_htn_hypokalemia",
+    "condition_label_es": "Hipertensión arterial, insuficiencia cardiaca, hipopotasemia o anciano con cardiopatía",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipertensión grave, hipopotasemia, retención de líquidos, arritmias y mayor mortalidad a corto plazo en varones ancianos con enfermedad cardiovascular preexistente.",
+    "mechanism": "La inhibición de CYP17A1 suprime cortisol, eleva ACTH y provoca sobreproducción suprarrenal de mineralocorticoides (pp. 2708, 2713).",
+    "dose_adjustment_rule": "Administrar SIEMPRE junto a prednisona (5 mg c/24 h en mCSPC o 5 mg c/12 h en mCRPC); controlar hipertensión e hipopotasemia antes de iniciar.",
+    "action_now": "Verificar prescripción simultánea de prednisona, corregir K+ antes del inicio y monitorizar PA, potasio sérico y edemas cada mes.",
+    "monitoring_required": "Presión arterial, potasio sérico y signos de retención hídrica/arritmia mensualmente.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hypertension",
+      "heart_failure",
+      "hypokalemia",
+      "cardiovascular_disease"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I10",
+      "I50",
+      "E87.6",
+      "I25"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-022",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — Hepatotoxicidad",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ABIRATERONA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "abiraterone_hepatotoxicity_transaminases",
+    "condition_label_es": "Insuficiencia hepática o elevación de transaminasas/fosfatasa alcalina",
+    "threshold_spec": "hepatic_child_pugh_B_or_C_or_elevated_lft",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hepatotoxicidad clínicamente significativa con riesgo de insuficiencia hepática aguda.",
+    "mechanism": "Lesión hepatocelular asociada a abiraterona y dependencia del metabolismo hepático (CYP3A4) (pp. 2708, 2713).",
+    "dose_adjustment_rule": "Evitar en insuficiencia hepática grave (Child-Pugh C); reducir dosis en Child-Pugh B y suspender temporal o definitivamente ante hepatotoxicidad grado ≥3.",
+    "action_now": "Monitorizar AST, ALT y bilirrubina basales, cada 2 semanas los primeros 3 meses y luego mensualmente.",
+    "monitoring_required": "Transaminasas (AST/ALT), fosfatasa alcalina y bilirrubina seriadas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K71",
+      "K72",
+      "K74",
+      "R74.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-023",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2711",
+    "source_section": "Cuadro de resumen — Acetato de megestrol",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MEGESTROL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "megestrol_thromboembolism_risk",
+    "condition_label_es": "Antecedente de tromboflebitis, trombosis venosa o embolia pulmonar",
+    "threshold_spec": "threshold_not_specified_in_source",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo aumentado de tromboflebitis, trombosis venosa profunda, embolia pulmonar y disnea.",
+    "mechanism": "Efecto protrombótico y retención hídrica de dosis altas de progestágenos oncológicos/orexígenos (p. 2711).",
+    "dose_adjustment_rule": "Evitar o emplear con cautela extrema en pacientes con antecedentes tromboembólicos; suspender de inmediato ante sospecha de TVP/TEP.",
+    "action_now": "Evaluar riesgo tromboembólico antes de prescribir megestrol y vigilar edema unilateral, dolor en pantorrilla o disnea aguda.",
+    "monitoring_required": "Vigilancia clínica de signos tromboembólicos, edema y peso.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "vte_history",
+      "thrombophlebitis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I80",
+      "I82",
+      "I26"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH73-024",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697",
+    "source_section": "Antagonistas de GnRH — Reacciones alérgicas sistémicas",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-GNRH",
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "first_gen_gnrh_antagonist_anaphylaxis_risk",
+    "condition_label_es": "Antecedente de hipersensibilidad o anafilaxia a antagonistas peptídicos de GnRH",
+    "threshold_spec": "allergy_to_abarelix_or_cetrorelix",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reacciones alérgicas sistémicas graves/anafilaxia descritas con antagonistas peptídicos antiguos (abarelix retirado, cetrorelix).",
+    "mechanism": "Liberación de histamina/hipersensibilidad sistémica asociada a los péptidos antagonistas de primera generación; ausente en degarelix y en el compuesto no peptídico relugolix (p. 2697).",
+    "dose_adjustment_rule": "Evitar cetrorelix y abarelix (retirado); utilizar relugolix (no peptídico oral) o degarelix bajo vigilancia clínica.",
+    "action_now": "No reexponer a cetrorelix ante hipersensibilidad previa; preferir relugolix oral no peptídico o degarelix.",
+    "monitoring_required": "Observación clínica tras la primera inyección parenteral en pacientes atópicos.",
+    "cross_reactivity_evidence": "Goodman 14e p. 2697 establece explícitamente que los antagonistas peptídicos de reciente generación (degarelix) y el antagonista no peptídico (relugolix) no se relacionan con las reacciones alérgicas sistémicas graves de abarelix/cetrorelix.",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RELUGOLIX",
+        "inn_es": "Relugolix",
+        "rationale": "Antagonista oral no peptídico sin riesgo de alergia sistémica de péptidos antiguos (p. 2697)."
+      },
+      {
+        "drug_id": "DRG-DEGARELIX",
+        "inn_es": "Degarelix",
+        "rationale": "Antagonista peptídico de reciente generación sin reacciones alérgicas sistémicas graves (p. 2697)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "gnrh_antagonist_allergy"
+    ],
+    "match_allergy_classes": [
+      "gnrh_antagonist",
+      "abarelix",
+      "cetrorelix"
+    ],
+    "cie10_codes": [
+      "T78.2",
+      "T88.7"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697.",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-CH74-001",
     "source_chapter_id": "CH-74",
     "source_pages": "2726-2727, 2736-2737, 2739",

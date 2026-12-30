@@ -23720,6 +23720,2079 @@
     "validation_status": "validated"
   },
   {
+    "id": "INT-CH73-001",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2698, 2710",
+    "source_section": "Cuadro de resumen de fármacos — Tamoxifeno",
+    "drug_a_id": "DRG-TAMOXIFENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción marcada del AUC y la Cmáx de tamoxifeno y de sus metabolitos activos, con riesgo de fracaso terapéutico o recurrencia tumoral.",
+    "onset_window": "Días a 2 semanas tras iniciar el inductor CYP3A4",
+    "action_now": "EVITAR — Evitar inductores fuertes de CYP3A4 (rifampicina, carbamazepina, fenitoína) por caída de AUC/Cmáx de tamoxifeno y pérdida de eficacia endocrina.",
+    "monitoring_required": "Revisar medicación concomitante y valorar alternativa no inductora o cambio de estrategia endocrina en oncología.",
+    "patient_risk_modifiers": [
+      "tratamiento_adyuvante_mama_er_positivo",
+      "polimedicacion_anticonvulsivante_o_antituberculosa"
+    ],
+    "mechanism": "Los inductores potentes de CYP3A4 (p. ej., rifampicina) aceleran el aclaramiento hepático del tamoxifeno y disminuyen significativamente su AUC y Cmáx (p. 2710).",
+    "aucr_or_magnitude": "Reducción clínicamente significativa de AUC y Cmáx",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "Alternativa en posmenopáusicas si el inductor no puede sustituirse, aunque siempre priorizar retirar el inductor CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2698, 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-002",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2710",
+    "source_section": "Cuadro de resumen de fármacos — Tamoxifeno",
+    "drug_a_id": "DRG-TAMOXIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento marcado del efecto anticoagulante de la warfarina con elevación del INR y riesgo de hemorragia mayor.",
+    "onset_window": "3 a 14 días (tamoxifeno alcanza estado de equilibrio en 3 a 6 semanas)",
+    "action_now": "AJUSTAR DOSIS — Ajustar dosis de warfarina según INR frecuente al iniciar, modificar o suspender tamoxifeno por potenciación anticoagulante.",
+    "monitoring_required": "Controlar INR a los 3-5 días de iniciar/suspender tamoxifeno y semanalmente hasta estabilizar; vigilar signos de sangrado.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "inr_labil",
+      "riesgo_hemorragico_alto"
+    ],
+    "mechanism": "Tamoxifeno potencia el efecto anticoagulante de los cumarínicos (inhibición metabólica CYP2C9 y desplazamiento de proteínas) (p. 2710).",
+    "aucr_or_magnitude": "Aumento significativo de INR y tiempo de protrombina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "En mujeres posmenopáusicas reduce además el riesgo tromboembólico venoso sin potenciar warfarina."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-003",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2698, 2710",
+    "source_section": "Tamoxifeno — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-TAMOXIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-PAROXETINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución de las concentraciones plasmáticas de los metabolitos activos 4-hidroxitamoxifeno y endoxifeno (aunque Goodman 14e señala que estudios observacionales recientes no confirman impacto uniforme en recurrencia, Cap. 18 recomienda evitar inhibidores potentes de CYP2D6).",
+    "onset_window": "Días a semanas (durante coadministración continua)",
+    "action_now": "EVITAR — Evitar paroxetina durante tamoxifeno por inhibición potente de CYP2D6 y descenso de 4-hidroxitamoxifeno y endoxifeno; preferir desvenlafaxina o venlafaxina.",
+    "monitoring_required": "Sustituir el antidepresivo por un inhibidor débil de CYP2D6 (desvenlafaxina o venlafaxina) si se trata depresión o bochornos.",
+    "patient_risk_modifiers": [
+      "metabolizador_intermedio_cyp2d6",
+      "uso_para_bochornos_o_depresion"
+    ],
+    "mechanism": "Paroxetina inhibe de forma potente CYP2D6, enzima responsable de convertir tamoxifeno en los metabolitos de alta afinidad 4-hidroxitamoxifeno y endoxifeno (pp. 2698, 2710; Cap. 18 p. 629).",
+    "aucr_or_magnitude": "Caída sustancial de endoxifeno plasmático",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DESVENLAFAXINA",
+        "inn_es": "Desvenlafaxina",
+        "rationale": "Inhibidor débil de CYP2D6; Cap. 18 p. 629 confirma que no está contraindicada con tamoxifeno."
+      },
+      {
+        "drug_id": "DRG-VENLAFAXINA",
+        "inn_es": "Venlafaxina",
+        "rationale": "Mínima inhibición de CYP2D6 y utilidad clínica en síntomas vasomotores."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2698, 2710; Cap. 18 p. 629.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-004",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2698, 2710",
+    "source_section": "Tamoxifeno — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-TAMOXIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FLUOXETINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción prolongada de la formación de 4-hidroxitamoxifeno y endoxifeno activos por bloqueo sostenido de CYP2D6.",
+    "onset_window": "Días a semanas (persiste semanas tras suspender fluoxetina)",
+    "action_now": "EVITAR — Evitar fluoxetina durante tamoxifeno por inhibición sostenida de CYP2D6 (semivida de 1-2 semanas de norfluoxetina); sustituir por desvenlafaxina o venlafaxina.",
+    "monitoring_required": "Cambiar a antidepresivo sin inhibición potente de CYP2D6 (desvenlafaxina/venlafaxina) respetando periodo de lavado.",
+    "patient_risk_modifiers": [
+      "metabolizador_intermedio_cyp2d6",
+      "uso_prolongado_isrs"
+    ],
+    "mechanism": "Fluoxetina y su metabolito de vida media muy larga norfluoxetina inhiben potentemente CYP2D6, vía clave de bioactivación de tamoxifeno a 4-hidroxitamoxifeno y endoxifeno (p. 2698; Cap. 18 p. 629).",
+    "aucr_or_magnitude": "Descenso marcado y prolongado de endoxifeno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DESVENLAFAXINA",
+        "inn_es": "Desvenlafaxina",
+        "rationale": "Inhibidor débil de CYP2D6 explícitamente señalado en Cap. 18 p. 629 como seguro junto a tamoxifeno."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2698, 2710; Cap. 18 p. 629.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-005",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2703, 2711",
+    "source_section": "Anastrozol — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-TAMOXIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ANASTROZOL",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución del 27% en las concentraciones plasmáticas de anastrozol sin superioridad clínica frente a monoterapia secuencial (Cuadro 73-1 indica esquema secuencial antes o después de tamoxifeno).",
+    "onset_window": "1 a 4 semanas de coadministración",
+    "action_now": "NO SIRVE — No combinar tamoxifeno y anastrozol simultáneamente: reduce 27% las concentraciones de anastrozol sin beneficio antitumoral adicional; usar en secuencia.",
+    "monitoring_required": "Indicar anastrozol y tamoxifeno únicamente de forma secuencial, nunca simultánea.",
+    "patient_risk_modifiers": [
+      "cancer_mamario_er_positivo_posmenopausico"
+    ],
+    "mechanism": "La coadministración de tamoxifeno reduce en 27% los niveles plasmáticos de anastrozol y antagoniza parcialmente el beneficio de la depleción estrogénica pura (pp. 2692, 2703, 2711).",
+    "aucr_or_magnitude": "Reducción del 27% en concentración plasmática de anastrozol",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "Monoterapia adyuvante o secuencial tras completar 2-5 años de tamoxifeno (Cuadro 73-1 p. 2692)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2703, 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-006",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2692, 2703-2704, 2711",
+    "source_section": "Inhibidores de la aromatasa — Letrozol y Cuadro 73-1",
+    "drug_a_id": "DRG-TAMOXIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-LETROZOL",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Pérdida de exposición plasmática del inhibidor de aromatasa y ausencia de ventaja clínica frente a monoterapia; los esquemas probados en Cuadro 73-1 son estrictamente secuenciales.",
+    "onset_window": "1 a 6 semanas de coadministración",
+    "action_now": "NO SIRVE — No coadministrar tamoxifeno con letrozol: combinación sin beneficio sobre monoterapia y con menor exposición del IA; administrar solo en secuencia.",
+    "monitoring_required": "Suspender tamoxifeno antes de iniciar letrozol en pauta secuencial (o viceversa).",
+    "patient_risk_modifiers": [
+      "cancer_mamario_er_positivo_posmenopausico"
+    ],
+    "mechanism": "Interacción PK/PD análoga a anastrozol por inducción metabólica y actividad agonista parcial estrogénica de tamoxifeno frente a la supresión estrogénica de letrozol (pp. 2692, 2703-2704, 2711).",
+    "aucr_or_magnitude": "Reducción de exposición al IA sin ganancia de eficacia",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LETROZOL",
+        "inn_es": "Letrozol",
+        "rationale": "Monoterapia en mujeres posmenopáusicas o pauta secuencial tras tamoxifeno (p. 2692)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2692, 2703-2704, 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-007",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2700, 2710",
+    "source_section": "Toremifeno y Cuadro de resumen de fármacos",
+    "drug_a_id": "DRG-TOREMIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-QUINIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Prolongación aditiva y potencialmente letal del intervalo QTc con taquicardia ventricular polimorfa (torsades de pointes).",
+    "onset_window": "Horas a días tras iniciar la combinación",
+    "action_now": "NO DAR — No administrar toremifeno con quinidina por prolongación aditiva del intervalo QT y riesgo de taquicardia ventricular polimorfa (torsades de pointes).",
+    "monitoring_required": "Evitar por completo la asociación; elegir tamoxifeno, IA o fulvestrant y controlar ECG y K+/Mg2+.",
+    "patient_risk_modifiers": [
+      "qt_prolongado",
+      "hipopotasemia",
+      "hipomagnesemia",
+      "bradicardia",
+      "insuficiencia_cardiaca"
+    ],
+    "mechanism": "Efecto aditivo sobre la repolarización ventricular (bloqueo de canales hERG/IKr): Goodman 14e pp. 2700 y 2710 advierte que toremifeno prolonga QT e interactúa con fármacos prolongadores del QT.",
+    "aucr_or_magnitude": "Riesgo aditivo alto de torsades de pointes",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "Sin prolongación documentada del intervalo QT en mujeres posmenopáusicas."
+      },
+      {
+        "drug_id": "DRG-FULVESTRANT",
+        "inn_es": "Fulvestrant",
+        "rationale": "Antiestrógeno puro IM sin riesgo de prolongación QT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2700, 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-008",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2700, 2710",
+    "source_section": "Toremifeno y Cuadro de resumen de fármacos",
+    "drug_a_id": "DRG-TOREMIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Prolongación grave del intervalo QTc y arritmias ventriculares malignas (taquicardia ventricular polimorfa).",
+    "onset_window": "Días a semanas (persistente tras suspender amiodarona por su semivida larga)",
+    "action_now": "NO DAR — No administrar toremifeno con amiodarona por prolongación aditiva del QTc y riesgo de torsades de pointes (además amiodarona inhibe CYP3A4).",
+    "monitoring_required": "Contraindicar la combinación; emplear IA (anastrozol/letrozol/exemestano) o fulvestrant en cáncer mamario posmenopáusico.",
+    "patient_risk_modifiers": [
+      "bradicardia",
+      "hipopotasemia",
+      "hipomagnesemia",
+      "cardiopatia_estructural"
+    ],
+    "mechanism": "Prolongación farmacodinámica aditiva del intervalo QT sumada a posible incremento de exposición de toremifeno por inhibición de CYP3A4 (pp. 2700, 2710).",
+    "aucr_or_magnitude": "Riesgo alto de taquicardia ventricular polimorfa",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LETROZOL",
+        "inn_es": "Letrozol",
+        "rationale": "Terapia endocrina de primera línea en posmenopáusicas sin prolongación QT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2700, 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-009",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2700, 2710",
+    "source_section": "Toremifeno y Cuadro de resumen de fármacos",
+    "drug_a_id": "DRG-TOREMIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-HALOPERIDOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación aditiva del intervalo QT con mayor riesgo de taquicardia ventricular polimorfa.",
+    "onset_window": "Horas a días",
+    "action_now": "EVITAR — Evitar haloperidol con toremifeno por prolongación aditiva del QTc; si es imprescindible, controlar ECG y K+/Mg2+ seriados.",
+    "monitoring_required": "ECG basal y seriado (suspender si QTc >500 ms o ΔQTc >60 ms) y corrección de K+ y Mg2+.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "hipopotasemia",
+      "hipomagnesemia",
+      "dosis_iv_haloperidol"
+    ],
+    "mechanism": "Adición farmacodinámica de prolongación de la repolarización ventricular (pp. 2700, 2710).",
+    "aucr_or_magnitude": "Aumento aditivo del intervalo QTc",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "Alternativa hormonal posmenopáusica sin efecto sobre el intervalo QT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2700, 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-010",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2710",
+    "source_section": "Cuadro de resumen de fármacos — Toremifeno",
+    "drug_a_id": "DRG-TOREMIFENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento sustancial de la exposición sistémica a toremifeno con mayor probabilidad de prolongación del intervalo QT y arritmias ventriculares.",
+    "onset_window": "Días tras iniciar el inhibidor CYP3A4",
+    "action_now": "EVITAR — Evitar inhibidores fuertes de CYP3A4 con toremifeno por aumento de AUC/Cmáx y mayor riesgo dosis-dependiente de prolongación QTc.",
+    "monitoring_required": "Si no puede evitarse el inhibidor, valorar cambio de terapia hormonal y monitorizar ECG/QTc y electrolitos.",
+    "patient_risk_modifiers": [
+      "qt_basal_limitrofe",
+      "hipopotasemia",
+      "insuficiencia_hepatica"
+    ],
+    "mechanism": "Los inhibidores potentes de CYP3A4 bloquean la principal vía metabólica de toremifeno y elevan su AUC y Cmáx (p. 2710).",
+    "aucr_or_magnitude": "Aumento clínicamente relevante de AUC y Cmáx",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FULVESTRANT",
+        "inn_es": "Fulvestrant",
+        "rationale": "Sin interacciones mayores reportadas ni prolongación QT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-011",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2710",
+    "source_section": "Cuadro de resumen de fármacos — Toremifeno",
+    "drug_a_id": "DRG-TOREMIFENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución de las concentraciones plasmáticas de toremifeno con pérdida de control tumoral.",
+    "onset_window": "1 a 2 semanas tras iniciar el inductor",
+    "action_now": "EVITAR — Evitar inductores fuertes de CYP3A4 con toremifeno por caída marcada de AUC/Cmáx y riesgo de fracaso antitumoral.",
+    "monitoring_required": "Sustituir el inductor CYP3A4 cuando sea posible o reevaluar esquema oncológico.",
+    "patient_risk_modifiers": [
+      "cancer_mamario_metastasico"
+    ],
+    "mechanism": "Los inductores potentes de CYP3A4 aceleran el metabolismo hepático de toremifeno reduciendo AUC y Cmáx (p. 2710).",
+    "aucr_or_magnitude": "Disminución significativa de AUC y Cmáx",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FULVESTRANT",
+        "inn_es": "Fulvestrant",
+        "rationale": "Alternativa parenteral en cáncer mamario metastásico posmenopáusico."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-012",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2710",
+    "source_section": "Cuadro de resumen de fármacos — Toremifeno",
+    "drug_a_id": "DRG-TOREMIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento del tiempo de protrombina/INR y mayor riesgo de sangrado.",
+    "onset_window": "3 a 14 días",
+    "action_now": "AJUSTAR DOSIS — Ajustar warfarina según INR frecuente al iniciar o suspender toremifeno por interacción sobre sustratos de CYP2C9 y riesgo hemorrágico.",
+    "monitoring_required": "Controlar INR a los 3-5 días y semanalmente hasta alcanzar estabilidad; vigilar hemorragias.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "antecedente_hemorragia"
+    ],
+    "mechanism": "Goodman 14e p. 2710 advierte usar toremifeno con cautela junto a sustratos de CYP2C9 (warfarina, fenitoína) por inhibición metabólica.",
+    "aucr_or_magnitude": "Elevación clínicamente relevante del INR",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "rationale": "Sin interacción significativa sobre CYP2C9/warfarina."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-013",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2710",
+    "source_section": "Cuadro de resumen de fármacos — Toremifeno",
+    "drug_a_id": "DRG-TOREMIFENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FENITOINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Riesgo bilateral: elevación potencial de fenitoína (sustrato CYP2C9) con neurotoxicidad y reducción simultánea de exposición a toremifeno (inducción CYP3A4 por fenitoína).",
+    "onset_window": "1 a 2 semanas",
+    "action_now": "VIGILAR — Vigilar concentraciones séricas de fenitoína y toxicidad neurológica (ataxia, nistagmo) por interacción CYP2C9/CYP3A4 con toremifeno.",
+    "monitoring_required": "Medir fenitoína sérica, vigilar signos cerebelosos y reevaluar necesidad de cambiar anticonvulsivo a levetiracetam.",
+    "patient_risk_modifiers": [
+      "margen_terapeutico_estrecho",
+      "epilepsia"
+    ],
+    "mechanism": "Toremifeno interactúa con sustratos de CYP2C9 (fenitoína) mientras fenitoína induce CYP3A4 (p. 2710).",
+    "aucr_or_magnitude": "Alteración bidireccional de niveles plasmáticos",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-014",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2703",
+    "source_section": "Anastrozol — ADME",
+    "drug_a_id": "DRG-ANASTROZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CIMETIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Descenso del 27% en las concentraciones plasmáticas de anastrozol con posible disminución de la supresión estrogénica.",
+    "onset_window": "Días a 1 semana",
+    "action_now": "EVITAR — Evitar cimetidina con anastrozol por reducción del 27% en las concentraciones plasmáticas de anastrozol; sustituir por famotidina o un IBP.",
+    "monitoring_required": "Sustituir cimetidina por un antisecretor sin interacción CYP (famotidina, pantoprazol u omeprazol).",
+    "patient_risk_modifiers": [
+      "tratamiento_adyuvante_o_metastasico_mama"
+    ],
+    "mechanism": "Goodman 14e p. 2703 documenta que la farmacocinética del anastrozol se reduce en 27% con la administración simultánea de cimetidina.",
+    "aucr_or_magnitude": "Reducción del 27% en concentración plasmática de anastrozol",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "inn_es": "Famotidina",
+        "rationale": "Antagonista H2 sin inhibición CYP relevante ni reducción de niveles de anastrozol."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2703.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-015",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2703",
+    "source_section": "Anastrozol — ADME",
+    "drug_a_id": "DRG-ANASTROZOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potencial aceleración del aclaramiento hepático de anastrozol con disminución de su exposición sistémica.",
+    "onset_window": "1 a 2 semanas",
+    "action_now": "VIGILAR — Vigilar respuesta clínica y considerar evitar inductores fuertes de CYP3A4 durante anastrozol por posible reducción de exposición plasmática.",
+    "monitoring_required": "Revisar necesidad del inductor CYP3A4 y vigilar progresión clínica/bioquímica.",
+    "patient_risk_modifiers": [
+      "polimedicacion_inductora_cyp3a4"
+    ],
+    "mechanism": "Anastrozol se metaboliza hepáticamente sobre todo por CYP3A4 y UGT1A4 (85% de la dosis) y su farmacocinética es sensible a interacciones vía CYP3A4 (p. 2703).",
+    "aucr_or_magnitude": "Reducción variable de exposición plasmática",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2703.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-016",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2704, 2711",
+    "source_section": "Exemestano y Cuadro de resumen de fármacos",
+    "drug_a_id": "DRG-EXEMESTANO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución marcada de la exposición sistémica de exemestano con riesgo de fracaso terapéutico endocrino.",
+    "onset_window": "1 a 2 semanas tras iniciar el inductor",
+    "action_now": "AJUSTAR DOSIS — Aumentar exemestano a 50 mg/día si es imprescindible coadministrar un inductor fuerte de CYP3A4 (rifampicina, carbamazepina, fenitoína), o evitar el inductor.",
+    "monitoring_required": "Si se mantiene el inductor fuerte de CYP3A4, ajustar dosis de exemestano a 50 mg/día y revertir a 25 mg/día al suspender el inductor.",
+    "patient_risk_modifiers": [
+      "cancer_mamario_er_positivo",
+      "uso_concomitante_rifampicina_o_anticonvulsivos"
+    ],
+    "mechanism": "Exemestano sufre metabolismo hepático extenso dependiente de CYP3A4; Goodman 14e p. 2711 establece que los inductores de CYP3A4 reducen la exposición a exemestano.",
+    "aucr_or_magnitude": "Caída de ~40%-55% en AUC con rifampicina (requiere duplicación a 50 mg/día en etiqueta FDA)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LETROZOL",
+        "inn_es": "Letrozol",
+        "rationale": "Depende parcialmente de CYP2A6 además de CYP3A4, aunque sigue siendo preferible sustituir el inductor."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2704, 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-017",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2704",
+    "source_section": "Letrozol — ADME",
+    "drug_a_id": "DRG-LETROZOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento del aclaramiento hepático de letrozol con potencial disminución de su eficacia endocrina.",
+    "onset_window": "2 a 6 semanas",
+    "action_now": "VIGILAR — Vigilar respuesta antitumoral de letrozol ante inductores fuertes de CYP3A4 por posible descenso de concentraciones plasmáticas.",
+    "monitoring_required": "Preferir fármacos no inductores de CYP3A4 y vigilar respuesta clínica oncológica.",
+    "patient_risk_modifiers": [
+      "polimedicacion_inductora_cyp3a4"
+    ],
+    "mechanism": "Letrozol se metaboliza mediante CYP2A6 y CYP3A4 hacia metabolitos inactivos (p. 2704).",
+    "aucr_or_magnitude": "Reducción potencial de exposición plasmática",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2704.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-018",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2711",
+    "source_section": "Cuadro de resumen de fármacos — Acetato de megestrol",
+    "drug_a_id": "DRG-MEGESTROL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIRRETROVIRALES-IP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución significativa de las concentraciones plasmáticas de inhibidores de proteasa del VIH (descrito en Goodman 14e para indinavir) con riesgo de rebote viral y resistencia.",
+    "onset_window": "Días a 2 semanas",
+    "action_now": "EVITAR — Evitar acetato de megestrol con inhibidores de proteasa del VIH sin supervisión infectológica por reducción de exposición antirretroviral y riesgo de fracaso virológico.",
+    "monitoring_required": "Si se usa para caquexia asociada a SIDA, coordinar con infectología, considerar alternativas nutricionales/farmacológicas y vigilar carga viral.",
+    "patient_risk_modifiers": [
+      "infeccion_vih_en_tarv",
+      "caquexia_sida"
+    ],
+    "mechanism": "Goodman 14e p. 2711 documenta que la administración simultánea de acetato de megestrol reduce la exposición al inhibidor de la proteasa del VIH indinavir.",
+    "aucr_or_magnitude": "Reducción significativa del AUC del inhibidor de proteasa",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2711.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-019",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697, 2712",
+    "source_section": "Antagonistas de GnRH — Relugolix ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-RELUGOLIX",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-PGP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de la Cpmáx y del AUC de relugolix con mayor incidencia de reacciones adversas y riesgo de prolongación del QTc.",
+    "onset_window": "Horas a días",
+    "action_now": "SEPARAR HORARIOS — Si no puede evitarse un inhibidor oral de P-gp, administrar relugolix primero y separar la toma del inhibidor al menos 6 h, vigilando QTc y RAM.",
+    "monitoring_required": "Evitar si es posible; si es inevitable, tomar relugolix primero y espaciar ≥6 h, monitorizando ECG (QTc), hepatograma y síntomas.",
+    "patient_risk_modifiers": [
+      "qt_prolongado",
+      "cardiopatia",
+      "hepatopatia"
+    ],
+    "mechanism": "Relugolix es sustrato del transportador intestinal de expulsión P-gp; los inhibidores de P-gp aumentan su absorción, Cpmáx y AUC (pp. 2697, 2712).",
+    "aucr_or_magnitude": "Aumento significativo de Cpmáx y AUC de relugolix",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEGARELIX",
+        "inn_es": "Degarelix",
+        "rationale": "Como péptido subcutáneo no interactúa con P-gp ni con CYP hepáticos (p. 2697)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-020",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697, 2712",
+    "source_section": "Antagonistas de GnRH — Relugolix ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-RELUGOLIX",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ERITROMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Elevación marcada de Cpmáx y AUC de relugolix por inhibición de P-gp/CYP3A4, sumada al riesgo aditivo de prolongación del intervalo QT por eritromicina y ADT.",
+    "onset_window": "Horas a días",
+    "action_now": "SEPARAR HORARIOS — Tomar relugolix primero y separar eritromicina al menos 6 h (o preferir antibiótico sin inhibición P-gp/QT) vigilando QTc y toxicidad.",
+    "monitoring_required": "Sustituir eritromicina cuando sea posible; si se requiere, administrar relugolix ≥6 h antes y controlar ECG (QTc) y electrolitos.",
+    "patient_risk_modifiers": [
+      "qt_prolongado",
+      "hipopotasemia",
+      "edad_avanzada"
+    ],
+    "mechanism": "Goodman 14e pp. 2697 y 2712 cita explícitamente a eritromicina como inhibidor de P-gp que aumenta Cpmáx y AUC de relugolix (además de inhibir CYP3A4 y prolongar QT).",
+    "aucr_or_magnitude": "Aumento marcado de Cpmáx y AUC de relugolix",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEGARELIX",
+        "inn_es": "Degarelix",
+        "rationale": "No interactúa con P-gp ni CYP3A4 (p. 2697)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-021",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697, 2712",
+    "source_section": "Antagonistas de GnRH — Relugolix ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-RELUGOLIX",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Descenso marcado de Cpmáx y AUC de relugolix con riesgo de escape de testosterona por encima de niveles de castración y progresión del cáncer prostático.",
+    "onset_window": "1 a 2 semanas",
+    "action_now": "AJUSTAR DOSIS — Evitar inductores combinados de P-gp y CYP3A4 (rifampicina, carbamazepina, fenitoína); si son inevitables, duplicar relugolix a 240 mg/día y vigilar testosterona.",
+    "monitoring_required": "Medir testosterona sérica y PSA; revertir a 120 mg/día tras suspender el inductor.",
+    "patient_risk_modifiers": [
+      "cancer_prostata_avanzado_metastasico"
+    ],
+    "mechanism": "Goodman 14e pp. 2697 y 2712 documenta que rifampicina (inductor de P-gp intestinal y CYP3A4 hepático) reduce Cpmáx y AUC de relugolix.",
+    "aucr_or_magnitude": "Descenso sustancial de Cpmáx y AUC (~55% con rifampicina)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEGARELIX",
+        "inn_es": "Degarelix",
+        "rationale": "Sin metabolismo CYP ni transporte P-gp (p. 2697)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-022",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697, 2712",
+    "source_section": "Antagonistas de GnRH — Efectos secundarios",
+    "drug_a_id": "DRG-RELUGOLIX",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación aditiva del intervalo QTc con riesgo de torsades de pointes, agravada por mayor exposición a relugolix (amiodarona inhibe P-gp).",
+    "onset_window": "Días a semanas",
+    "action_now": "EVITAR — Evitar o valorar riesgo-beneficio de amiodarona con relugolix por prolongación aditiva del QTc e inhibición de P-gp; controlar ECG y K+/Mg2+.",
+    "monitoring_required": "ECG basal y periódico (QTc), corrección estricta de K+/Mg2+ y vigilancia de síncope o palpitaciones.",
+    "patient_risk_modifiers": [
+      "cardiopatia_isquemica",
+      "bradicardia",
+      "hipopotasemia",
+      "edad_avanzada"
+    ],
+    "mechanism": "El ADT con relugolix puede prolongar QT/QTc (pp. 2697, 2712) sumándose al bloqueo IKr e inhibición P-gp de amiodarona.",
+    "aucr_or_magnitude": "Riesgo aditivo de prolongación QTc + aumento de AUC de relugolix",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEGARELIX",
+        "inn_es": "Degarelix",
+        "rationale": "Evita la interacción PK sobre P-gp, aunque mantiene requerimiento de vigilancia QTc por ADT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-023",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697",
+    "source_section": "Antagonistas de GnRH — Efectos secundarios",
+    "drug_a_id": "DRG-DEGARELIX",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Prolongación aditiva del intervalo QT/QTc por la privación androgénica asociada al antiarrítmico clase III.",
+    "onset_window": "Semanas tras alcanzar supresión de testosterona",
+    "action_now": "VIGILAR — Vigilar intervalo QTc por ECG basal y periódico y corregir K+/Mg2+ al combinar degarelix (ADT) con amiodarona.",
+    "monitoring_required": "ECG basal y durante el seguimiento (vigilar QTc >480-500 ms) y electrolitos séricos (K+, Mg2+).",
+    "patient_risk_modifiers": [
+      "bradicardia",
+      "hipopotasemia",
+      "insuficiencia_cardiaca",
+      "qt_largo_basal"
+    ],
+    "mechanism": "Goodman 14e p. 2697 señala que el ADT puede causar prolongación grave del intervalo QT/QTc tanto con relugolix como con degarelix.",
+    "aucr_or_magnitude": "Prolongación aditiva moderada-grave del QTc",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-024",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2697",
+    "source_section": "Antagonistas de GnRH — Efectos secundarios",
+    "drug_a_id": "DRG-DEGARELIX",
+    "target_type": "drug",
+    "target_drug_id": "DRG-QUINIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación aditiva del intervalo QT/QTc con riesgo aumentado de taquicardia ventricular polimorfa.",
+    "onset_window": "Días a semanas",
+    "action_now": "EVITAR — Evitar quinidina durante ADT con degarelix por prolongación aditiva del QTc y riesgo de torsades de pointes; si es imprescindible, controlar ECG y electrolitos.",
+    "monitoring_required": "ECG seriado, potasio y magnesio séricos y evaluación cardiológica.",
+    "patient_risk_modifiers": [
+      "qt_largo",
+      "hipopotasemia",
+      "cardiopatia_estructural"
+    ],
+    "mechanism": "La privación androgénica con degarelix prolonga el QT/QTc (p. 2697), sumándose a la prolongación marcada inducida por quinidina (clase IA).",
+    "aucr_or_magnitude": "Riesgo aditivo elevado de prolongación QTc",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2697.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-025",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2696-2697",
+    "source_section": "Agonistas y antagonistas de GnRH — Efectos cardiovasculares y QTc del ADT",
+    "drug_a_id": "DRG-LEUPROLIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Prolongación aditiva del QTc inducida por privación androgénica y amiodarona, además del mayor riesgo cardiometabólico con agonistas GnRH.",
+    "onset_window": "Semanas tras alcanzar niveles de castración",
+    "action_now": "VIGILAR — Vigilar intervalo QTc en ECG basal y periódico y mantener K+/Mg2+ normales al asociar leuprolida (ADT) con amiodarona.",
+    "monitoring_required": "ECG periódico, potasio/magnesio séricos y vigilancia cardiovascular estrecha.",
+    "patient_risk_modifiers": [
+      "cardiopatia_coronaria",
+      "hipopotasemia",
+      "bradicardia"
+    ],
+    "mechanism": "El ADT prolonga el intervalo QT/QTc (p. 2697) y los agonistas de GnRH aumentan el riesgo de cardiopatía coronaria (p. 2696).",
+    "aucr_or_magnitude": "Prolongación aditiva del QTc",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RELUGOLIX",
+        "inn_es": "Relugolix",
+        "rationale": "Menor tasa de eventos cardiovasculares mayores que leuprolida (p. 2712), aunque con interacción P-gp a controlar."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2696-2697.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-026",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2696-2697",
+    "source_section": "Agonistas y antagonistas de GnRH — Efectos cardiovasculares y QTc del ADT",
+    "drug_a_id": "DRG-GOSERELINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Prolongación aditiva del intervalo QT/QTc con riesgo potencial de arritmia ventricular en pacientes con cardiopatía.",
+    "onset_window": "Semanas tras supresión de testosterona",
+    "action_now": "VIGILAR — Vigilar intervalo QTc por ECG y electrolitos (K+/Mg2+) al combinar goserelina (ADT) con amiodarona.",
+    "monitoring_required": "ECG basal y periódico y control de K+/Mg2+.",
+    "patient_risk_modifiers": [
+      "cardiopatia_isquemica",
+      "hipopotasemia",
+      "edad_avanzada"
+    ],
+    "mechanism": "Efecto de clase del ADT sobre la repolarización ventricular (QT/QTc) sumado a amiodarona (pp. 2696-2697).",
+    "aucr_or_magnitude": "Prolongación aditiva del QTc",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2696-2697.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-027",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2705-2706, 2712",
+    "source_section": "Enzalutamida — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-GEMFIBROZILO",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento marcado de las concentraciones plasmáticas de enzalutamida (y metabolito activo) con mayor riesgo de fatiga grave, hipertensión y convulsiones.",
+    "onset_window": "Días a 2 semanas (t1/2 de enzalutamida ~6 días)",
+    "action_now": "AJUSTAR DOSIS — Evitar gemfibrozilo con enzalutamida; si un inhibidor potente de CYP2C8 es inevitable, reducir enzalutamida a 80 mg/día por riesgo de toxicidad y convulsiones.",
+    "monitoring_required": "Sustituir gemfibrozilo (p. ej., por fenofibrato); si se mantiene, reducir enzalutamida a 80 mg/día y vigilar PA y síntomas neurológicos.",
+    "patient_risk_modifiers": [
+      "antecedente_convulsiones",
+      "hipertension",
+      "edad_avanzada"
+    ],
+    "mechanism": "Goodman 14e pp. 2706 y 2712 señala explícitamente que los inhibidores potentes de CYP2C8 como gemfibrozilo elevan la concentración de enzalutamida.",
+    "aucr_or_magnitude": "Aumento >2 veces en AUC compuesto de enzalutamida + metabolito activo",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "En CRPC no metastásico evita la vía CYP2C8 y no cruza la BHE."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2705-2706, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-028",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2705-2706",
+    "source_section": "Enzalutamida — ADME",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-PIOGLITAZONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potencial elevación de las concentraciones plasmáticas de enzalutamida por competencia/inhibición de CYP2C8 y alteración recíproca del control glucémico.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "VIGILAR — Vigilar signos de sobreexposición a enzalutamida (fatiga intensa, hipertensión, convulsiones) y glucemia al asociar pioglitazona por interacción CYP2C8.",
+    "monitoring_required": "Vigilar presión arterial, fatiga, síntomas neurológicos y perfil glucémico; considerar antidiabético sin vía CYP2C8 (p. ej., metformina o inhibidor SGLT2).",
+    "patient_risk_modifiers": [
+      "diabetes_mellitus",
+      "antecedente_convulsiones",
+      "insuficiencia_cardiaca"
+    ],
+    "mechanism": "Goodman 14e p. 2706 cita explícitamente a pioglitazona junto a gemfibrozilo como inhibidor de CYP2C8 capaz de elevar la concentración de enzalutamida.",
+    "aucr_or_magnitude": "Elevación potencial de niveles de enzalutamida",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-METFORMINA",
+        "inn_es": "Metformina",
+        "rationale": "Antidiabético de primera línea sin metabolismo CYP2C8."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2705-2706.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-029",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2712",
+    "source_section": "Enzalutamida — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción de las concentraciones plasmáticas de enzalutamida con riesgo de pérdida de respuesta oncológica.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "AJUSTAR DOSIS — Evitar inductores fuertes de CYP3A4 (rifampicina, carbamazepina, fenitoína); si son inevitables, valorar aumento de enzalutamida hasta 240 mg/día y vigilar PSA.",
+    "monitoring_required": "Evitar el inductor si es posible; de lo contrario, ajustar dosis bajo supervisión oncológica y controlar PSA y síntomas.",
+    "patient_risk_modifiers": [
+      "crpc_metastasico_o_no_metastasico"
+    ],
+    "mechanism": "Goodman 14e pp. 2706 y 2712 documenta que los inductores potentes de CYP2C8 o CYP3A4 (p. ej., rifampicina) reducen la enzalutamida plasmática.",
+    "aucr_or_magnitude": "Reducción significativa del AUC de enzalutamida",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-030",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2712",
+    "source_section": "Enzalutamida — ADME",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Caída marcada de las concentraciones plasmáticas de S-warfarina con descenso del INR y alto riesgo de tromboembolia arterial o venosa.",
+    "onset_window": "1 a 4 semanas (estado de equilibrio de inducción en 28 días)",
+    "action_now": "EVITAR — Evitar warfarina con enzalutamida por inducción potente de CYP2C9 con pérdida del efecto anticoagulante; si es imprescindible, controlar INR intensivo y ajustar dosis.",
+    "monitoring_required": "Si no puede evitarse, monitorizar INR 2 veces/semana al iniciar y suspender enzalutamida; vigilar rebote hemorrágico al retirar enzalutamida.",
+    "patient_risk_modifiers": [
+      "fibrilacion_auricular",
+      "valvula_mecanica",
+      "tromboembolia_previa"
+    ],
+    "mechanism": "Goodman 14e p. 2706 cita explícitamente a warfarina entre los sustratos de CYP2C9/CYP3A4 que deben evitarse con enzalutamida por inducción hepática potente.",
+    "aucr_or_magnitude": "Reducción marcada del AUC de S-warfarina (~50%-60%)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "En CRPC no metastásico no induce CYP2C9 ni CYP3A4 (p. 2706)."
+      },
+      {
+        "drug_id": "DRG-ENOXAPARINA",
+        "inn_es": "Enoxaparina",
+        "rationale": "Anticoagulación parenteral sin metabolismo CYP2C9/CYP3A4 cuando se requiere evitar warfarina."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-031",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706",
+    "source_section": "Enzalutamida — ADME",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FENTANILO",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción intensa de los niveles plasmáticos de fentanilo con analgesia insuficiente en dolor oncológico y riesgo de sobredosis al suspender enzalutamida.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "EVITAR — Evitar fentanilo con enzalutamida por inducción potente de CYP3A4 con pérdida de analgesia o síndrome de abstinencia; preferir morfina.",
+    "monitoring_required": "Cambiar a opioide metabolizado por glucuronidación (morfina) y reevaluar el control del dolor oncológico.",
+    "patient_risk_modifiers": [
+      "dolor_oncologico_metastasico",
+      "tolerancia_opioide"
+    ],
+    "mechanism": "Goodman 14e p. 2706 lista explícitamente a fentanilo entre los sustratos CYP3A4 cuya administración simultánea con enzalutamida debe evitarse.",
+    "aucr_or_magnitude": "Descenso sustancial del AUC de fentanilo",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MORFINA",
+        "inn_es": "Morfina",
+        "rationale": "Metabolizada principalmente por glucuronidación (UGT2B7), no por CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-032",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706",
+    "source_section": "Enzalutamida — ADME",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-NIFEDIPINO",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Caída marcada de las concentraciones de nifedipino con descontrol de la hipertensión (agravado por la hipertensión inducida por la propia enzalutamida).",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "EVITAR — Evitar nifedipino con enzalutamida por inducción potente de CYP3A4 con pérdida del control antihipertensivo; elegir fármaco no dependiente de CYP3A4.",
+    "monitoring_required": "Controlar presión arterial y rotar a IECA (enalapril/lisinopril) o diurético tiazídico sin metabolismo CYP3A4 principal.",
+    "patient_risk_modifiers": [
+      "hipertension_arterial",
+      "cardiopatia_isquemica"
+    ],
+    "mechanism": "Goodman 14e p. 2706 lista explícitamente a nifedipina entre los sustratos CYP3A4 que deben evitarse con enzalutamida.",
+    "aucr_or_magnitude": "Reducción marcada del AUC de nifedipino",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ENALAPRIL",
+        "inn_es": "Enalapril",
+        "rationale": "Antihipertensivo sin dependencia de CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-033",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706",
+    "source_section": "Enzalutamida — ADME",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-QUETIAPINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción drástica de la exposición plasmática de quetiapina con pérdida de control de síntomas psicóticos o del estado de ánimo.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "EVITAR — Evitar quetiapina con enzalutamida por inducción potente de CYP3A4 con caída sub-terapéutica y recaída psiquiátrica; elegir antipsicótico sin metabolismo CYP3A4 principal.",
+    "monitoring_required": "Sustituir por antipsicótico no dependiente de CYP3A4 o ajustar dosis bajo control psiquiátrico estrecho.",
+    "patient_risk_modifiers": [
+      "trastorno_psicotico_o_bipolar",
+      "delirium_en_ancianos"
+    ],
+    "mechanism": "Goodman 14e p. 2706 lista explícitamente a quetiapina entre los sustratos CYP3A4 cuya coadministración con enzalutamida debe evitarse.",
+    "aucr_or_magnitude": "Caída severa (>75%) de exposición de quetiapina por inducción CYP3A4",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "En CRPC no metastásico no induce CYP3A4 (p. 2706)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-034",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706",
+    "source_section": "Enzalutamida — ADME",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-QUINIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Descenso marcado de concentraciones de quinidina con fracaso terapéutico antiarrítmico y riesgo de arritmias recurrentes.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "EVITAR — Evitar quinidina con enzalutamida por inducción potente de CYP3A4 con pérdida del efecto antiarrítmico y recurrencia de arritmias.",
+    "monitoring_required": "Evitar combinación; evaluar con cardiología antiarrítmico alternativo o darolutamida si el escenario clínico lo permite.",
+    "patient_risk_modifiers": [
+      "arritmia_ventricular_o_supraventricular",
+      "cardiopatia_estructural"
+    ],
+    "mechanism": "Goodman 14e p. 2706 cita explícitamente a quinidina entre los sustratos CYP3A4 que deben evitarse durante tratamiento con enzalutamida.",
+    "aucr_or_magnitude": "Reducción marcada de niveles plasmáticos de quinidina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "Sin inducción de CYP3A4 en CRPC no metastásico (p. 2706)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-035",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2712",
+    "source_section": "Enzalutamida — Inducción potente de CYP3A4",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-APIXABAN",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción sustancial de exposición plasmática de apixabán con riesgo elevado de eventos tromboembólicos.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "EVITAR — Evitar apixabán con enzalutamida por inducción potente de CYP3A4 con pérdida de eficacia antitrombótica y riesgo de ACV o embolia.",
+    "monitoring_required": "No coadministrar; preferir heparina de bajo peso molecular (enoxaparina) o sustituir antiandrógeno por darolutamida en CRPC no metastásico.",
+    "patient_risk_modifiers": [
+      "fibrilacion_auricular",
+      "trombosis_asociada_a_cancer"
+    ],
+    "mechanism": "Enzalutamida es un inductor potente de CYP3A4 (afecta hasta 50% de los fármacos; p. 2706), vía principal de eliminación de apixabán.",
+    "aucr_or_magnitude": "Reducción marcada del AUC de apixabán",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ENOXAPARINA",
+        "inn_es": "Enoxaparina",
+        "rationale": "Anticoagulante sin metabolismo CYP3A4."
+      },
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "No induce CYP3A4 en CRPC no metastásico (p. 2706)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-036",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2712",
+    "source_section": "Enzalutamida — Inducción de CYP2C19/CYP3A4",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-OMEPRAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución marcada de la exposición plasmática de omeprazol con pérdida de supresión ácida y recurrencia de ERGE o dispepsia.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "VIGILAR — Vigilar control de síntomas ácido-pépticos con omeprazol durante enzalutamida por inducción de CYP2C19/CYP3A4; considerar aumentar dosis o usar famotidina.",
+    "monitoring_required": "Vigilar pirosis o síntomas ulcerosos; rotar a famotidina si hay fracaso sintomático.",
+    "patient_risk_modifiers": [
+      "enfermedad_ulcerosa_peptica",
+      "uso_concomitante_aine_o_antiagregante"
+    ],
+    "mechanism": "Enzalutamida induce potentemente CYP2C19 y CYP3A4 (p. 2706), principales vías metabólicas de omeprazol.",
+    "aucr_or_magnitude": "Reducción marcada (~70%) del AUC de omeprazol",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "inn_es": "Famotidina",
+        "rationale": "Eliminación principalmente renal sin dependencia de CYP2C19."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-037",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2712",
+    "source_section": "Enzalutamida — Efectos adversos del SNC (convulsiones)",
+    "drug_a_id": "DRG-ENZALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-BUPROPION",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento aditivo del riesgo de crisis convulsivas tónico-clónicas generalizadas.",
+    "onset_window": "Días a semanas",
+    "action_now": "EVITAR — Evitar bupropión durante enzalutamida por reducción aditiva del umbral convulsivo; sustituir por antidepresivo de menor riesgo convulsivo.",
+    "monitoring_required": "Evitar fármacos proconvulsivantes; si ocurre una convulsión, suspender enzalutamida de forma definitiva.",
+    "patient_risk_modifiers": [
+      "antecedente_convulsiones",
+      "metastasis_cerebrales",
+      "acv_previo",
+      "alcoholismo"
+    ],
+    "mechanism": "Enzalutamida cruza la barrera hematoencefálica y causa convulsiones en 0.5% a 2.2% de pacientes (antagonismo GABAA; p. 2706), efecto sumado a la reducción del umbral convulsivo por bupropión.",
+    "aucr_or_magnitude": "Riesgo aditivo clínicamente significativo de convulsiones",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "No cruza la barrera hematoencefálica y no aumenta convulsiones frente a ADT solo (p. 2707)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2712.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-038",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Apalutamida — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-APALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución de concentraciones plasmáticas de S-warfarina con caída del INR y riesgo de tromboembolia.",
+    "onset_window": "1 a 4 semanas (estado de equilibrio ~4 semanas)",
+    "action_now": "AJUSTAR DOSIS — Ajustar warfarina según INR frecuente al iniciar o suspender apalutamida por inducción de CYP2C9/CYP3A4 con riesgo de infradosificación.",
+    "monitoring_required": "Controlar INR 1-2 veces/semana tras iniciar o suspender apalutamida y titular dosis de warfarina.",
+    "patient_risk_modifiers": [
+      "fibrilacion_auricular",
+      "tromboembolia_previa"
+    ],
+    "mechanism": "Apalutamida es inductor débil de CYP2C9 e inductor potente de CYP3A4 y CYP2C19 (pp. 2706, 2713), reduciendo la exposición a sustratos de estos CYP.",
+    "aucr_or_magnitude": "Reducción clínicamente relevante del AUC de warfarina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "No induce CYP2C9/CYP3A4 en CRPC no metastásico (p. 2706)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-039",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Apalutamida — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-APALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FEXOFENADINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reducción de la exposición sistémica de fexofenadina con menor eficacia antihistamínica.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "VIGILAR — Vigilar pérdida de eficacia sintomática de fexofenadina durante apalutamida por inducción de P-gp; sustituir si falla el control alérgico.",
+    "monitoring_required": "Evaluar respuesta clínica antihistamínica y considerar alternativa no dependiente de P-gp si es ineficaz.",
+    "patient_risk_modifiers": [
+      "rinitis_o_urticaria_sintomatica"
+    ],
+    "mechanism": "Goodman 14e p. 2706 cita explícitamente a fexofenadina como sustrato de P-gp cuya exposición se reduce al coadministrarse con apalutamida.",
+    "aucr_or_magnitude": "Reducción de ~30% en AUC de fexofenadina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "inn_es": "Cetirizina",
+        "rationale": "Menor dependencia de P-gp y metabolismo hepático mínimo."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-040",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Apalutamida — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-APALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ROSUVASTATINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución de la exposición sistémica de rosuvastatina con menor reducción del colesterol LDL.",
+    "onset_window": "2 a 4 semanas",
+    "action_now": "VIGILAR — Vigilar perfil lipídico (LDL) con rosuvastatina durante apalutamida por reducción de exposición vía BCRP/OATP1B1 y titular estatina si se pierde meta.",
+    "monitoring_required": "Controlar perfil lipídico a las 4-8 semanas de iniciar apalutamida y ajustar dosis de estatina según objetivo cardiovascular.",
+    "patient_risk_modifiers": [
+      "riesgo_cardiovascular_alto",
+      "dislipidemia"
+    ],
+    "mechanism": "Goodman 14e pp. 2706 y 2713 cita explícitamente a rosuvastatina como sustrato de BCRP y OATP1B1 cuya exposición disminuye con apalutamida.",
+    "aucr_or_magnitude": "Reducción de ~40% en AUC de rosuvastatina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-041",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Apalutamida — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-APALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-OMEPRAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Caída muy pronunciada de la exposición plasmática de omeprazol con fracaso en el control de acidez o protección gástrica.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "EVITAR — Evitar omeprazol con apalutamida por inducción potente de CYP2C19 y CYP3A4 con pérdida de supresión ácida; sustituir por famotidina.",
+    "monitoring_required": "Cambiar a antagonista H2 de eliminación renal (famotidina) y vigilar síntomas digestivos.",
+    "patient_risk_modifiers": [
+      "ulcera_peptica",
+      "erge_grave"
+    ],
+    "mechanism": "Goodman 14e pp. 2706 y 2713 establece que apalutamida es un inductor potente de CYP3A4 y CYP2C19 y debe evitarse con sustratos de estos CYP.",
+    "aucr_or_magnitude": "Reducción >80% en AUC de omeprazol",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "inn_es": "Famotidina",
+        "rationale": "No metabolizada por CYP2C19 ni CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-042",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Apalutamida — Inducción potente de CYP3A4 y P-gp",
+    "drug_a_id": "DRG-APALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-RIVAROXABAN",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Descenso severo de niveles plasmáticos de rivaroxabán con fallo de prevención de ACV o embolia pulmonar.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "EVITAR — Evitar rivaroxabán con apalutamida por inducción potente de CYP3A4 y P-gp con pérdida de anticoagulación y riesgo tromboembólico.",
+    "monitoring_required": "No coadministrar; cambiar anticoagulación a enoxaparina o cambiar antiandrógeno a darolutamida en CRPC no metastásico.",
+    "patient_risk_modifiers": [
+      "fibrilacion_auricular",
+      "trombosis_asociada_a_cancer"
+    ],
+    "mechanism": "Apalutamida induce potentemente CYP3A4 y P-gp (pp. 2706, 2713), ambas vías esenciales para el aclaramiento de rivaroxabán.",
+    "aucr_or_magnitude": "Reducción marcada del AUC de rivaroxabán",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ENOXAPARINA",
+        "inn_es": "Enoxaparina",
+        "rationale": "Sin metabolismo CYP3A4 ni dependencia de P-gp."
+      },
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "Sin inducción CYP3A4/P-gp en CRPC no metastásico (p. 2706)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-043",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Apalutamida — Efectos secundarios (prolongación QT e inducción CYP3A4)",
+    "drug_a_id": "DRG-APALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación aditiva del intervalo QT con riesgo de arritmias ventriculares y alteración impredecible de concentraciones de amiodarona.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "EVITAR — Evitar amiodarona con apalutamida por prolongación aditiva del QTc y posible caída de exposición de amiodarona (inducción CYP3A4); si es imprescindible, controlar ECG.",
+    "monitoring_required": "ECG basal y periódico (QTc), electrolitos (K+/Mg2+) y evaluación cardiológica.",
+    "patient_risk_modifiers": [
+      "qt_largo",
+      "bradicardia",
+      "hipopotasemia",
+      "cardiopatia_estructural"
+    ],
+    "mechanism": "Apalutamida puede prolongar el intervalo QT e induce potentemente CYP3A4 (p. 2706).",
+    "aucr_or_magnitude": "Prolongación aditiva del QTc + inducción CYP3A4",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "rationale": "No induce CYP3A4 y presenta baja tasa de interacciones clínicas (pp. 2706-2707)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-044",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Darolutamida — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-DAROLUTAMIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución significativa de los niveles plasmáticos de darolutamida con riesgo de pérdida de eficacia oncológica.",
+    "onset_window": "1 a 2 semanas",
+    "action_now": "EVITAR — Evitar inductores combinados de P-gp y CYP3A4 (rifampicina, carbamazepina, fenitoína) por caída de exposición plasmática de darolutamida.",
+    "monitoring_required": "Sustituir el inductor potente/moderado de CYP3A4 y P-gp por un fármaco sin inducción enzimática.",
+    "patient_risk_modifiers": [
+      "crpc_no_metastasico"
+    ],
+    "mechanism": "Goodman 14e pp. 2706 y 2713 documenta que los inductores potentes o moderados de CYP3A junto con inducción de P-gp reducen la exposición a darolutamida.",
+    "aucr_or_magnitude": "Reducción marcada del AUC de darolutamida (~72% con rifampicina)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-045",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Darolutamida — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-DAROLUTAMIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de la exposición sistémica a darolutamida con mayor probabilidad de reacciones adversas.",
+    "onset_window": "Días a 1 semana",
+    "action_now": "VIGILAR — Vigilar reacciones adversas de darolutamida (fatiga, exantema, eventos cardiacos) si se coadministra con inhibidores potentes de CYP3A4 y P-gp.",
+    "monitoring_required": "Vigilar fatiga, exantema, cardiopatía isquémica/insuficiencia cardiaca y considerar reducir dosis de darolutamida si hay toxicidad.",
+    "patient_risk_modifiers": [
+      "cardiopatia_isquemica",
+      "insuficiencia_hepatica_o_renal"
+    ],
+    "mechanism": "Goodman 14e pp. 2706 y 2713 indica que el uso simultáneo de inhibidores de P-gp e inhibidores potentes de CYP3A4 aumenta la exposición a darolutamida.",
+    "aucr_or_magnitude": "Aumento de ~1.7 veces en AUC con itraconazol",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-046",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706-2707, 2713",
+    "source_section": "Darolutamida — Inhibición de BCRP y OATP1B1/1B3",
+    "drug_a_id": "DRG-DAROLUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ROSUVASTATINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento pronunciado de las concentraciones plasmáticas de rosuvastatina con riesgo elevado de mialgias, miopatía y rabdomiólisis.",
+    "onset_window": "Días a semanas",
+    "action_now": "EVITAR — Evitar rosuvastatina con darolutamida por aumento marcado de exposición (inhibición BCRP y OATP1B1/1B3) con riesgo de miopatía; si es imprescindible, limitar dosis y vigilar CK.",
+    "monitoring_required": "Evitar combinación o reducir a dosis mínima de rosuvastatina (≤5 mg/día) monitorizando síntomas musculares y CK.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "insuficiencia_renal",
+      "hipotiroidismo"
+    ],
+    "mechanism": "Goodman 14e pp. 2706-2707 cita explícitamente a rosuvastatina como sustrato de BCRP y OATP1B1/1B3 inhibidos por darolutamida.",
+    "aucr_or_magnitude": "Aumento ~5 veces en AUC y Cmáx de rosuvastatina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706-2707, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-047",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Darolutamida — Inhibición de BCRP",
+    "drug_a_id": "DRG-DAROLUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-PRAZOSINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible aumento de las concentraciones plasmáticas y efectos adversos hipotensores de prazosina.",
+    "onset_window": "Días",
+    "action_now": "VIGILAR — Vigilar hipotensión ortostática, mareos y síncope al coadministrar prazosina con darolutamida por inhibición del transportador BCRP.",
+    "monitoring_required": "Controlar presión arterial en decúbito y bipedestación y ajustar dosis de prazosina si hay hipotensión ortostática.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "hipovolemia",
+      "caidas_previas"
+    ],
+    "mechanism": "Goodman 14e p. 2706 lista explícitamente a prazosina entre los sustratos de BCRP cuyos efectos adversos pueden aumentar con darolutamida.",
+    "aucr_or_magnitude": "Incremento potencial de exposición a prazosina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-048",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Darolutamida — Inhibición de BCRP",
+    "drug_a_id": "DRG-DAROLUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-GLIBENCLAMIDA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento de la exposición a glibenclamida con mayor riesgo de episodios de hipoglucemia.",
+    "onset_window": "Días",
+    "action_now": "VIGILAR — Vigilar hipoglucemia al asociar glibenclamida con darolutamida por inhibición de BCRP y potencial mayor exposición a la sulfonilurea.",
+    "monitoring_required": "Aumentar frecuencia de automonitoreo glucémico capilar y reducir dosis de glibenclamida si aparecen hipoglucemias.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "insuficiencia_renal",
+      "ingesta_irregular"
+    ],
+    "mechanism": "Goodman 14e p. 2706 cita explícitamente a glibenclamida como sustrato de BCRP inhibido por darolutamida.",
+    "aucr_or_magnitude": "Aumento potencial de exposición a glibenclamida",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-METFORMINA",
+        "inn_es": "Metformina",
+        "rationale": "Sin riesgo intrínseco de hipoglucemia ni dependencia de BCRP."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-049",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Darolutamida — Inhibición de BCRP",
+    "drug_a_id": "DRG-DAROLUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-SULFASALAZINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de la exposición sistémica de sulfasalazina con mayor riesgo de náuseas, citopenias y toxicidad hepática.",
+    "onset_window": "Días a semanas",
+    "action_now": "VIGILAR — Vigilar toxicidad gastrointestinal, hepática y hematológica de sulfasalazina durante darolutamida por inhibición de BCRP.",
+    "monitoring_required": "Controlar hemograma, transaminasas y tolerancia digestiva; reducir dosis de sulfasalazina si aparece toxicidad.",
+    "patient_risk_modifiers": [
+      "enfermedad_inflamatoria_intestinal",
+      "artritis_reumatoide"
+    ],
+    "mechanism": "Goodman 14e p. 2706 lista explícitamente a sulfasalazina como sustrato de BCRP cuyos efectos adversos pueden aumentar por inhibición con darolutamida.",
+    "aucr_or_magnitude": "Aumento de exposición sistémica a sulfasalazina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-050",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706, 2713",
+    "source_section": "Darolutamida — Inhibición de BCRP",
+    "drug_a_id": "DRG-DAROLUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CIMETIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento potencial de la exposición sistémica y efectos adversos (confusión en ancianos, efectos antiandrogénicos/CYP) de cimetidina.",
+    "onset_window": "Días",
+    "action_now": "VIGILAR — Vigilar reacciones adversas de cimetidina al asociarla con darolutamida por inhibición de BCRP; preferir alternativa sin dependencia de BCRP.",
+    "monitoring_required": "Vigilar estado mental en ancianos y considerar cambio a famotidina o un IBP.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "insuficiencia_renal"
+    ],
+    "mechanism": "Goodman 14e p. 2706 cita explícitamente a cimetidina entre los sustratos de BCRP inhibidos por darolutamida.",
+    "aucr_or_magnitude": "Incremento potencial de exposición a cimetidina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "inn_es": "Famotidina",
+        "rationale": "Mejor perfil de interacciones y tolerabilidad en adultos mayores."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-051",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2706-2707, 2713",
+    "source_section": "Darolutamida — Inhibición de OATP1B1 y OATP1B3",
+    "drug_a_id": "DRG-DAROLUTAMIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ESTATINAS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Elevación de concentraciones plasmáticas de estatinas transportadas por OATP1B1/1B3 con riesgo aumentado de miopatía.",
+    "onset_window": "Días a semanas",
+    "action_now": "VIGILAR — Vigilar mialgias y CK al combinar estatinas sustratos de OATP1B1/1B3 con darolutamida; evitar rosuvastatina o reducir dosis de estatina.",
+    "monitoring_required": "Controlar síntomas musculares y CK basal/ante mialgias; usar la menor dosis eficaz de estatina.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "insuficiencia_renal",
+      "dosis_alta_estatina"
+    ],
+    "mechanism": "Goodman 14e pp. 2707 y 2713 indica que darolutamida inhibe OATP1B1 y OATP1B3, aumentando concentraciones de sustratos como las estatinas.",
+    "aucr_or_magnitude": "Aumento variable de exposición según estatina (máximo con rosuvastatina)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2706-2707, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-052",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2707, 2713",
+    "source_section": "Bicalutamida y Cuadro de resumen",
+    "drug_a_id": "DRG-BICALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de la fracción libre de anticoagulantes cumarínicos con elevación del INR y riesgo de sangrado.",
+    "onset_window": "3 a 14 días (t1/2 de bicalutamida 5 a 6 días)",
+    "action_now": "AJUSTAR DOSIS — Controlar INR estrechamente al iniciar o suspender bicalutamida y ajustar warfarina por desplazamiento de unión a proteínas y riesgo hemorrágico.",
+    "monitoring_required": "Medir INR con mayor frecuencia al iniciar, ajustar o suspender bicalutamida y vigilar hemorragias.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "hipoalbuminemia",
+      "riesgo_hemorragico"
+    ],
+    "mechanism": "Goodman 14e pp. 2707 y 2713 advierte que bicalutamida puede desplazar los anticoagulantes cumarínicos de sus sitios de unión a proteínas plasmáticas.",
+    "aucr_or_magnitude": "Aumento clínicamente relevante de fracción libre e INR",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2707, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-053",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2707, 2713",
+    "source_section": "Bicalutamida y Cuadro de resumen",
+    "drug_a_id": "DRG-BICALUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-SIMVASTATINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Elevación potencial de niveles de simvastatina con mayor riesgo de miopatía.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "VIGILAR — Vigilar mialgias y CK al combinar bicalutamida con sustratos de CYP3A4 como simvastatina; considerar estatina no dependiente de CYP3A4.",
+    "monitoring_required": "Monitorizar síntomas musculares y CK; considerar limitar dosis o rotar a rosuvastatina/pravastatina.",
+    "patient_risk_modifiers": [
+      "dosis_alta_simvastatina",
+      "edad_avanzada"
+    ],
+    "mechanism": "Goodman 14e pp. 2707 y 2713 establece que bicalutamida inhibe CYP3A4 y requiere vigilancia con sustratos de CYP3A4.",
+    "aucr_or_magnitude": "Aumento potencial de exposición a sustratos CYP3A4",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ROSUVASTATINA",
+        "inn_es": "Rosuvastatina",
+        "rationale": "Metabolismo mínimo por CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2707, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-054",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2707",
+    "source_section": "Nilutamida",
+    "drug_a_id": "DRG-NILUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Intolerancia aguda al etanol con rubor facial intenso, cefalea, náuseas, taquicardia e hipotensión.",
+    "onset_window": "Minutos a horas tras la ingesta de alcohol",
+    "action_now": "NO DAR — No consumir alcohol durante nilutamida por reacción de intolerancia tipo disulfiram (5%-20%: rubor facial, malestar e hipotensión).",
+    "monitoring_required": "Indicar abstinencia estricta de alcohol durante el tratamiento; si ocurre intolerancia o no puede abstenerse, rotar a bicalutamida.",
+    "patient_risk_modifiers": [
+      "consumo_habitual_etanol",
+      "cardiopatia"
+    ],
+    "mechanism": "Goodman 14e p. 2707 documenta intolerancia al alcohol en 5% a 20% de pacientes tratados con nilutamida (inhibición del metabolismo del acetaldehído tipo disulfiram).",
+    "aucr_or_magnitude": "Incidencia del 5% al 20% de los pacientes expuestos",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BICALUTAMIDA",
+        "inn_es": "Bicalutamida",
+        "rationale": "Sin intolerancia al alcohol ni alteración visual nocturna (p. 2707)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2707.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-055",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2707",
+    "source_section": "Flutamida",
+    "drug_a_id": "DRG-FLUTAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación del efecto anticoagulante de warfarina con elevación del INR y sangrado.",
+    "onset_window": "3 a 14 días",
+    "action_now": "AJUSTAR DOSIS — Controlar INR estrechamente y ajustar warfarina al iniciar flutamida por aumento del tiempo de protrombina y riesgo hemorrágico.",
+    "monitoring_required": "Medir INR con frecuencia al iniciar o suspender flutamida y ajustar dosis de warfarina.",
+    "patient_risk_modifiers": [
+      "hepatotoxicidad_por_flutamida",
+      "edad_avanzada"
+    ],
+    "mechanism": "Potenciación anticoagulante documentada en la ficha técnica FDA de flutamida (Eulexin) sumada al potencial hepatotóxico de flutamida descrito en Goodman 14e p. 2707.",
+    "aucr_or_magnitude": "Elevación clínicamente significativa del INR",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BICALUTAMIDA",
+        "inn_es": "Bicalutamida",
+        "rationale": "Perfil de seguridad superior a flutamida (aunque también exige control de INR con warfarina)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2707; openFDA Eulexin set_id 0a905e25-42b6-4937-a689-f01a8f22e644 (2025-02-04).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-056",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME y Cuadro de resumen",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Caída sustancial de las concentraciones plasmáticas de abiraterona con riesgo de fracaso terapéutico en cáncer prostático metastásico.",
+    "onset_window": "1 a 2 semanas",
+    "action_now": "EVITAR — Evitar inductores fuertes de CYP3A4 (rifampicina, carbamazepina, fenitoína) por descenso marcado de abiraterona plasmática; si son inevitables, ajustar frecuencia según ficha técnica.",
+    "monitoring_required": "Sustituir el inductor fuerte de CYP3A4; si no es posible, aumentar frecuencia de dosificación según etiqueta y vigilar PSA y hepatograma.",
+    "patient_risk_modifiers": [
+      "cancer_prostata_metastasico"
+    ],
+    "mechanism": "Goodman 14e pp. 2708 y 2713 documenta que abiraterona se metaboliza vía CYP3A4 y debe evitarse con inductores potentes de CYP3A4 (carbamazepina, rifampicina, hierba de San Juan).",
+    "aucr_or_magnitude": "Reducción >50% en AUC de abiraterona con rifampicina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-057",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2D6)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-METOPROLOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de la exposición plasmática de metoprolol con riesgo de bradicardia sintomática, bloqueo AV, hipotensión y mareos.",
+    "onset_window": "Días a 1 semana",
+    "action_now": "AJUSTAR DOSIS — Vigilar bradicardia e hipotensión y reducir dosis de metoprolol si aparece toxicidad β-bloqueante por inhibición de CYP2D6 con abiraterona.",
+    "monitoring_required": "Controlar frecuencia cardiaca, presión arterial y ECG; reducir dosis de metoprolol o rotar a β-bloqueante no dependiente de CYP2D6 (bisoprolol/atenolol).",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "bradicardia_basal",
+      "bloqueo_av",
+      "cardiopatia"
+    ],
+    "mechanism": "Goodman 14e p. 2708 cita explícitamente a metoprolol como sustrato de CYP2D6 inhibido por acetato de abiraterona, requiriendo vigilancia y eventual ajuste de dosis.",
+    "aucr_or_magnitude": "Aumento significativo de exposición a sustratos de CYP2D6",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BISOPROLOL",
+        "inn_es": "Bisoprolol",
+        "rationale": "Eliminación dual renal/CYP3A4 con menor dependencia de CYP2D6."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-058",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2D6)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-NEBIVOLOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Elevación de niveles plasmáticos de nebivolol con mayor riesgo de bradicardia e hipotensión.",
+    "onset_window": "Días a 1 semana",
+    "action_now": "VIGILAR — Vigilar frecuencia cardiaca y presión arterial al asociar nebivolol con abiraterona por inhibición de CYP2D6; reducir dosis si hay bradicardia.",
+    "monitoring_required": "Monitorizar pulso, presión arterial y síntomas de fatiga o mareo.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "bradicardia_basal"
+    ],
+    "mechanism": "Goodman 14e p. 2708 cita explícitamente a nebivolol entre los sustratos de CYP2D6 que requieren vigilancia y posible ajuste junto a abiraterona.",
+    "aucr_or_magnitude": "Incremento de exposición a nebivolol",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-059",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2D6)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-RISPERIDONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de la fracción de risperidona original con mayor riesgo de parkinsonismo, sedación, caídas y prolongación QT.",
+    "onset_window": "Días a 2 semanas",
+    "action_now": "VIGILAR — Vigilar sedación, síntomas extrapiramidales e hipotensión ortostática con risperidona durante abiraterona por inhibición de CYP2D6; ajustar dosis según tolerancia.",
+    "monitoring_required": "Evaluar rigidez, temblor, ortostatismo y QTc; reducir dosis de risperidona si surgen RAM.",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "demencia",
+      "riesgo_caidas"
+    ],
+    "mechanism": "Goodman 14e p. 2708 cita explícitamente a risperidona como sustrato de CYP2D6 inhibido por abiraterona.",
+    "aucr_or_magnitude": "Aumento de risperidona original plasmática",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-060",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2D6)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-IMIPRAMINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación plasmática de imipramina con sedación grave, confusión, retención urinaria, hipotensión ortostática y cardiotoxicidad (ensanchamiento QRS/arritmias, agravadas por hipopotasemia mineralocorticoide).",
+    "onset_window": "Días a 2 semanas",
+    "action_now": "AJUSTAR DOSIS — Reducir dosis o evitar imipramina junto a abiraterona por inhibición de CYP2D6 con riesgo de toxicidad anticolinérgica y arritmias cardiacas (QRS/QT).",
+    "monitoring_required": "ECG (QRS/QTc), potasio sérico y síntomas anticolinérgicos; preferir antidepresivo sin metabolismo CYP2D6 estrecho (desvenlafaxina/sertralina).",
+    "patient_risk_modifiers": [
+      "edad_avanzada",
+      "cardiopatia",
+      "hipopotasemia",
+      "hiperplasia_o_cancer_prostatico"
+    ],
+    "mechanism": "Goodman 14e p. 2708 cita explícitamente a los antidepresivos basados en imipramina como sustratos de CYP2D6 inhibidos por abiraterona.",
+    "aucr_or_magnitude": "Aumento marcado de exposición a tricíclicos",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SERTRALINA",
+        "inn_es": "Sertralina",
+        "rationale": "Sin cardiotoxicidad tricíclica ni retención urinaria anticolinérgica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-061",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2D6)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CODEINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Ineficacia analgésica de codeína por bloqueo de su bioactivación a morfina mediada por CYP2D6.",
+    "onset_window": "Desde la primera dosis de codeína",
+    "action_now": "NO SIRVE — No usar codeína como analgésico junto a abiraterona: la inhibición de CYP2D6 bloquea su conversión a morfina y anula la analgesia; usar morfina u otro analgésico directo.",
+    "monitoring_required": "Prescribir directamente un analgésico activo no dependiente de CYP2D6 (p. ej., morfina o paracetamol).",
+    "patient_risk_modifiers": [
+      "dolor_oncologico_oseo"
+    ],
+    "mechanism": "Goodman 14e p. 2708 cita explícitamente a codeína como sustrato de CYP2D6 inhibido por abiraterona; sin O-desmetilación por CYP2D6 no se genera morfina activa.",
+    "aucr_or_magnitude": "Pérdida sustancial de conversión a morfina activa",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MORFINA",
+        "inn_es": "Morfina",
+        "rationale": "Opioide directo activo sin requerir bioactivación por CYP2D6."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-062",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2D6)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-TRAMADOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción de la formación del metabolito opioide activo O-desmetiltramadol con analgesia insuficiente y mayor riesgo de náuseas, toxicidad serotoninérgica o convulsiones por tramadol original.",
+    "onset_window": "Horas a días",
+    "action_now": "EVITAR — Evitar tramadol con abiraterona por inhibición de CYP2D6 (menor analgesia opioide y acumulación del profármaco con riesgo serotoninérgico/convulsivo); preferir morfina.",
+    "monitoring_required": "Rotar a analgésico no dependiente de CYP2D6 (morfina o paracetamol) según escala analgésica.",
+    "patient_risk_modifiers": [
+      "dolor_oncologico",
+      "uso_concomitante_isrs",
+      "edad_avanzada"
+    ],
+    "mechanism": "Goodman 14e p. 2708 cita explícitamente a tramadol entre los sustratos de CYP2D6 afectados por la inhibición de abiraterona.",
+    "aucr_or_magnitude": "Reducción de metabolito activo y acumulación del fármaco original",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MORFINA",
+        "inn_es": "Morfina",
+        "rationale": "Analgesia predecible sin bioactivación por CYP2D6."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-063",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2C8)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible aumento de niveles de amiodarona (sustrato CYP2C8) y mayor riesgo proarrítmico si abiraterona induce hipopotasemia.",
+    "onset_window": "Semanas",
+    "action_now": "VIGILAR — Vigilar bradicardia, prolongación del QTc, K+ sérico y toxicidad de amiodarona durante abiraterona por inhibición de CYP2C8 y riesgo de hipopotasemia mineralocorticoide.",
+    "monitoring_required": "Controlar ECG (QTc, FC), potasio sérico mensual y función hepática/tiroidea.",
+    "patient_risk_modifiers": [
+      "hipopotasemia",
+      "cardiopatia_preexistente",
+      "edad_avanzada"
+    ],
+    "mechanism": "Goodman 14e p. 2708 cita explícitamente a amiodarona como sustrato de CYP2C8 inhibido por abiraterona, sumado a la hipopotasemia y arritmias de abiraterona (p. 2713).",
+    "aucr_or_magnitude": "Aumento potencial de exposición a amiodarona + riesgo electrolítico",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-064",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2C8)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ROSIGLITAZONA",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento de exposición a rosiglitazona con edema periférico marcado, descompensación cardiaca e hipoglucemia/alteración glucémica.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "VIGILAR — Vigilar retención hídrica, edema, insuficiencia cardiaca y glucemia al asociar rosiglitazona con abiraterona por inhibición de CYP2C8 y exceso mineralocorticoide aditivo.",
+    "monitoring_required": "Controlar peso, edemas, PA, K+ y glucemia; preferir antidiabético sin metabolismo CYP2C8 ni retención hídrica.",
+    "patient_risk_modifiers": [
+      "insuficiencia_cardiaca",
+      "edad_avanzada",
+      "hipertension"
+    ],
+    "mechanism": "Goodman 14e p. 2708 lista explícitamente a rosiglitazona como sustrato de CYP2C8 inhibido por abiraterona, sumado a la retención hídrica de ambas drogas.",
+    "aucr_or_magnitude": "Aumento potencial de exposición a rosiglitazona + edema aditivo",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-METFORMINA",
+        "inn_es": "Metformina",
+        "rationale": "Sin metabolismo CYP2C8 ni retención hídrica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-065",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2C8)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-PIOGLITAZONA",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Elevación de niveles de pioglitazona (sustrato CYP2C8) con riesgo de hipoglucemia grave y sobrecarga de volumen/insuficiencia cardiaca.",
+    "onset_window": "1 a 4 semanas",
+    "action_now": "VIGILAR — Vigilar hipoglucemia, edema periférico y descompensación cardiaca al combinar pioglitazona con abiraterona por inhibición de CYP2C8 y retención hídrica.",
+    "monitoring_required": "Controlar glucemia capilar, peso, edemas y PA; considerar reducir dosis o cambiar antidiabético.",
+    "patient_risk_modifiers": [
+      "insuficiencia_cardiaca",
+      "diabetes_mellitus",
+      "edad_avanzada"
+    ],
+    "mechanism": "Abiraterona inhibe CYP2C8 (p. 2708), principal vía metabólica de pioglitazona, y produce retención de líquidos por exceso mineralocorticoide (p. 2713).",
+    "aucr_or_magnitude": "Aumento significativo del AUC de pioglitazona",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-METFORMINA",
+        "inn_es": "Metformina",
+        "rationale": "No depende de CYP2C8 ni provoca retención hídrica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-066",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2C8)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-DICLOFENACO",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor exposición a diclofenaco con riesgo aumentado de hipertensión, edema, lesión renal y sangrado digestivo (además del corticoide concomitante).",
+    "onset_window": "Días a semanas",
+    "action_now": "VIGILAR — Vigilar presión arterial, retención hídrica, función renal y toxicidad gastrointestinal con diclofenaco durante abiraterona por inhibición de CYP2C8.",
+    "monitoring_required": "Controlar PA, creatinina y síntomas digestivos; preferir paracetamol para analgesia leve.",
+    "patient_risk_modifiers": [
+      "hipertension",
+      "erc",
+      "uso_prednisona_concomitante",
+      "edad_avanzada"
+    ],
+    "mechanism": "Goodman 14e p. 2708 cita explícitamente a diclofenaco como sustrato de CYP2C8 inhibido por abiraterona.",
+    "aucr_or_magnitude": "Aumento potencial de exposición a diclofenaco",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Evita hipertensión, nefrotoxicidad y gastrolesividad de AINE (vigilando hepatograma con abiraterona)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH73-067",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2708, 2713",
+    "source_section": "Acetato de abiraterona — ADME (inhibición CYP2C8)",
+    "drug_a_id": "DRG-ABIRATERONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-IBUPROFENO",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento potencial de exposición a ibuprofeno con empeoramiento de hipertensión, edema y riesgo de gastritis/hemorragia digestiva junto a prednisona.",
+    "onset_window": "Días",
+    "action_now": "VIGILAR — Vigilar presión arterial, función renal y tolerancia gastrointestinal con ibuprofeno durante abiraterona por inhibición de CYP2C8 y retención hídrica.",
+    "monitoring_required": "Usar la menor dosis/duración posible, controlar PA y creatinina, y evaluar gastroprotección si se combina con prednisona.",
+    "patient_risk_modifiers": [
+      "hipertension",
+      "erc",
+      "uso_prednisona_concomitante"
+    ],
+    "mechanism": "Goodman 14e p. 2708 cita explícitamente a ibuprofeno entre los sustratos de CYP2C8 inhibidos por abiraterona.",
+    "aucr_or_magnitude": "Aumento potencial de exposición a ibuprofeno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), 2708, 2713.",
+    "validation_status": "validated"
+  },
+  {
     "id": "INT-CH74-001",
     "source_chapter_id": "CH-74",
     "source_pages": "2726-2727, 2736, 2739",
