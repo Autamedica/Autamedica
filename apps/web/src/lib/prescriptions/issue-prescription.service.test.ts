@@ -927,7 +927,7 @@ describe('issue #1530 patient address policy & Farmalink issuance without patien
     });
 
     expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(`Expected issuance ok, got ${result.error.code}`);
+    if (!result.ok) throw new Error(`Expected issuance ok, got ${'error' in result ? result.error.code : 'unknown'}`);
     expect(harness.getFarmalinkAltaCalls()).toBe(1);
     expect(isCanonicalCuir(result.data.cuir, { requiredPlatformId: '0268' })).toBe(true);
     expect(result.data.vendorName).toBe('farmalink');
@@ -975,7 +975,7 @@ describe('issue #1530 patient address policy & Farmalink issuance without patien
     });
 
     expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(`Expected issuance ok, got ${result.error.code}`);
+    if (!result.ok) throw new Error(`Expected issuance ok, got ${'error' in result ? result.error.code : 'unknown'}`);
     expect(harness.getFarmalinkAltaCalls()).toBe(1);
     expect(harness.getUploadedPdfText()).toContain('Domicilio: No declarado');
   });
@@ -1020,7 +1020,7 @@ describe('issue #1530 patient address policy & Farmalink issuance without patien
     });
 
     expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(`Expected issuance ok, got ${result.error.code}`);
+    if (!result.ok) throw new Error(`Expected issuance ok, got ${'error' in result ? result.error.code : 'unknown'}`);
     expect(harness.getFarmalinkAltaCalls()).toBe(1);
     const pdfText = harness.getUploadedPdfText();
     expect(pdfText).toContain('Atención en mostrador de farmacia');
@@ -1057,7 +1057,7 @@ describe('issue #1530 patient address policy & Farmalink issuance without patien
     });
 
     expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(`Expected issuance ok, got ${result.error.code}`);
+    if (!result.ok) throw new Error(`Expected issuance ok, got ${'error' in result ? result.error.code : 'unknown'}`);
     expect(isCanonicalCuir(result.data.cuir, { requiredPlatformId: '0268' })).toBe(true);
     const pdfText = harness.getUploadedPdfText();
     expect(pdfText).not.toContain('Domicilio:');
