@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { primeRuntimeEnv, resetRuntimeEnvCache } from '@/lib/runtime-env';
 import {
   FARMALINK_DEFAULT_GRANT_TYPE,
+  FARMALINK_DEFAULT_IP_ORIGIN,
+  FARMALINK_DEFAULT_ORG_ID,
   FARMALINK_DEFAULT_RECETA_BASE_PATH,
   FARMALINK_DEFAULT_SCOPE,
   FARMALINK_DEFAULT_TOKEN_PATH,
@@ -704,71 +706,76 @@ describe('FarmalinkClient', () => {
     });
   });
 
-  it('resolves explicit particular configuration on the production v3 host', () => {
+  it('resolves codEntidad 7110 on production v3 host with default org 182 and non-empty ipOrigin without requiring FARMALINK_PARTICULAR_PAN', () => {
     expect(isFarmalinkProductionBaseUrl(FARMALINK_PRODUCTION_BASE_URL)).toBe(true);
     expect(isFarmalinkProductionBaseUrl('https://test-servicios.farmalink.com.ar')).toBe(false);
 
     const resolved = resolveFarmalinkParticularConfig({
       FARMALINK_BASE_URL: FARMALINK_PRODUCTION_BASE_URL,
-      FARMALINK_ORG_ID: '182',
-      FARMALINK_IP_ORIGIN: '198.51.100.10',
-      FARMALINK_PARTICULAR_COD_ENTIDAD: '9901',
-      FARMALINK_PARTICULAR_PAN: '99001234567',
+      FARMALINK_PARTICULAR_COD_ENTIDAD: '7110',
       FARMALINK_PARTICULAR_PLAN: 'No Posee',
     });
 
     expect(resolved).toEqual({
-      organizationId: '182',
+      organizationId: FARMALINK_DEFAULT_ORG_ID,
       organizationType: 'NMD',
-      ipOrigin: '198.51.100.10',
+      ipOrigin: FARMALINK_DEFAULT_IP_ORIGIN,
       browserInfo: 'AutaMedica',
-      codEntidad: 9901,
-      pan: '99001234567',
+      codEntidad: 7110,
+      pan: undefined,
       plan: 'No Posee',
       isProductionEndpoint: true,
       missing: [],
     });
   });
 
-  it('never inherits homologation codEntidad or PAN when targeting production', () => {
+  it('allows codEntidad 7110 from homologation env on production host per 2026-12-31 decision while never sharing homologation PAN', () => {
     const resolved = resolveFarmalinkParticularConfig({
       FARMALINK_BASE_URL: FARMALINK_PRODUCTION_BASE_URL,
-      FARMALINK_ORG_ID: '182',
-      FARMALINK_IP_ORIGIN: '198.51.100.10',
       FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
       FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
       FARMALINK_HOMOLOGATION_PLAN: 'NO POSEE',
     });
 
     expect(resolved.isProductionEndpoint).toBe(true);
-    expect(resolved.codEntidad).toBeUndefined();
+    expect(resolved.organizationId).toBe('182');
+    expect(resolved.ipOrigin).toBe(FARMALINK_DEFAULT_IP_ORIGIN);
+    expect(resolved.codEntidad).toBe(7110);
     expect(resolved.pan).toBeUndefined();
-    expect(resolved.missing).toEqual([
-      'FARMALINK_PARTICULAR_COD_ENTIDAD',
-      'FARMALINK_PARTICULAR_PAN',
-    ]);
+    expect(resolved.plan).toBe('NO POSEE');
+    expect(resolved.missing).toEqual([]);
   });
 
-  it('never inherits homologation codEntidad or PAN on Cloudflare Pages main branch without base URL', () => {
+  it('never shares FARMALINK_PARTICULAR_PAN or homologation PAN on Cloudflare Pages main branch and fails closed only when codEntidad is absent', () => {
     const resolved = resolveFarmalinkParticularConfig({
       CF_PAGES_BRANCH: 'main',
-      FARMALINK_ORG_ID: '182',
-      FARMALINK_IP_ORIGIN: '198.51.100.10',
-      FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
+      FARMALINK_PARTICULAR_PAN: '99001234567',
       FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
-      FARMALINK_HOMOLOGATION_PLAN: 'NO POSEE',
     });
 
     expect(resolved.isProductionEndpoint).toBe(true);
+    expect(resolved.organizationId).toBe('182');
+    expect(resolved.ipOrigin).toBe(FARMALINK_DEFAULT_IP_ORIGIN);
     expect(resolved.codEntidad).toBeUndefined();
     expect(resolved.pan).toBeUndefined();
-    expect(resolved.missing).toEqual([
-      'FARMALINK_PARTICULAR_COD_ENTIDAD',
-      'FARMALINK_PARTICULAR_PAN',
-    ]);
+    expect(resolved.missing).toEqual(['FARMALINK_PARTICULAR_COD_ENTIDAD']);
   });
 
-  it('sends particular altaReceta JSON v3 over mocked fetch against production base URL without real network', async () => {
+  it('flags obsolete FARMALINK_ORG_ID 100 while respecting explicit FARMALINK_IP_ORIGIN override', () => {
+    const resolved = resolveFarmalinkParticularConfig({
+      FARMALINK_BASE_URL: FARMALINK_PRODUCTION_BASE_URL,
+      FARMALINK_ORG_ID: '100',
+      FARMALINK_IP_ORIGIN: '198.51.100.10',
+      FARMALINK_PARTICULAR_COD_ENTIDAD: '7110',
+    });
+
+    expect(resolved.organizationId).toBe('100');
+    expect(resolved.ipOrigin).toBe('198.51.100.10');
+    expect(resolved.codEntidad).toBe(7110);
+    expect(resolved.missing).toEqual(['FARMALINK_ORG_ID']);
+  });
+
+  it('sends particular altaReceta JSON v3 over mocked fetch against production base URL with codEntidad 7110 and derived per-patient PAN without real network', async () => {
     const request = buildFarmalinkParticularAltaRecetaRequest(
       {
         validity: { from: '2026-12-28', to: '2027-01-27' },
@@ -804,15 +811,23 @@ describe('FarmalinkClient', () => {
         ],
       },
       {
-        organizationId: '182',
-        organizationType: 'NMD',
-        ipOrigin: '198.51.100.10',
-        browserInfo: 'AutaMedica',
-        codEntidad: 9901,
-        pan: '99001234567',
+        codEntidad: 7110,
         plan: 'NO POSEE',
       },
     );
+
+    expect(request.altaRecetaElectRq.infoCabeceraRq).toEqual({
+      idOrganizacion: '182',
+      tipoOrganizacion: 'NMD',
+      ipOrigen: FARMALINK_DEFAULT_IP_ORIGIN,
+      infoBrowser: 'AutaMedica',
+    });
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
+      codEntidad: 7110,
+      pan: '27351112226',
+      plan: 'NO POSEE',
+    });
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.cuil).toBe(27351112224);
 
     const fetchMock: any = vi.fn()
       .mockResolvedValueOnce(jsonResponse({

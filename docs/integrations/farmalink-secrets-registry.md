@@ -58,10 +58,18 @@ En la carga inicial los dos pares quedaron invertidos por la similitud entre los
 | `FARMALINK_OAUTH_PASSWORD` | **Secreto** | *(sin valor en repo)* | Sí | **Password OID** (header `password`) |
 | `FARMALINK_SCOPE` | Config (no secreto) | `Switch.RecetaElectRest` | Sí | Header `scope` |
 | `FARMALINK_GRANT_TYPE` | Config (no secreto) | `PASSWORD` | Sí | Header `grant_type` |
+| `FARMALINK_ORG_ID` | Config (no secreto) | `182` (default en código; único ID válido) | No (default `182`) | `infoCabeceraRq.idOrganizacion` (rechaza `100` u otros valores) |
+| `FARMALINK_ORG_TYPE` | Config (no secreto) | `NMD` | No (default `NMD`) | `infoCabeceraRq.tipoOrganizacion` |
+| `FARMALINK_IP_ORIGIN` | Config (no secreto) | `127.0.0.1` (default propio; aceptación Farmalink en prod **no probada**) | No (default `127.0.0.1`, sobreescribible) | `infoCabeceraRq.ipOrigen` |
+| `FARMALINK_BROWSER_INFO` | Config (no secreto) | `AutaMedica` | No (default `AutaMedica`) | `infoCabeceraRq.infoBrowser` |
+| `FARMALINK_PARTICULAR_COD_ENTIDAD` | Config (no secreto) | `7110` (decisión Eduardo 2026-12-31, Ref `#1536`; entregado por Farmalink como Entidad de Prueba el 03/11/2026; aceptación en prod **no probada**) | Sí (para particulares sin `codEntidad` explícito) | `afiliado.credencial.codEntidad` |
+| `FARMALINK_PARTICULAR_PLAN` | Config (no secreto) | `NO POSEE` (acepta `NO POSEE` o `No Posee`) | No (default `NO POSEE`) | `afiliado.credencial.plan` |
 
-> **Nota sobre nombres obsoletos:** `FARMALINK_CLIENT_SECRET` no es leído por `apps/web/src/lib/prescriptions/farmalink.client.ts`. Los nombres canónicos de runtime son exclusivamente los listados en la tabla anterior.
+> **Nota sobre nombres obsoletos / sin PAN compartido:**
+> - `FARMALINK_CLIENT_SECRET` no es leído por `apps/web/src/lib/prescriptions/farmalink.client.ts`.
+> - `FARMALINK_PARTICULAR_PAN` **ya no es requisito ni se comparte entre pacientes en producción** (Ref `#1536`): en recetas particulares sin credencial explícita del paciente, el PAN se deriva por paciente en formato CUIL de 11 dígitos desde DNI y sexo (`afiliado.cuil` sigue viajando aparte con 11 dígitos).
 
-Parámetros adicionales de negocio/organización (no credenciales OAuth) como `FARMALINK_ORG_ID=182`, `FARMALINK_ORG_TYPE=NMD`, `FARMALINK_IP_ORIGIN`, `FARMALINK_BROWSER_INFO` y `FARMALINK_REQUIRE_EXTERNAL_AC` se documentan en [`docs/integrations/farmalink-homologacion.md`](./farmalink-homologacion.md).
+Parámetros adicionales y decisión operativa de emisión particular se documentan en [`docs/integrations/farmalink-homologacion.md`](./farmalink-homologacion.md).
 
 ---
 
@@ -73,7 +81,7 @@ Parámetros adicionales de negocio/organización (no credenciales OAuth) como `F
 
 | Clasificación en Cloudflare Pages | Nombres | Regla operativa |
 | --- | --- | --- |
-| Variables de entorno (plain text) | `FARMALINK_ENABLED`, `FARMALINK_BASE_URL`, `FARMALINK_TOKEN_PATH`, `FARMALINK_RECETA_BASE_PATH`, `FARMALINK_SCOPE`, `FARMALINK_GRANT_TYPE`, `FARMALINK_REQUIRE_EXTERNAL_AC`, `FARMALINK_ORG_ID`, `FARMALINK_ORG_TYPE`, `FARMALINK_BROWSER_INFO` | Mantener `FARMALINK_ENABLED=false` hasta habilitación expresa del founder. En producción `FARMALINK_BASE_URL` debe ser explícitamente `https://servicios.farmalink.com.ar`. |
+| Variables de entorno (plain text) | `FARMALINK_ENABLED`, `FARMALINK_BASE_URL`, `FARMALINK_TOKEN_PATH`, `FARMALINK_RECETA_BASE_PATH`, `FARMALINK_SCOPE`, `FARMALINK_GRANT_TYPE`, `FARMALINK_REQUIRE_EXTERNAL_AC`, `FARMALINK_ORG_ID`, `FARMALINK_ORG_TYPE`, `FARMALINK_IP_ORIGIN`, `FARMALINK_BROWSER_INFO`, `FARMALINK_PARTICULAR_COD_ENTIDAD`, `FARMALINK_PARTICULAR_PLAN` | Mantener `FARMALINK_ENABLED=false` hasta habilitación expresa del founder. En producción `FARMALINK_BASE_URL` debe ser explícitamente `https://servicios.farmalink.com.ar`. `FARMALINK_PARTICULAR_COD_ENTIDAD=7110` por decisión de Eduardo del 2026-12-31 (aceptación en prod no probada). No cargar `FARMALINK_PARTICULAR_PAN` compartida. |
 | Secrets (encrypted) | `FARMALINK_BASIC_USER`, `FARMALINK_BASIC_PASSWORD`, `FARMALINK_OAUTH_USERNAME`, `FARMALINK_OAUTH_PASSWORD` | Verificar que `BASIC_*` contenga el **OAuth Client** y `OAUTH_*` contenga el **usuario OID**, sin saltos de línea ni espacios extra. Nunca exponer en endpoints de diagnóstico ni logs. |
 
 ### 3.2 GitHub Actions (`Autamedica/Autamedica`)

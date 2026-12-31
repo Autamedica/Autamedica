@@ -15,8 +15,15 @@ import type {
 } from './farmalink.types';
 
 export const FARMALINK_ASSIGNED_ORG_ID = '182';
+/**
+ * Non-empty fallback for `infoCabeceraRq.ipOrigen` when `FARMALINK_IP_ORIGIN` is unset.
+ * Decision propia de AutaMedica (Ref #1536); aceptacion por Farmalink en produccion
+ * sigue no probada hasta una emision real.
+ */
+export const FARMALINK_DEFAULT_IP_ORIGIN = '127.0.0.1';
 export const FARMALINK_PARTICULAR_PLANS = ['NO POSEE', 'No Posee'] as const;
 export const FARMALINK_DEFAULT_PARTICULAR_PLAN = 'NO POSEE';
+const ARGENTINE_CUIL_WEIGHTS = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2] as const;
 
 const FARMALINK_PROVINCE_ALIASES: Record<string, string> = {
   a: 'A',
@@ -81,7 +88,7 @@ const FARMALINK_PROVINCE_ALIASES: Record<string, string> = {
 };
 
 const FARMALINK_FIELD_ERROR_MESSAGES: Record<string, string> = {
-  'organization.id': `idOrganizacion inválido o faltante: AutaMedica requiere FARMALINK_ORG_ID=${FARMALINK_ASSIGNED_ORG_ID} (organization.id)`,
+  'organization.id': `idOrganizacion inválido: AutaMedica requiere FARMALINK_ORG_ID=${FARMALINK_ASSIGNED_ORG_ID} (organization.id)`,
   'organization.type': 'Falta el tipo de organización para Farmalink (FARMALINK_ORG_TYPE) (organization.type)',
   'organization.ipOrigin': 'Falta la IP de origen para Farmalink (FARMALINK_IP_ORIGIN) (organization.ipOrigin)',
   'validity.from': 'Falta o es inválida la fecha de vigencia desde en formato YYYY-MM-DD (validity.from)',
@@ -94,9 +101,9 @@ const FARMALINK_FIELD_ERROR_MESSAGES: Record<string, string> = {
   'affiliate.passportNumber': 'Falta el número de pasaporte del paciente (affiliate.passportNumber)',
   'affiliate.cuil': 'Falta o es inválido el CUIL del paciente de 11 dígitos (affiliate.cuil)',
   'affiliate.credential.codEntidad':
-    'Falta o es inválido el código de entidad Farmalink (codEntidad); para receta particular sin cobertura configurá FARMALINK_PARTICULAR_COD_ENTIDAD sin inventar valores productivos (affiliate.credential.codEntidad)',
+    'Falta o es inválido el código de entidad Farmalink (codEntidad); para receta particular sin cobertura configurá FARMALINK_PARTICULAR_COD_ENTIDAD (affiliate.credential.codEntidad)',
   'affiliate.credential.pan':
-    'Falta o es inválido el PAN / credencial Farmalink (pan); para receta particular sin cobertura configurá FARMALINK_PARTICULAR_PAN sin inventar valores productivos (affiliate.credential.pan)',
+    'Falta o es inválido el PAN / credencial Farmalink del paciente (pan); cargá una credencial explícita del paciente o, en receta particular, un DNI argentino (7 u 8 dígitos) y sexo (M/F) válidos (affiliate.credential.pan)',
   'affiliate.credential.plan':
     'Falta o es inválido el plan Farmalink; para receta particular sin cobertura debe ser "NO POSEE" o "No Posee" (affiliate.credential.plan)',
   'prescriber.fullName': 'Falta el nombre completo del médico prescriptor (prescriber.fullName)',
@@ -281,6 +288,68 @@ export function normalizeFarmalinkSex(value: string | undefined): FarmalinkSex {
   return 'X';
 }
 
+/**
+ * Derives a patient-specific 11-digit particular PAN in Argentine CUIL format
+ * from DNI (7-8 non-zero digits) and sex (`M` -> 20, `F` -> 27, with standard
+ * AFIP/ANSES mod-11 check digit and `23` collision rule: `9` for `M`, `4` for `F`).
+ *
+ * Consistent with the PDF criterion approved by Farmalink on 2026-11-25 (Ref #1536).
+ * Returns `undefined` when documentType is passport (`PA`), DNI is invalid, or sex
+ * is not `M`/`F`.
+ */
+export function deriveFarmalinkParticularPan(
+  documentNumber: string | number | undefined,
+  sex: string | undefined,
+  documentType?: FarmalinkDocumentType,
+): string | undefined {
+  if (documentType === 'PA') return undefined;
+
+  const normalizedSex = normalizeFarmalinkSex(sex);
+  if (normalizedSex !== 'M' && normalizedSex !== 'F') return undefined;
+
+  const digits = digitsOnly(documentNumber);
+  if (!digits || !/^\d{7,8}$/.test(digits) || /^0+$/.test(digits)) return undefined;
+
+  const paddedDni = digits.padStart(8, '0');
+  const initialPrefix = normalizedSex === 'M' ? '20' : '27';
+  const base10 = `${initialPrefix}${paddedDni}`;
+  const sum = ARGENTINE_CUIL_WEIGHTS.reduce(
+    (acc, weight, index) => acc + Number(base10.charAt(index)) * weight,
+    0,
+  );
+  const remainder = sum % 11;
+  if (remainder === 0) {
+    return `${base10}0`;
+  }
+  if (remainder === 1) {
+    const collisionCheckDigit = normalizedSex === 'M' ? '9' : '4';
+    return `23${paddedDni}${collisionCheckDigit}`;
+  }
+  return `${base10}${11 - remainder}`;
+}
+
+function describeParticularPanDerivationError(
+  documentNumber: string | number | undefined,
+  sex: string | undefined,
+  documentType?: FarmalinkDocumentType,
+): string {
+  if (documentType === 'PA') {
+    return 'No se puede derivar el PAN particular del paciente con pasaporte (PA): cargá una credencial explícita del paciente (affiliate.credential.pan)';
+  }
+  const normalizedSex = normalizeFarmalinkSex(sex);
+  const hasValidSex = normalizedSex === 'M' || normalizedSex === 'F';
+  const dniDigits = digitsOnly(documentNumber);
+  const hasValidDni = Boolean(dniDigits && /^\d{7,8}$/.test(dniDigits) && !/^0+$/.test(dniDigits));
+
+  if (!hasValidDni && !hasValidSex) {
+    return 'No se puede derivar el PAN particular del paciente: cargá una credencial explícita o completá DNI argentino (7 u 8 dígitos) y sexo registral (M o F) del paciente (affiliate.credential.pan)';
+  }
+  if (!hasValidDni) {
+    return 'No se puede derivar el PAN particular del paciente: falta o es inválido el DNI argentino (7 u 8 dígitos); cargá un DNI válido o una credencial explícita del paciente (affiliate.credential.pan)';
+  }
+  return 'No se puede derivar el PAN particular del paciente: falta el sexo registral (M o F) del paciente para calcular el prefijo y dígito verificador; completá el sexo del paciente o cargá una credencial explícita (affiliate.credential.pan)';
+}
+
 function resolveName(
   input: { firstName?: string; lastName?: string; fullName?: string },
   fieldPrefix: string,
@@ -377,13 +446,14 @@ export function buildFarmalinkAltaRecetaRequest(
   }
 
   // Farmalink confirmed that AutaMedica's assigned organization is 182 (2026-11-03).
-  // Fail closed on stale organization configuration instead of issuing as another account.
-  const organizationId = captureIssue(issues, () => assertText(input.organization.id, 'organization.id'));
-  if (organizationId && organizationId !== FARMALINK_ASSIGNED_ORG_ID) {
+  // Default to 182 when omitted (the only valid value enforced in code), while still
+  // failing closed on stale explicit values such as 100.
+  const organizationId = optionalText(input.organization.id) ?? FARMALINK_ASSIGNED_ORG_ID;
+  if (organizationId !== FARMALINK_ASSIGNED_ORG_ID) {
     issues.push({ field: 'organization.id', message: formatFarmalinkFieldError('organization.id') });
   }
   const organizationType = captureIssue(issues, () => assertText(input.organization.type, 'organization.type'));
-  const ipOrigin = captureIssue(issues, () => assertText(input.organization.ipOrigin, 'organization.ipOrigin'));
+  const ipOrigin = optionalText(input.organization.ipOrigin) ?? FARMALINK_DEFAULT_IP_ORIGIN;
 
   if (input.treatmentType !== undefined && !['N', 'P'].includes(input.treatmentType)) {
     issues.push({ field: 'treatmentType', message: formatFarmalinkFieldError('treatmentType') });
@@ -402,10 +472,35 @@ export function buildFarmalinkAltaRecetaRequest(
     input.affiliate.credential?.codEntidad,
     'affiliate.credential.codEntidad',
   ));
-  const pan = captureIssue(issues, () => assertText(
-    digitsOnly(input.affiliate.credential?.pan),
-    'affiliate.credential.pan',
-  ));
+  const explicitRawPan = optionalText(input.affiliate.credential?.pan);
+  let pan: string | undefined;
+  if (explicitRawPan) {
+    pan = captureIssue(issues, () => assertText(
+      digitsOnly(explicitRawPan),
+      'affiliate.credential.pan',
+    ));
+  } else if (input.affiliate.coverageMode === 'particular') {
+    pan = deriveFarmalinkParticularPan(
+      input.affiliate.documentNumber,
+      input.affiliate.sex,
+      input.affiliate.documentType,
+    );
+    if (!pan) {
+      issues.push({
+        field: 'affiliate.credential.pan',
+        message: describeParticularPanDerivationError(
+          input.affiliate.documentNumber,
+          input.affiliate.sex,
+          input.affiliate.documentType,
+        ),
+      });
+    }
+  } else {
+    issues.push({
+      field: 'affiliate.credential.pan',
+      message: formatFarmalinkFieldError('affiliate.credential.pan'),
+    });
+  }
   const plan = captureIssue(issues, () => assertText(
     input.affiliate.credential?.plan,
     'affiliate.credential.plan',
@@ -594,13 +689,13 @@ export function buildFarmalinkParticularAltaRecetaRequest(
     organization: {
       id: optionalText(input.organization?.id)
         ?? optionalText(particularConfig?.organizationId)
-        ?? '',
+        ?? FARMALINK_ASSIGNED_ORG_ID,
       type: optionalText(input.organization?.type)
         ?? optionalText(particularConfig?.organizationType)
         ?? 'NMD',
       ipOrigin: optionalText(input.organization?.ipOrigin)
         ?? optionalText(particularConfig?.ipOrigin)
-        ?? '',
+        ?? FARMALINK_DEFAULT_IP_ORIGIN,
       browserInfo: optionalText(input.organization?.browserInfo)
         ?? optionalText(particularConfig?.browserInfo)
         ?? 'AutaMedica',
@@ -612,9 +707,9 @@ export function buildFarmalinkParticularAltaRecetaRequest(
         codEntidad: input.affiliate.credential?.codEntidad
           ?? particularConfig?.codEntidad
           ?? Number.NaN,
-        pan: optionalText(input.affiliate.credential?.pan)
-          ?? optionalText(particularConfig?.pan)
-          ?? '',
+        // Priority: explicit patient credential > per-patient derived PAN (handled in
+        // buildFarmalinkAltaRecetaRequest). Never share a fixed env PAN across patients.
+        pan: optionalText(input.affiliate.credential?.pan) ?? '',
         plan,
       },
     },
