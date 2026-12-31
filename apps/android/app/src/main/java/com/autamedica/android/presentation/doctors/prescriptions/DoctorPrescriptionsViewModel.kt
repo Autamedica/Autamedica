@@ -548,6 +548,10 @@ class DoctorPrescriptionsViewModel private constructor(
         selectorController.setExpanded(expanded)
     }
 
+    fun onEnsurePatientFirstListLoaded() {
+        selectorController.ensureInitialPageLoaded()
+    }
+
     fun onPatientSelectorQueryChange(query: String) {
         selectorController.onSearchQueryChanged(query)
     }

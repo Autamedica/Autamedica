@@ -130,6 +130,16 @@
     <string name="rx_no_dar_confirm_body">Se detectó una contraindicación NO DAR en el tratamiento del paciente. Confirmá explícitamente solo si decidís emitir bajo criterio médico.</string>
     <string name="rx_no_dar_confirm_action">Emitir bajo criterio médico</string>
     <string name="rx_no_dar_confirm_cancel">Revisar medicación</string>
+    <!-- Patient-first initial step on prescription issuance (issue #1526) -->
+    <string name="rx_patient_first_title">¿Para quién es la receta?</string>
+    <string name="rx_patient_first_tab_my_patients">Mis pacientes</string>
+    <string name="rx_patient_first_tab_new_patient">Nuevo paciente</string>
+    <string name="rx_patient_first_new_dni_label">DNI</string>
+    <string name="rx_patient_first_new_cpf_label">CPF</string>
+    <string name="rx_patient_first_new_sex_label">Sexo</string>
+    <string name="rx_patient_first_new_contact_label">Email o WhatsApp</string>
+    <string name="rx_patient_first_new_submit">Continuar a medicamentos</string>
+    <string name="rx_patient_first_empty_cta">Cargar nuevo paciente</string>
     <string name="rx_vademecum_load_more">Ver más resultados</string>
     <string name="rx_vademecum_severity_contraindicated">Contraindicado</string>
     <string name="rx_vademecum_severity_high">Riesgo alto</string>

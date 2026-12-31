@@ -5,11 +5,68 @@ import com.autamedica.android.domain.model.GuardiaDecisionTier
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.PatientActiveTreatmentContext
 import com.autamedica.android.domain.model.Prescription
+import com.autamedica.android.domain.model.PrescriptionPatientItem
 import com.autamedica.android.domain.model.RegimenEvaluationResult
 import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import java.text.NumberFormat
 import java.util.Locale
+
+/**
+ * Mandatory two-stage gate on prescription creation (Issue #1526):
+ * medication search and dosing remain hidden/inaccessible until a patient is confirmed.
+ */
+enum class PrescriptionEntryStep {
+    PATIENT_FIRST,
+    MEDICATION,
+}
+
+/**
+ * Top-level mode within the initial patient-first gate (Issue #1526).
+ */
+enum class PatientFirstMode {
+    MY_PATIENTS,
+    NEW_PATIENT,
+}
+
+fun resolvePrescriptionEntryStep(
+    selectedPatient: PrescriptionPatientItem?,
+    patientId: String,
+    initialPatientId: String = "",
+): PrescriptionEntryStep = if (
+    selectedPatient != null ||
+    patientId.isNotBlank() ||
+    initialPatientId.isNotBlank()
+) {
+    PrescriptionEntryStep.MEDICATION
+} else {
+    PrescriptionEntryStep.PATIENT_FIRST
+}
+
+/**
+ * Validation gate for the minimal new-patient form in the initial prescription step (Issue #1526).
+ * Argentina requires exclusively DNI + Sexo + Email/WhatsApp unless backend requests fallback name.
+ */
+fun canSubmitMinimalNewPatient(
+    dniInput: String,
+    genderInput: String,
+    contactInput: String,
+    manualNameInput: String,
+    isBrazil: Boolean,
+    needsManualName: Boolean,
+    isRegisteringDni: Boolean,
+): Boolean {
+    if (isRegisteringDni) return false
+    val digits = dniInput.filter(Char::isDigit)
+    val hasValidDocLength = if (isBrazil) digits.length == 11 else digits.length in 7..10
+    if (!hasValidDocLength) return false
+    val normalizedGender = genderInput.trim().uppercase(Locale.ROOT)
+    val validGenders = if (isBrazil) setOf("F", "M") else setOf("F", "M", "X")
+    if (normalizedGender !in validGenders) return false
+    if (contactInput.isBlank()) return false
+    if ((isBrazil || needsManualName) && manualNameInput.trim().length < 3) return false
+    return true
+}
 
 /**
  * 1-tap shortcut derived strictly from the physician's own recent/frequent prescriptions.
