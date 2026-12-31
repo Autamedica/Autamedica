@@ -365,6 +365,8 @@ export async function loadDoctorVisualAssets(
   };
 }
 
+const QR_QUIET_ZONE_MODULES = 4;
+
 export function drawCanonicalQrCode(
   doc: jsPDF,
   text: string,
@@ -375,7 +377,10 @@ export function drawCanonicalQrCode(
   const { url } = assertCanonicalVerifyUrl(text);
   const qr = QRCode.create(url, { errorCorrectionLevel: 'M' });
   const numModules = qr.modules.size;
-  const moduleSize = size / numModules;
+  const totalModules = numModules + QR_QUIET_ZONE_MODULES * 2;
+  const moduleSize = size / totalModules;
+  const qrOriginX = x + QR_QUIET_ZONE_MODULES * moduleSize;
+  const qrOriginY = y + QR_QUIET_ZONE_MODULES * moduleSize;
 
   doc.setFillColor(255, 255, 255);
   doc.rect(x, y, size, size, 'F');
@@ -386,8 +391,8 @@ export function drawCanonicalQrCode(
     for (let col = 0; col < numModules; col += 1) {
       if (qr.modules.data[row * numModules + col]) {
         doc.rect(
-          x + col * moduleSize - marginOffset,
-          y + row * moduleSize - marginOffset,
+          qrOriginX + col * moduleSize - marginOffset,
+          qrOriginY + row * moduleSize - marginOffset,
           moduleSize + 2 * marginOffset,
           moduleSize + 2 * marginOffset,
           'F',

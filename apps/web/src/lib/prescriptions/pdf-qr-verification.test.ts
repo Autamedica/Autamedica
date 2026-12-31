@@ -393,6 +393,11 @@ function parseFilledRectsFromStream(streamText: string): FilledPdfRect[] {
   return rects;
 }
 
+// ISO/IEC 18004 mandates a 4-module quiet zone. drawCanonicalQrCode paints the white square
+// (the whole `size` box) as [4 quiet modules | n QR modules | 4 quiet modules] per axis, so the
+// module pitch is side / (n + 2 * 4) and QR module (0,0) starts 4 pitches inside the white box.
+const QR_QUIET_ZONE_MODULES = 4;
+
 function decodeQrsFromPdfPageStream(streamText: string): string[] {
   const rects = parseFilledRectsFromStream(streamText);
   const whiteSquares = rects.filter((rect) => {
@@ -419,14 +424,16 @@ function decodeQrsFromPdfPageStream(streamText: string): string[] {
     if (blackModules.length < 100) continue;
 
     for (const n of candidateDimensions) {
-      const pitch = side / n;
+      const pitch = side / (n + QR_QUIET_ZONE_MODULES * 2);
       const grid: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));
       let aligned = true;
       for (const mod of blackModules) {
         const cx = (mod.x1 + mod.x2) / 2;
         const cy = (mod.y1 + mod.y2) / 2;
-        const colFloat = (cx - box.x1) / pitch;
-        const rowFloat = (box.y2 - cy) / pitch;
+        // Any black module that lands inside the quiet zone gives row/col < 0 or >= n and
+        // rejects this candidate, so the quiet zone stays enforced as empty white.
+        const colFloat = (cx - box.x1) / pitch - QR_QUIET_ZONE_MODULES;
+        const rowFloat = (box.y2 - cy) / pitch - QR_QUIET_ZONE_MODULES;
         const col = Math.floor(colFloat);
         const row = Math.floor(rowFloat);
         if (

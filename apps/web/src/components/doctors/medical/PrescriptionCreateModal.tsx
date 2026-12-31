@@ -887,7 +887,7 @@ function resolveActionablePrescriptionError(
   ) {
     return {
       message: fullMessage,
-      action: { kind: "link", label: copy.errorActions.openProfileSignature, href: "/doctors/profile" },
+      action: { kind: "link", label: copy.errorActions.openProfileSignature, href: "/doctors/perfil" },
       allowRetry: phase === "issue",
     };
   }
