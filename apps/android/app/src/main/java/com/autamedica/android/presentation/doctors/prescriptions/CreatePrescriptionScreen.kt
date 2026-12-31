@@ -149,6 +149,11 @@ fun CreatePrescriptionScreen(
     val isImeVisible = WindowInsets.isImeVisible
     val effectivePatientId = uiState.selectedPatient?.patientId
         ?: uiState.patientId.takeIf { it.isNotBlank() }
+    val entryStep = resolvePrescriptionEntryStep(
+        selectedPatient = uiState.selectedPatient,
+        patientId = uiState.patientId,
+        initialPatientId = patientId,
+    )
 
     LaunchedEffect(uiState.regimenEvaluation?.overallDecision) {
         if (uiState.regimenEvaluation?.overallDecision?.isBlockingOrRequiresOverride != true) {
@@ -158,6 +163,22 @@ fun CreatePrescriptionScreen(
 
     LaunchedEffect(patientId, renewFromPrescriptionId) {
         viewModel.initCreatePrescription(patientId, renewFromPrescriptionId)
+    }
+
+    LaunchedEffect(
+        entryStep,
+        uiState.patientSelector.hasLoadedInitialPage,
+        uiState.patientSelector.isBusy,
+        uiState.patientSelector.errorKind,
+    ) {
+        if (
+            entryStep == PrescriptionEntryStep.PATIENT_FIRST &&
+            !uiState.patientSelector.hasLoadedInitialPage &&
+            !uiState.patientSelector.isBusy &&
+            uiState.patientSelector.errorKind == null
+        ) {
+            viewModel.onEnsurePatientFirstListLoaded()
+        }
     }
 
     LaunchedEffect(
@@ -241,10 +262,10 @@ fun CreatePrescriptionScreen(
             val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
                 .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
 
-            // Collapse the sticky summary + submit bar while the IME is open so drug suggestions
-            // and active inputs always have full breathing room above the keyboard (Issue #1273).
+            // Collapse the sticky summary + submit bar while the IME is open or while selecting the
+            // initial patient so drug actions stay hidden until a patient is confirmed (Issue #1526).
             AuExpandableContent(
-                visible = !isImeVisible,
+                visible = !isImeVisible && entryStep == PrescriptionEntryStep.MEDICATION,
                 label = "RxStickySubmitBarVisibility",
             ) {
                 RxPreSubmitSummaryAndCtaBar(
@@ -301,38 +322,62 @@ fun CreatePrescriptionScreen(
         }
     ) { paddingValues ->
         val resolvedDniError = uiState.dniLookupErrorResId?.let { stringResource(it) } ?: uiState.dniLookupError
-        val displayLocale = rememberSafetyDisplayLocale(isBrazil)
-        val firstItem = uiState.items.firstOrNull()
-        val hasSelectedDrug = uiState.items.any {
-            it.medicationName.isNotBlank() || it.genericName.isNotBlank()
-        }
-        val selectedDrugLabel = firstItem?.let {
-            it.medicationName.ifBlank { it.genericName }.trim()
-        }.orEmpty()
-        val missingRelevantFactors = remember(
-            firstItem,
-            uiState.patientSafetyContext,
-            uiState.patientTreatmentContext,
-            clinicalVademecumState.evaluation?.missingPatientFactors,
-        ) {
-            computeMissingRelevantContextFactors(
-                selectedItem = firstItem,
-                patientContext = uiState.patientSafetyContext,
-                treatmentContext = uiState.patientTreatmentContext,
-                missingBackendFactors = clinicalVademecumState.evaluation?.missingPatientFactors.orEmpty(),
-            )
-        }
 
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .consumeWindowInsets(paddingValues)
-                .imePadding()
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md)
-        ) {
+        if (entryStep == PrescriptionEntryStep.PATIENT_FIRST) {
+            RxPatientFirstStep(
+                selectorState = uiState.patientSelector,
+                searchQuery = uiState.patientSelector.searchQuery,
+                onSearchQueryChange = viewModel::onPatientSelectorQueryChange,
+                onSelectPatient = viewModel::onSelectPatient,
+                onLoadMore = viewModel::onLoadMoreEligiblePatients,
+                onRetrySearch = viewModel::onRetryEligiblePatients,
+                isRegisteringDni = uiState.isRegisteringDni,
+                dniLookupError = resolvedDniError,
+                needsManualName = uiState.needsManualName,
+                onLookupByDni = { dni, gender, contact, manualName ->
+                    viewModel.registerEventualPatientByDni(dni, gender, contact, manualName)
+                },
+                isBrazil = isBrazil,
+                modifier = Modifier
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .fillMaxSize(),
+            )
+        } else {
+            val displayLocale = rememberSafetyDisplayLocale(isBrazil)
+            val firstItem = uiState.items.firstOrNull()
+            val hasSelectedDrug = uiState.items.any {
+                it.medicationName.isNotBlank() || it.genericName.isNotBlank()
+            }
+            val selectedDrugLabel = firstItem?.let {
+                it.medicationName.ifBlank { it.genericName }.trim()
+            }.orEmpty()
+            val missingRelevantFactors = remember(
+                firstItem,
+                uiState.patientSafetyContext,
+                uiState.patientTreatmentContext,
+                clinicalVademecumState.evaluation?.missingPatientFactors,
+            ) {
+                computeMissingRelevantContextFactors(
+                    selectedItem = firstItem,
+                    patientContext = uiState.patientSafetyContext,
+                    treatmentContext = uiState.patientTreatmentContext,
+                    missingBackendFactors = clinicalVademecumState.evaluation?.missingPatientFactors.orEmpty(),
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .imePadding()
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md)
+            ) {
             // 1. DRUG FIRST (AR Farmalink presentations endpoint vs BR vademecum) + 1-tap frequent shortcuts
             RxDrugFirstSearchCard(
                 uiState = uiState,
@@ -494,6 +539,7 @@ fun CreatePrescriptionScreen(
             )
 
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
+            }
         }
     }
 

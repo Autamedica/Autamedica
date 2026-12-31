@@ -162,6 +162,16 @@
     <string name="rx_no_dar_confirm_body">Foi detectada uma contraindicação NÃO DAR no tratamento do paciente. Confirme explicitamente apenas se decidir emitir sob critério médico.</string>
     <string name="rx_no_dar_confirm_action">Emitir sob critério médico</string>
     <string name="rx_no_dar_confirm_cancel">Revisar medicação</string>
+    <!-- Patient-first initial step on prescription issuance (issue #1526) -->
+    <string name="rx_patient_first_title">Para quem é a receita?</string>
+    <string name="rx_patient_first_tab_my_patients">Meus pacientes</string>
+    <string name="rx_patient_first_tab_new_patient">Novo paciente</string>
+    <string name="rx_patient_first_new_dni_label">DNI</string>
+    <string name="rx_patient_first_new_cpf_label">CPF</string>
+    <string name="rx_patient_first_new_sex_label">Sexo</string>
+    <string name="rx_patient_first_new_contact_label">E-mail ou WhatsApp</string>
+    <string name="rx_patient_first_new_submit">Continuar para medicamentos</string>
+    <string name="rx_patient_first_empty_cta">Cadastrar novo paciente</string>
     <plurals name="rx_alerts_context_comed_count">
         <item quantity="one">%1$d medicação</item>
         <item quantity="other">%1$d medicações</item>

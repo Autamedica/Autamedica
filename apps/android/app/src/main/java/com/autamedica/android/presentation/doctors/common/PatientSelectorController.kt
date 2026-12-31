@@ -111,6 +111,17 @@ class PatientSelectorController(
         }
     }
 
+    /**
+     * Loads the first paginated slice of authorized patients for inline patient-first selection
+     * without opening the modal bottom sheet (Issue #1526).
+     */
+    fun ensureInitialPageLoaded() {
+        val snapshot = _state.value
+        if (!snapshot.hasLoadedInitialPage && !snapshot.isBusy && snapshot.errorKind == null) {
+            executeFirstPageQuery(query = snapshot.searchQuery, immediate = true)
+        }
+    }
+
     fun closeSelector() {
         mutateState { it.copy(isSheetOpen = false) }
     }
