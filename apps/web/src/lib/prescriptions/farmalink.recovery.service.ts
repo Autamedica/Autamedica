@@ -120,7 +120,8 @@ export async function recoverFarmalinkPrescription(
     });
     if (
       artifacts.cuir !== snapshot.pdfInput.existingCuir ||
-      !isCanonicalCuir(artifacts.cuir, { requiredPlatformId: RENAPDIS_PLATFORM_ID })
+      !isCanonicalCuir(artifacts.cuir, { requiredPlatformId: RENAPDIS_PLATFORM_ID }) ||
+      artifacts.qrContent !== buildCanonicalVerifyUrl(artifacts.cuir)
     ) {
       return { ok: false, error: 'farmalink_recovery_failed' };
     }

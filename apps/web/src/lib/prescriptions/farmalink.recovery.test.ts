@@ -106,7 +106,7 @@ describe('Farmalink receipt recovery without another alta', () => {
       pdfBuffer: new Uint8Array(4),
       pdfFilename: 'fixture.pdf',
       qrDataUrl: '',
-      qrContent: 'fixture',
+      qrContent: pipeline.buildCanonicalVerifyUrl(cuir),
     });
     mockSigningSuccess();
 
@@ -181,7 +181,7 @@ describe('Farmalink receipt recovery without another alta', () => {
       pdfBuffer: new TextEncoder().encode('%PDF-synthetic-signed'),
       pdfFilename: 'fixture.pdf',
       qrDataUrl: '',
-      qrContent: 'fixture',
+      qrContent: pipeline.buildCanonicalVerifyUrl(cuir),
     });
 
     const result = await recoverFarmalinkPrescription(d.client, rx, actor);
@@ -245,7 +245,7 @@ describe('Farmalink receipt recovery without another alta', () => {
       pdfBuffer: new Uint8Array(4),
       pdfFilename: 'fixture.pdf',
       qrDataUrl: '',
-      qrContent: 'fixture',
+      qrContent: pipeline.buildCanonicalVerifyUrl(cuir),
     });
     mockSigningSuccess();
     expect(await recoverFarmalinkPrescription(d.client, rx, actor)).toMatchObject({ ok: false, error: 'pdf_upload_failed' });
@@ -256,6 +256,27 @@ describe('Farmalink receipt recovery without another alta', () => {
     const d = db({ attempt_id: attempt, vendor_id: '9600000002992', response_code: '00', snapshot });
     vi.spyOn(certificates, 'getActiveCertificate').mockRejectedValue(new Error('certificate unavailable'));
     expect(await recoverFarmalinkPrescription(d.client, rx, actor)).toMatchObject({
+      ok: false,
+      error: 'farmalink_recovery_failed',
+    });
+    expect(d.upload).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when a rebuilt PDF returns a bare number or non-canonical QR content', async () => {
+    const d = db({ attempt_id: attempt, vendor_id: '9600000002992', response_code: '00', snapshot, artifact_path: null });
+    vi.spyOn(certificates, 'getActiveCertificate').mockResolvedValue(null);
+    vi.spyOn(pipeline, 'loadDoctorVisualAssets').mockResolvedValue({
+      signatureSha256: 'a'.repeat(64), stampSha256: 'b'.repeat(64),
+      signatureBytes: new Uint8Array([1]), stampBytes: new Uint8Array([2]),
+    });
+    vi.spyOn(pdf, 'generatePrescriptionPdf').mockResolvedValue({
+      cuir,
+      pdfBuffer: new TextEncoder().encode('%PDF-synthetic-signed'),
+      pdfFilename: 'fixture.pdf',
+      qrDataUrl: '',
+      qrContent: cuir,
+    });
+    expect(await recoverFarmalinkPrescription(d.client, rx, actor)).toEqual({
       ok: false,
       error: 'farmalink_recovery_failed',
     });

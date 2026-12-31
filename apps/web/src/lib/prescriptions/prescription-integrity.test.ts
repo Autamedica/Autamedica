@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetRuntimeEnvCache } from '@/lib/runtime-env';
+import { buildCanonicalVerifyUrl } from '../doctors/services/clinical-pdf-pipeline';
 import { issuePrescription } from './issue-prescription.service';
 import { finalizePrescriptionPdf, prescriptionPdfResponse, prescriptionPdfUrl, verifyPrescriptionPdf } from './prescription-integrity';
 import { generateBrazilPrescriptionPdf } from './brazil/brazil-pdf-prescription.service';
@@ -164,7 +165,8 @@ describe('issued prescription originals', () => {
     const input = {
       model: 'simples' as const, prescriptionId: id, issuedAt, expiresAt: '2026-12-20T13:00:00Z',
       prescriber: { name: 'Fixture', crm: license, cpf: 'synthetic', uf: 'RS', signatureBytes, stampBytes },
-      patient: { name: 'Fixture', cpf: 'synthetic' }, medications: [], verificationUrl: 'https://synthetic.invalid',
+      patient: { name: 'Fixture', cpf: 'synthetic' }, medications: [],
+      verificationUrl: buildCanonicalVerifyUrl('BR-AUTA-FIXTURE-00000001'),
     };
     const pdf = Buffer.from(generateBrazilPrescriptionPdf(input)).toString('latin1');
     expect(pdf).toContain('CRM/RS');

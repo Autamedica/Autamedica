@@ -1,42 +1,10 @@
-import { embedPdfVisualAsset } from '../../doctors/services/clinical-pdf-pipeline';
+import {
+  drawCanonicalQrCode,
+  embedPdfVisualAsset,
+  parseCanonicalVerifyUrl,
+} from '../../doctors/services/clinical-pdf-pipeline';
 import { jsPDF } from 'jspdf';
-import QRCode from 'qrcode';
 import type { BrazilPrescriptionInput } from './types';
-
-function drawQrCodeVector(
-  doc: jsPDF,
-  text: string,
-  x: number,
-  y: number,
-  size: number,
-): void {
-  try {
-    const qr = QRCode.create(text, { errorCorrectionLevel: 'M' });
-    const numModules = qr.modules.size;
-    const moduleSize = size / numModules;
-
-    doc.setFillColor(255, 255, 255);
-    doc.rect(x, y, size, size, 'F');
-
-    doc.setFillColor(0, 0, 0);
-    const marginOffset = 0.005;
-    for (let row = 0; row < numModules; row++) {
-      for (let col = 0; col < numModules; col++) {
-        if (qr.modules.data[row * numModules + col]) {
-          doc.rect(
-            x + col * moduleSize - marginOffset,
-            y + row * moduleSize - marginOffset,
-            moduleSize + 2 * marginOffset,
-            moduleSize + 2 * marginOffset,
-            'F',
-          );
-        }
-      }
-    }
-  } catch (error) {
-    console.error('[drawQrCodeVector] Error:', error);
-  }
-}
 
 function formatDateBr(iso: string): string {
   const d = new Date(iso);
@@ -44,6 +12,11 @@ function formatDateBr(iso: string): string {
 }
 
 export function generateBrazilPrescriptionPdf(input: BrazilPrescriptionInput): Uint8Array {
+  const parsedQr = parseCanonicalVerifyUrl(input.verificationUrl ?? '');
+  if (!parsedQr) {
+    throw new Error('prescription_qr_url_invalid');
+  }
+
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -76,8 +49,7 @@ export function generateBrazilPrescriptionPdf(input: BrazilPrescriptionInput): U
   doc.text(`Emitida em: ${formatDateBr(input.issuedAt)}  |  Validade até: ${formatDateBr(input.expiresAt)}`, marginLeft, 30);
   doc.text(`ID: ${input.prescriptionId}`, marginLeft, 36);
 
-  const qrUrl = input.verificationUrl || '';
-  drawQrCodeVector(doc, qrUrl, pageWidth - 45, 6, 30);
+  drawCanonicalQrCode(doc, parsedQr.url, pageWidth - 45, 6, 30);
 
   let y = 50;
 

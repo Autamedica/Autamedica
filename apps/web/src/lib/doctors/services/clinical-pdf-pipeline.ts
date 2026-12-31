@@ -103,8 +103,65 @@ export function sanitizeProductionRefeps(value?: string | null): string | undefi
   return cleaned;
 }
 
+export const CANONICAL_VERIFY_ORIGIN = 'https://www.autamedica.com';
+export const CANONICAL_VERIFY_PATH_PREFIX = '/verify/';
+const VERIFICATION_IDENTIFIER_RE = /^[A-Za-z0-9._-]{1,128}$/;
+
+export function isValidVerificationIdentifier(identifier: string): boolean {
+  if (typeof identifier !== 'string') return false;
+  if (identifier === '.' || identifier === '..') return false;
+  return VERIFICATION_IDENTIFIER_RE.test(identifier);
+}
+
 export function buildCanonicalVerifyUrl(identifier: string): string {
-  return `https://www.autamedica.com/verify/${encodeURIComponent(identifier.trim())}`;
+  const trimmed = typeof identifier === 'string' ? identifier.trim() : '';
+  if (!isValidVerificationIdentifier(trimmed)) {
+    throw new Error('invalid_verification_identifier');
+  }
+  return `${CANONICAL_VERIFY_ORIGIN}${CANONICAL_VERIFY_PATH_PREFIX}${encodeURIComponent(trimmed)}`;
+}
+
+export function parseCanonicalVerifyUrl(
+  value: string,
+): { url: string; identifier: string } | null {
+  if (typeof value !== 'string' || !value?.trim() || value.trim() !== value) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return null;
+  }
+  if (
+    parsed.protocol !== 'https:'
+    || parsed.origin !== CANONICAL_VERIFY_ORIGIN
+    || parsed.username
+    || parsed.password
+    || parsed.search
+    || parsed.hash
+    || !parsed.pathname.startsWith(CANONICAL_VERIFY_PATH_PREFIX)
+  ) {
+    return null;
+  }
+  const rawSegment = parsed.pathname.slice(CANONICAL_VERIFY_PATH_PREFIX.length);
+  if (!rawSegment || rawSegment.includes('/')) return null;
+  let identifier: string;
+  try {
+    identifier = decodeURIComponent(rawSegment);
+  } catch {
+    return null;
+  }
+  if (!isValidVerificationIdentifier(identifier)) return null;
+  const canonicalUrl = buildCanonicalVerifyUrl(identifier);
+  if (value !== canonicalUrl) return null;
+  return { url: canonicalUrl, identifier };
+}
+
+export function assertCanonicalVerifyUrl(value: string): { url: string; identifier: string } {
+  const parsed = parseCanonicalVerifyUrl(value);
+  if (!parsed) {
+    throw new Error('invalid_canonical_verify_qr_url');
+  }
+  return parsed;
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer | Uint8Array): string {
@@ -317,7 +374,8 @@ export function drawCanonicalQrCode(
   y: number,
   size: number,
 ): void {
-  const qr = QRCode.create(text, { errorCorrectionLevel: 'M' });
+  const { url } = assertCanonicalVerifyUrl(text);
+  const qr = QRCode.create(url, { errorCorrectionLevel: 'M' });
   const numModules = qr.modules.size;
   const totalModules = numModules + QR_QUIET_ZONE_MODULES * 2;
   const moduleSize = size / totalModules;

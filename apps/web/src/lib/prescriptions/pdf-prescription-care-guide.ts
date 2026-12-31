@@ -1,6 +1,7 @@
 import type { jsPDF } from 'jspdf';
 import {
   A4_PAGE_WIDTH,
+  assertCanonicalVerifyUrl,
   drawCanonicalQrCode,
 } from '../doctors/services/clinical-pdf-pipeline';
 import type { PrescriptionPdfInput } from './pdf-prescription.service';
@@ -87,6 +88,7 @@ export function renderPatientCareGuidePage(
   marginLeft: number,
   contentWidth: number,
 ): void {
+  const { url: canonicalQrUrl } = assertCanonicalVerifyUrl(qrContent);
   const careTips =
     input.careGuide?.tips ||
     `Hola ${input.patient.name}, recordá tomar este medicamento respetando los intervalos de horas indicados por tu médico. Acompañalo con un vaso de agua y consultá las indicaciones de alimentación.`;
@@ -125,9 +127,7 @@ export function renderPatientCareGuidePage(
     { maxWidth: 128 },
   );
 
-  if (qrContent) {
-    drawCanonicalQrCode(doc, qrContent, A4_PAGE_WIDTH - marginLeft - 28, 6, 28);
-  }
+  drawCanonicalQrCode(doc, canonicalQrUrl, A4_PAGE_WIDTH - marginLeft - 28, 6, 28);
 
   let py = 48;
   const bannerHeight = input.diagnosis ? 28 : 22;

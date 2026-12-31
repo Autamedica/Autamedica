@@ -1,9 +1,10 @@
-import { RENAPDIS_PLATFORM_ID, isCanonicalCuir } from '@autamedica/prescriptions';
+import { RENAPDIS_PLATFORM_ID, classifyCuirForRead } from '@autamedica/prescriptions';
 import { jsPDF } from 'jspdf';
 import {
   A4_CONTENT_WIDTH,
   A4_MARGIN_X,
   A4_PAGE_WIDTH,
+  assertCanonicalVerifyUrl,
   buildCanonicalVerifyUrl,
   drawCanonicalQrCode,
   drawClinicalComplianceFooter,
@@ -97,6 +98,72 @@ export interface PrescriptionArtifacts {
   pdfFilename: string;
   qrDataUrl: string;
   qrContent: string;
+}
+
+export interface PrescriptionQrTarget {
+  /** Identifier encoded in the public AutaMedica verification URL (canonical AR 0268 CUIR). */
+  identifier: string;
+  /** Canonical HTTPS URL encoded in every QR on every page of the PDF. */
+  qrContent: string;
+}
+
+const CONTINUATION_TOP_Y = 40;
+
+/**
+ * Identifier precedence & verification contract for AR prescription PDFs (Ref #1542):
+ * - QR (all PDF pages) + AutaMedica public verification (`/verify/<cuir>` -> `/api/verify/<cuir>`):
+ *   ALWAYS encodes the canonical HTTPS URL `https://www.autamedica.com/verify/<cuir>` using
+ *   AutaMedica's persisted ReNaPDiS 0268 CUIR (41 digits; or read-only historical AR legacy CUIR
+ *   for non-Farmalink reconstructions). Never encodes bare CUIR, Farmalink receipt number, or PAN.
+ * - Printed header + signature box: prints the same canonical CUIR (`CUIR: <cuir>`).
+ * - Pharmacy online validation barcodes (Code 128): print Farmalink's `nroRecElectronica`
+ *   (`RECETA FARMALINK`) and affiliate `PAN` when present, kept strictly separate from the QR URL.
+ */
+export function resolvePrescriptionVerificationQrTarget(input: {
+  cuir: string;
+  isFarmalinkPdf: boolean;
+  externalReceiptNumber?: string;
+  affiliateCredential?: string;
+}): PrescriptionQrTarget {
+  const trimmedCuir = typeof input.cuir === 'string' ? input.cuir.trim() : '';
+  if (!trimmedCuir) {
+    throw new Error(
+      input.isFarmalinkPdf
+        ? 'farmalink_canonical_cuir_0268_required'
+        : 'prescription_verifiable_cuir_required',
+    );
+  }
+
+  const normalizedExternalNumber = input.externalReceiptNumber?.trim() ?? '';
+  const normalizedPan = input.affiliateCredential?.replace(/\D/g, '') ?? '';
+  if (
+    (normalizedExternalNumber.length > 0 && trimmedCuir === normalizedExternalNumber)
+    || (normalizedPan.length >= 8 && trimmedCuir === normalizedPan)
+  ) {
+    throw new Error(
+      input.isFarmalinkPdf
+        ? 'farmalink_canonical_cuir_0268_required'
+        : 'prescription_verifiable_cuir_required',
+    );
+  }
+
+  const classification = classifyCuirForRead(trimmedCuir);
+  if (input.isFarmalinkPdf) {
+    if (classification.kind !== 'canonical_0268') {
+      throw new Error('farmalink_canonical_cuir_0268_required');
+    }
+  } else {
+    const verifiableNonFarmalink =
+      classification.kind === 'canonical_0268'
+      || (classification.kind === 'historical_legacy' && classification.format === 'ar_legacy');
+    if (!verifiableNonFarmalink) {
+      throw new Error('prescription_verifiable_cuir_required');
+    }
+  }
+
+  const qrContent = buildCanonicalVerifyUrl(trimmedCuir);
+  const { url } = assertCanonicalVerifyUrl(qrContent);
+  return { identifier: trimmedCuir, qrContent: url };
 }
 
 function calculateExpiry(issuedAt: string, genericName: string): string {
@@ -201,17 +268,10 @@ export async function generatePrescriptionPdf(
   if (isFarmalinkPdf && !isHomologationTest && !/^[0-9]{1,32}$/.test(input.externalPrescription?.number ?? '')) {
     throw new Error('farmalink_receipt_number_invalid');
   }
-  if (
-    isFarmalinkPdf &&
-    input.existingCuir &&
-    !isCanonicalCuir(input.existingCuir, { requiredPlatformId: RENAPDIS_PLATFORM_ID })
-  ) {
-    throw new Error('farmalink_canonical_cuir_0268_required');
-  }
 
   let rctaRegistrationId: string | undefined;
-  let cuir = input.existingCuir ?? '';
-  if (!isHomologationTest && !input.existingCuir) {
+  let cuir = input.existingCuir?.trim() ?? '';
+  if (!isHomologationTest && input.existingCuir === undefined) {
     const registration = await rctaService.registerPrescription(
       input.prescriber.license,
       input.patient.dni || 'unknown',
@@ -222,22 +282,24 @@ export async function generatePrescriptionPdf(
         expendioType: '02',
       },
     );
-    cuir = registration.cuir;
+    cuir = registration.cuir.trim();
     rctaRegistrationId = registration.registrationId;
   }
 
-  // Farmalink prescriptions always keep AutaMedica's canonical ReNaPDiS 0268 CUIR
-  // separate from Farmalink's numeric nroRecElectronica receipt.
-  if (
-    isFarmalinkPdf &&
-    !isHomologationTest &&
-    (!isCanonicalCuir(cuir, { requiredPlatformId: RENAPDIS_PLATFORM_ID }) ||
-      cuir === input.externalPrescription?.number)
-  ) {
-    throw new Error('farmalink_canonical_cuir_0268_required');
+  // Farmalink and standard AR prescriptions always encode AutaMedica's verifiable
+  // canonical CUIR URL in the QR, strictly separate from Farmalink receipt/PAN barcodes.
+  let qrContent = '';
+  if (!isHomologationTest || input.existingCuir !== undefined) {
+    const qrTarget = resolvePrescriptionVerificationQrTarget({
+      cuir,
+      isFarmalinkPdf,
+      externalReceiptNumber: input.externalPrescription?.number,
+      affiliateCredential: input.patient.affiliateCredential,
+    });
+    cuir = qrTarget.identifier;
+    qrContent = qrTarget.qrContent;
   }
 
-  const qrContent = cuir ? buildCanonicalVerifyUrl(cuir) : '';
   const expiresAt = input.expiresAt || calculateExpiry(input.issuedAt, input.medication.genericName);
   const barcodeValue = input.externalPrescription?.number || cuir;
   const barcodeTitle = input.externalPrescription?.barcodeTitle || 'CÓDIGO DE BARRAS';
@@ -283,8 +345,10 @@ export async function generatePrescriptionPdf(
     maxWidth: 126,
   });
 
+  const pagesWithQr = new Set<number>();
   if (qrContent) {
     drawCanonicalQrCode(doc, qrContent, A4_PAGE_WIDTH - marginLeft - 30, 7, 30);
+    pagesWithQr.add(1);
   }
 
   let y = 52;
@@ -355,7 +419,7 @@ export async function generatePrescriptionPdf(
   const instLines = doc.splitTextToSize(input.medication.instructions, contentWidth - 12) as string[];
   const commercialOffset = input.medication.commercialName ? 7 : 0;
   const medBlockHeight = 36 + commercialOffset + instLines.length * 4.2;
-  y = ensureClinicalSpace(doc, y, medBlockHeight + 6);
+  y = ensureClinicalSpace(doc, y, medBlockHeight + 6, CONTINUATION_TOP_Y);
 
   const medTextOffset = drawThemedCard(doc, palette, template, marginLeft, y, contentWidth, medBlockHeight);
   doc.setFontSize(8);
@@ -403,7 +467,7 @@ export async function generatePrescriptionPdf(
   doc.setFontSize(9.5);
   const diagLines = doc.splitTextToSize(input.diagnosis || 'Criterio clínico', contentWidth - 12) as string[];
   const diagnosisHeight = Math.max(15, 11 + diagLines.length * 4.4);
-  y = ensureClinicalSpace(doc, y, diagnosisHeight + 6);
+  y = ensureClinicalSpace(doc, y, diagnosisHeight + 6, CONTINUATION_TOP_Y);
 
   const diagTextOffset = drawThemedCard(doc, palette, template, marginLeft, y, contentWidth, diagnosisHeight);
   doc.setFontSize(8);
@@ -424,7 +488,7 @@ export async function generatePrescriptionPdf(
     doc.setFontSize(9);
     const noteLines = doc.splitTextToSize(input.notes, contentWidth - 8) as string[];
     const notesBlockHeight = 9 + noteLines.length * 4.2;
-    y = ensureClinicalSpace(doc, y, notesBlockHeight + 4);
+    y = ensureClinicalSpace(doc, y, notesBlockHeight + 4, CONTINUATION_TOP_Y);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
@@ -468,7 +532,7 @@ export async function generatePrescriptionPdf(
   const totalClosingHeight = barcodeBoxHeight + 4 + prescriberBlockHeight + 4 + 26;
 
   let closingY = Math.max(y, 184);
-  closingY = ensureClinicalSpace(doc, closingY, totalClosingHeight, 20, 266);
+  closingY = ensureClinicalSpace(doc, closingY, totalClosingHeight, CONTINUATION_TOP_Y, 266);
 
   // Barcode box (preserving exact Code128 geometry for Farmalink optical decoding)
   doc.setFillColor(255, 255, 255);
@@ -598,6 +662,28 @@ export async function generatePrescriptionPdf(
   // Page 2: Patient Care Guide
   if (!isHomologationTest) {
     renderPatientCareGuidePage(doc, input, palette, qrContent, marginLeft, contentWidth);
+    pagesWithQr.add(doc.getNumberOfPages());
+  }
+
+  // Guarantee 100% of PDF pages carry the exact same canonical verification QR,
+  // including any overflow continuation pages added by ensureClinicalSpace.
+  if (qrContent) {
+    const totalPages = doc.getNumberOfPages();
+    for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
+      if (pagesWithQr.has(pageNumber)) continue;
+      doc.setPage(pageNumber);
+      doc.setFillColor(palette.headerBg[0], palette.headerBg[1], palette.headerBg[2]);
+      doc.rect(0, 0, A4_PAGE_WIDTH, 34, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.text('RECETA MÉDICA ELECTRÓNICA (CONTINUACIÓN)', marginLeft, 15, { maxWidth: 132 });
+      doc.setFontSize(8.5);
+      doc.setTextColor(palette.headerAccent[0], palette.headerAccent[1], palette.headerAccent[2]);
+      doc.text(`CUIR: ${cuir}`, marginLeft, 24, { maxWidth: 132 });
+      drawCanonicalQrCode(doc, qrContent, A4_PAGE_WIDTH - marginLeft - 24, 5, 24);
+      pagesWithQr.add(pageNumber);
+    }
   }
 
   // Enforce #1069/#1038 PDF DEMO policy: real accounts NEVER show DEMO; QA accounts ALWAYS show QA/DEMO banner.

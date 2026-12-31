@@ -1452,7 +1452,7 @@ export async function issuePrescription(
   try {
     if (prescriptionCountry === 'BR') {
       const validationCode = vendorId;
-      const verificationUrl = `https://www.autamedica.com/verify/${validationCode}`;
+      const verificationUrl = buildCanonicalVerifyUrl(validationCode);
       const brPdf = generateBrazilPrescriptionPdf({
         prescriptionId,
         model: 'simples',
