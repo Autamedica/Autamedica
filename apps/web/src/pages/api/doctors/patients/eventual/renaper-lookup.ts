@@ -172,6 +172,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return jsonNoStore(preview, 200);
     }
 
+    const fallbackReason = 'reason' in preview ? preview.reason : 'not_found';
     await recordEventualRenaperAudit(untypedAdmin, {
       actorUserId: auth.user.id,
       actorDoctorId: doctor.id,
@@ -179,12 +180,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
       careCountry: doctor.care_country,
       dni,
       sexCode,
-      outcome: preview.reason === 'document_mismatch' ? 'mismatch' : 'not_found',
+      outcome: fallbackReason === 'document_mismatch' ? 'mismatch' : 'not_found',
       identityStatus: preview.identityStatus,
       identitySource: RENAPER_IDENTITY_SOURCE,
       hasAddress: false,
       hasCuil: false,
-      reason: preview.reason,
+      reason: fallbackReason,
     });
     return jsonNoStore(preview, 200);
   } catch (error) {

@@ -262,10 +262,17 @@ export function maskRenaperLocationPreview(input: {
 }): string | null {
   const city = sanitizeLocalityToken(input.ciudad) ?? sanitizeLocalityToken(input.municipio);
   const province = sanitizeLocalityToken(input.provincia);
-  const localityParts = [
-    city,
-    province && (!city || province.toLowerCase() !== city.toLowerCase()) ? province : null,
-  ].filter((part): part is string => Boolean(part));
+  const localityParts: string[] = [];
+  if (city) {
+    localityParts.push(city);
+  }
+  if (province) {
+    const normalizedProvince = province.toLowerCase();
+    const normalizedCity = city?.toLowerCase();
+    if (normalizedProvince !== normalizedCity) {
+      localityParts.push(province);
+    }
+  }
 
   if (localityParts.length > 0) {
     return `*** · ${localityParts.join(', ')}`;
