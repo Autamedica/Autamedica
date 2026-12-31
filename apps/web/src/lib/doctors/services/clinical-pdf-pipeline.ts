@@ -124,7 +124,7 @@ export function buildCanonicalVerifyUrl(identifier: string): string {
 export function parseCanonicalVerifyUrl(
   value: string,
 ): { url: string; identifier: string } | null {
-  if (typeof value !== 'string' || !value || value.trim() !== value) return null;
+  if (typeof value !== 'string' || !value?.trim() || value.trim() !== value) return null;
   let parsed: URL;
   try {
     parsed = new URL(value);
