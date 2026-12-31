@@ -5,6 +5,7 @@ import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DEFAULT_PATIENT_SELECTOR_PAGE_SIZE
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
+import com.autamedica.android.domain.model.EventualPatientRenaperPreview
 import com.autamedica.android.domain.model.PatientActiveTreatmentContext
 import com.autamedica.android.domain.model.PatientSearchNormalizer
 import com.autamedica.android.domain.model.PatientSearchPage
@@ -81,6 +82,34 @@ interface PrescriptionRepository {
         contact: String,
         fullNameFallback: String? = null,
     ): Result<PrescriptionPatientItem> = Result.failure(UnsupportedOperationException("Not implemented"))
+
+    /**
+     * Server-side RENAPER preview for an Argentine eventual patient (DNI + sex)
+     * returning official full name and masked address for confirmation before drug selection.
+     */
+    suspend fun lookupEventualPatientRenaper(
+        dni: String,
+        gender: String,
+    ): Result<EventualPatientRenaperPreview> = Result.failure(UnsupportedOperationException("Not implemented"))
+
+    /**
+     * Registers or reuses an eventual patient with optional manual fallback fields
+     * (birthDate, optional address) while preserving full backward compatibility.
+     */
+    suspend fun registerEventualPatientWithIdentity(
+        documentNumber: String,
+        gender: String,
+        contact: String,
+        fullNameFallback: String? = null,
+        birthDate: String? = null,
+        addressOptional: String? = null,
+        manualFallback: Boolean = false,
+    ): Result<PrescriptionPatientItem> = registerOrLookupEventualPatient(
+        documentNumber = documentNumber,
+        gender = gender,
+        contact = contact,
+        fullNameFallback = fullNameFallback,
+    )
 
     /**
      * Persists missing single identity fields for the patient or doctor directly from the

@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { badRequest, forbidden, internalError, jsonOk } from '@/lib/api-helpers';
+import { badRequest, forbidden, internalError, jsonFail, jsonOk } from '@/lib/api-helpers';
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { createAstroAdminClient } from '@/lib/supabase';
 import {
   buildDoctorLinkErrorResponse,
@@ -13,8 +14,22 @@ import {
 } from '@/lib/prescriptions/eventual-patient';
 import {
   fetchOfficialIdentity,
-  type RenaperSexId,
+  type OfficialIdentityResult,
 } from '@/lib/interoperability/non-fhir.service';
+import { isOfficialPhotoAvailable } from '@/lib/patients/services/renaper-display-privacy';
+import { returnedRenaperDocumentMatches } from '@/lib/patients/services/renaper-identity-scope';
+import {
+  DOCTOR_EVENTUAL_RENAPER_RATE_LIMIT,
+  maskCuilForPreview,
+  maskDniForPreview,
+  maskRenaperLocationPreview,
+  normalizeGenderAndRenaperSex,
+  normalizeRenaperBirthDate,
+  persistEventualPatientOfficialIdentity,
+  recordEventualRenaperAudit,
+  RENAPER_IDENTITY_SOURCE,
+} from '@/lib/prescriptions/eventual-patient-renaper';
+import type { PatientIdentityStatus } from '@/lib/patients/services/patient-identity.service';
 
 type EventualPatientRpc = {
   rpc(name: string, args: Record<string, unknown>): Promise<{
@@ -37,11 +52,16 @@ type PrivateIdentityRow = {
 type ExistingPatientLookupRow = {
   id?: string | null;
   user_id?: string | null;
+  care_country?: string | null;
   birth_date?: string | null;
+  gender?: string | null;
   official_full_name?: string | null;
   official_cuil?: string | null;
   puco_coverage_name?: string | null;
   address?: string | null;
+  identity_status?: string | null;
+  identity_verified_at?: string | null;
+  identity_source?: string | null;
 };
 
 type EventualPatientBody = {
@@ -50,48 +70,13 @@ type EventualPatientBody = {
   birthDate?: unknown;
   gender?: unknown;
   contact?: unknown;
+  address?: unknown;
+  manualFallback?: unknown;
   consentAccepted?: unknown;
   careCountryConfirmed?: unknown;
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function normalizeGenderAndSexId(raw: unknown): {
-  gender: 'female' | 'male' | 'other' | null;
-  sexId: RenaperSexId | null;
-} {
-  const val = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  if (val === 'f' || val === 'female' || val === 'femenino') {
-    return { gender: 'female', sexId: 1 };
-  }
-  if (val === 'm' || val === 'male' || val === 'masculino') {
-    return { gender: 'male', sexId: 2 };
-  }
-  if (val === 'x' || val === 'other' || val === 'no_binario' || val === 'no binario') {
-    return { gender: 'other', sexId: 3 };
-  }
-  return { gender: null, sexId: null };
-}
-
-function normalizeRenaperBirthDate(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const input = value.trim();
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input);
-  if (iso) return input;
-  const local = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(input);
-  if (!local) return null;
-  return `${local[3]}-${local[2]}-${local[1]}`;
-}
-
-function formatPhotoUrl(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:image/')) {
-    return trimmed;
-  }
-  return `data:image/jpeg;base64,${trimmed}`;
-}
 
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
@@ -173,26 +158,38 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return forbidden('eventual_patient_doctor_country_invalid');
   }
 
-  if (body.careCountryConfirmed !== true) return badRequest('external_patient_care_country_confirmation_required');
+  if (body.careCountryConfirmed !== true) {
+    return badRequest('external_patient_care_country_confirmation_required');
+  }
 
   const documentType = doctor.care_country === 'BR' ? 'CPF' : 'DNI';
   const documentNumber = normalizeEventualPatientDocument(String(body.documentNumber ?? ''));
-  const { gender: normalizedGender, sexId } = normalizeGenderAndSexId(body.gender);
+  const { gender: normalizedGender, sexId, sexCode } = normalizeGenderAndRenaperSex(body.gender);
+  const manualFallback = body.manualFallback === true;
+  const manualAddress =
+    typeof body.address === 'string' ? body.address.trim().slice(0, 300) || null : null;
 
-  let resolvedFullName = typeof body.fullName === 'string'
-    ? body.fullName.trim().replace(/\s+/g, ' ')
-    : '';
+  let resolvedFullName =
+    typeof body.fullName === 'string' ? body.fullName.trim().replace(/\s+/g, ' ') : '';
   let resolvedBirthDate = typeof body.birthDate === 'string' ? body.birthDate.trim() : '';
-  let resolvedCuil: string | null = null;
+  let resolvedGender = normalizedGender;
   let resolvedCoverage: string | null = null;
-  let resolvedAddress: string | null = null;
-  let resolvedPhoto: string | null = null;
+  let resolvedMaskedCuil: string | null = null;
+  let resolvedMaskedAddress: string | null = null;
+  let resolvedHasAddress = false;
+  let resolvedHasCuil = false;
+  let resolvedPhotoAvailable = false;
+  let identityStatus: PatientIdentityStatus = 'unverified';
+  let identitySource: string = 'manual_declared';
+  let checkedAt: string | null = null;
+  let officialResult: OfficialIdentityResult | null = null;
+  let existingPatient: ExistingPatientLookupRow | null = null;
 
   // 1. Check if this doctor already registered this eventual patient previously
   if ((!resolvedFullName || !resolvedBirthDate) && documentNumber) {
     const { data: existingPrivateData } = await untypedAdmin
       .from('patient_private_identities')
-      .select('full_name, birth_date')
+      .select('full_name, birth_date, gender')
       .eq('doctor_id', doctor.id)
       .eq('care_country', doctor.care_country)
       .eq('document_type', documentType)
@@ -207,90 +204,150 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!resolvedBirthDate && existingPrivate.birth_date) {
         resolvedBirthDate = String(existingPrivate.birth_date).slice(0, 10);
       }
+      if (!resolvedGender && existingPrivate.gender) {
+        resolvedGender = normalizeGenderAndRenaperSex(existingPrivate.gender).gender;
+      }
     }
   }
 
   // 2. Check if an active patient with this DNI/CPF already exists in public.patients
-  if ((!resolvedFullName || !resolvedBirthDate || !resolvedPhoto) && documentNumber) {
+  //    (used to reuse existing chart without duplicating).
+  if (documentNumber) {
     const docColumn = documentType === 'CPF' ? 'cpf' : 'dni';
     const { data: existingPatientData } = await untypedAdmin
       .from('patients')
-      .select('id, user_id, birth_date, official_full_name, official_cuil, puco_coverage_name, address')
+      .select(
+        'id, user_id, care_country, birth_date, gender, official_full_name, official_cuil, puco_coverage_name, address, identity_status, identity_verified_at, identity_source',
+      )
       .eq(docColumn, documentNumber)
       .eq('active', true)
       .limit(1)
       .maybeSingle();
 
-    const existingPatient = existingPatientData as ExistingPatientLookupRow | null;
-    if (existingPatient) {
-      if (!resolvedFullName && existingPatient.official_full_name) {
-        resolvedFullName = String(existingPatient.official_full_name).trim();
+    const candidate = existingPatientData as ExistingPatientLookupRow | null;
+    if (
+      candidate &&
+      (!candidate.care_country || candidate.care_country === doctor.care_country)
+    ) {
+      existingPatient = candidate;
+      if (!resolvedFullName && candidate.official_full_name) {
+        resolvedFullName = String(candidate.official_full_name).trim();
       }
-      if (!resolvedBirthDate && existingPatient.birth_date) {
-        resolvedBirthDate = String(existingPatient.birth_date).slice(0, 10);
+      if (!resolvedBirthDate && candidate.birth_date) {
+        resolvedBirthDate = String(candidate.birth_date).slice(0, 10);
       }
-      resolvedCuil = resolvedCuil || existingPatient.official_cuil || null;
-      resolvedCoverage = resolvedCoverage || existingPatient.puco_coverage_name || null;
-      resolvedAddress = resolvedAddress || existingPatient.address || null;
+      if (!resolvedGender && candidate.gender) {
+        resolvedGender = normalizeGenderAndRenaperSex(candidate.gender).gender;
+      }
+      resolvedCoverage = resolvedCoverage || candidate.puco_coverage_name || null;
+      if (candidate.official_cuil) {
+        resolvedMaskedCuil = maskCuilForPreview(candidate.official_cuil);
+        resolvedHasCuil = Boolean(resolvedMaskedCuil);
+      }
+      if (candidate.address) {
+        resolvedMaskedAddress = maskRenaperLocationPreview({ address: candidate.address });
+        resolvedHasAddress = true;
+      }
+      if (candidate.identity_status === 'verified_renaper') {
+        identityStatus = 'verified_renaper';
+        identitySource = candidate.identity_source || RENAPER_IDENTITY_SOURCE;
+        checkedAt = candidate.identity_verified_at ?? null;
+      }
 
-      if (existingPatient.user_id) {
+      if (!resolvedFullName && candidate.user_id) {
         const { data: prof } = await admin
           .from('profiles')
-          .select('first_name, last_name, avatar_url')
-          .eq('user_id', existingPatient.user_id)
+          .select('first_name, last_name')
+          .eq('user_id', candidate.user_id)
           .maybeSingle();
         if (prof) {
           const profName = [prof.first_name, prof.last_name].filter(Boolean).join(' ').trim();
-          if (!resolvedFullName && profName) resolvedFullName = profName;
-          if (!resolvedPhoto && prof.avatar_url) resolvedPhoto = String(prof.avatar_url);
+          if (profName) resolvedFullName = profName;
         }
       }
     }
   }
 
-  // 3. Live RENAPER + PUCO lookup by DNI + Sex when in Argentina
-  if (doctor.care_country === 'AR' && /^\d{7,8}$/.test(documentNumber) && sexId !== null) {
-    if (!resolvedFullName || !resolvedBirthDate || !resolvedPhoto || !resolvedCoverage) {
-      try {
-        const official = await fetchOfficialIdentity({
-          dni: documentNumber,
-          sexId,
-          runtimeEnv: locals?.runtime?.env as Record<string, unknown> | undefined,
-        });
+  // 3. Authoritative server-side RENAPER + PUCO lookup by DNI + Sex when in Argentina
+  //    (skipped only when the doctor explicitly confirmed manual fallback or patient is already verified).
+  const shouldLookupRenaper =
+    doctor.care_country === 'AR' &&
+    !manualFallback &&
+    identityStatus !== 'verified_renaper' &&
+    /^\d{7,8}$/.test(documentNumber) &&
+    sexId !== null;
+
+  if (shouldLookupRenaper) {
+    const allowed = checkRateLimit(
+      `doctor-eventual-renaper-register:${doctor.id}`,
+      DOCTOR_EVENTUAL_RENAPER_RATE_LIMIT.maxRequests,
+      DOCTOR_EVENTUAL_RENAPER_RATE_LIMIT.windowMs,
+    );
+    if (!allowed) {
+      await recordEventualRenaperAudit(untypedAdmin, {
+        actorUserId: auth.user.id,
+        actorDoctorId: doctor.id,
+        action: 'doctor_eventual_renaper_lookup',
+        careCountry: doctor.care_country,
+        dni: documentNumber,
+        sexCode,
+        outcome: 'rate_limited',
+        identityStatus: 'unverified',
+        identitySource: RENAPER_IDENTITY_SOURCE,
+        hasAddress: false,
+        hasCuil: false,
+        reason: 'rate_limit_exceeded',
+      });
+      return jsonFail(
+        'RATE_LIMITED',
+        'Alcanzaste el límite temporal de consultas RENAPER. Podés cargar el paciente manualmente.',
+        429,
+      );
+    }
+
+    try {
+      const official = await fetchOfficialIdentity({
+        dni: documentNumber,
+        sexId,
+        runtimeEnv: locals?.runtime?.env as Record<string, unknown> | undefined,
+      });
+
+      if (returnedRenaperDocumentMatches(documentNumber, official.person.numeroDocumento)) {
         const p = official.person;
-        const renaperName = [p.nombres?.trim(), p.apellido?.trim()].filter(Boolean).join(' ').trim();
-        if (!resolvedFullName && renaperName) {
+        const renaperName = [p.nombres?.trim(), p.apellido?.trim()]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+        if (renaperName) {
+          officialResult = official;
+          checkedAt = new Date().toISOString();
           resolvedFullName = renaperName;
+          const renaperBirth = normalizeRenaperBirthDate(p.fechaNacimiento);
+          if (renaperBirth) {
+            resolvedBirthDate = renaperBirth;
+          }
+          const renaperSex = normalizeGenderAndRenaperSex(p.sexo);
+          if (renaperSex.gender) {
+            resolvedGender = renaperSex.gender;
+          }
+          resolvedMaskedCuil = maskCuilForPreview(p.cuil);
+          resolvedHasCuil = Boolean(resolvedMaskedCuil);
+          if (official.coverages?.[0]?.cobertura) {
+            resolvedCoverage = official.coverages[0].cobertura.trim();
+          }
+          resolvedMaskedAddress = maskRenaperLocationPreview(p);
+          resolvedHasAddress = Boolean(resolvedMaskedAddress);
+          resolvedPhotoAvailable = isOfficialPhotoAvailable(p.foto);
         }
-        const renaperBirth = normalizeRenaperBirthDate(p.fechaNacimiento);
-        if (!resolvedBirthDate && renaperBirth) {
-          resolvedBirthDate = renaperBirth;
-        }
-        if (!resolvedCuil && p.cuil) {
-          resolvedCuil = p.cuil.replace(/\D/g, '') || p.cuil;
-        }
-        if (!resolvedCoverage && official.coverages?.[0]?.cobertura) {
-          resolvedCoverage = official.coverages[0].cobertura;
-        }
-        if (!resolvedAddress) {
-          const addr = [
-            [p.calle, p.numero].filter(Boolean).join(' ').trim(),
-            p.ciudad || p.municipio,
-            p.provincia,
-          ].filter(Boolean).join(', ').trim();
-          if (addr) resolvedAddress = addr;
-        }
-        if (!resolvedPhoto && p.foto) {
-          resolvedPhoto = formatPhotoUrl(p.foto);
-        }
-      } catch {
-        // Non-fatal: if RENAPER is unreachable, fall back to manual name or existing data
       }
+    } catch {
+      // Non-fatal fallback: never invent identity when RENAPER is unreachable or returns no match.
     }
   }
 
-  // If the doctor already provided or we resolved fullName, default birthDate when omitted
-  if (resolvedFullName && !resolvedBirthDate) {
+  // Only preserve legacy BR default when an older mobile client omits birthDate for CPF.
+  // For Argentina we NEVER fabricate a birth date.
+  if (doctor.care_country === 'BR' && resolvedFullName && !resolvedBirthDate) {
     resolvedBirthDate = '1985-01-01';
   }
 
@@ -299,11 +356,34 @@ export const POST: APIRoute = async ({ request, locals }) => {
     fullName: resolvedFullName,
     documentNumber,
     birthDate: resolvedBirthDate,
-    gender: normalizedGender ?? body.gender,
+    gender: resolvedGender ?? body.gender,
   };
 
   const validationError = validateEventualPatientDetails(enrichedBody, doctor.care_country);
   if (validationError) return badRequest(validationError);
+
+  // 4. Prevent duplicate patients rows for AR when an active patient with the same DNI
+  //    already exists in public.patients, even before SQL migration 20261231010000 is applied.
+  if (doctor.care_country === 'AR' && existingPatient?.id) {
+    const careTeamTable = untypedAdmin.from('patient_care_team') as unknown as {
+      upsert?: (
+        values: Record<string, unknown>,
+        options?: Record<string, unknown>,
+      ) => Promise<{ error: unknown }>;
+    };
+    if (typeof careTeamTable?.upsert === 'function') {
+      await careTeamTable.upsert(
+        {
+          patient_id: existingPatient.id,
+          doctor_id: doctor.id,
+          role: 'primary',
+          assigned_date: new Date().toISOString().slice(0, 10),
+          active: true,
+        },
+        { onConflict: 'patient_id,doctor_id' },
+      );
+    }
+  }
 
   const contact = typeof body.contact === 'string' ? body.contact.trim() : '';
   const isEmail = contact.includes('@');
@@ -315,7 +395,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     p_document_type: documentType,
     p_document_number: documentNumber,
     p_birth_date: resolvedBirthDate,
-    p_gender: normalizedGender,
+    p_gender: resolvedGender,
     p_phone: contact && !isEmail ? contact : null,
     p_email: contact && isEmail ? contact : null,
     p_consent_scope: 'prescription_issuance_and_delivery',
@@ -332,19 +412,91 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return internalError('eventual_patient_create_failed');
   }
 
-  const response = jsonOk({
-    patientId: result.patient_id,
-    reused: result.reused === true,
-    fullName: resolvedFullName,
+  const patientId = result.patient_id;
+  const reused = result.reused === true || Boolean(existingPatient?.id === patientId);
+
+  // 5. Persist official RENAPER identity (official_full_name, CUIL, birth_date, gender,
+  //    structured official_address + address, verified_renaper, checked_at, source) server-side.
+  if (doctor.care_country === 'AR' && officialResult) {
+    try {
+      const persisted = await persistEventualPatientOfficialIdentity({
+        admin: untypedAdmin,
+        patientId,
+        userId: existingPatient?.user_id ?? null,
+        dni: documentNumber,
+        result: officialResult,
+      });
+      identityStatus = persisted.identityStatus;
+      identitySource = RENAPER_IDENTITY_SOURCE;
+      resolvedFullName = persisted.officialFullName || resolvedFullName;
+      resolvedBirthDate = persisted.birthDate || resolvedBirthDate;
+      resolvedGender = persisted.gender || resolvedGender;
+      resolvedMaskedCuil = persisted.maskedCuil;
+      resolvedHasCuil = persisted.hasCuil;
+      resolvedMaskedAddress = persisted.maskedAddress;
+      resolvedHasAddress = persisted.hasAddress;
+      resolvedCoverage = persisted.coverageName || resolvedCoverage;
+    } catch {
+      // Do not fail patient creation if the official identity RPC is unavailable in a partial environment;
+      // mark identity truthfully as unverified rather than claiming verified_renaper.
+      identityStatus = 'unverified';
+      identitySource = 'manual_declared';
+    }
+  } else if (doctor.care_country === 'AR' && manualAddress) {
+    // Optional manual address in fallback mode (never required, never blocks issuance).
+    const patientsTable = untypedAdmin.from('patients') as unknown as {
+      update?: (values: Record<string, unknown>) => {
+        eq: (column: string, value: string) => Promise<{ error: unknown }>;
+      };
+    };
+    if (typeof patientsTable?.update === 'function') {
+      await patientsTable
+        .update({ address: manualAddress })
+        .eq('id', patientId);
+    }
+    resolvedMaskedAddress = maskRenaperLocationPreview({ address: manualAddress });
+    resolvedHasAddress = true;
+  }
+
+  // 6. Zero-PII audit entry (never logs full address, CUIL, raw DNI, or photo).
+  await recordEventualRenaperAudit(untypedAdmin, {
+    actorUserId: auth.user.id,
+    actorDoctorId: doctor.id,
+    action: 'doctor_eventual_patient_registered',
+    patientId,
+    careCountry: doctor.care_country,
     dni: documentNumber,
-    birthDate: resolvedBirthDate,
-    gender: normalizedGender,
-    contact: contact || null,
-    cuil: resolvedCuil,
-    coverageName: resolvedCoverage,
-    address: resolvedAddress,
-    avatarUrl: resolvedPhoto,
-  }, result.reused === true ? 200 : 201);
+    sexCode,
+    outcome: identityStatus === 'verified_renaper' ? 'verified_registered' : 'manual_registered',
+    identityStatus,
+    identitySource,
+    hasAddress: resolvedHasAddress,
+    hasCuil: resolvedHasCuil,
+    reused,
+  });
+
+  // Privacy invariant: NEVER return raw CUIL, full residential address, or photo bytes to client.
+  const response = jsonOk(
+    {
+      patientId,
+      reused,
+      fullName: resolvedFullName,
+      dni: documentNumber,
+      maskedDni: maskDniForPreview(documentNumber),
+      birthDate: resolvedBirthDate,
+      gender: resolvedGender,
+      contact: contact || null,
+      coverageName: resolvedCoverage,
+      identityStatus,
+      identitySource,
+      checkedAt,
+      maskedCuil: resolvedMaskedCuil,
+      maskedAddress: resolvedMaskedAddress,
+      hasAddress: resolvedHasAddress,
+      photoAvailable: resolvedPhotoAvailable,
+    },
+    reused ? 200 : 201,
+  );
   response.headers.set('Cache-Control', 'no-store, private');
   response.headers.set('Pragma', 'no-cache');
   return response;

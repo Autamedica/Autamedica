@@ -58,4 +58,20 @@
     <string name="renaper_photo_hidden">Fotografia oficial disponível: prévia restrita</string>
     <string name="renaper_photo_unavailable">Fotografia oficial indisponível: o RENAPER não forneceu imagem.</string>
     <string name="renaper_photo_preview_note">A fotografia oficial consta no registro, mas sua prévia é restrita e não é baixada no dispositivo.</string>
+    <string name="renaper_eventual_lookup_btn">Consultar RENAPER</string>
+    <string name="renaper_eventual_looking_up">Consultando identidade oficial no RENAPER…</string>
+    <string name="renaper_eventual_verified_badge">Identidade verificada · RENAPER</string>
+    <string name="renaper_eventual_unverified_badge">Identidade não verificada · Cadastro manual</string>
+    <string name="renaper_eventual_masked_address_fmt">Endereço protegido: %1$s</string>
+    <string name="renaper_eventual_masked_address_empty">Endereço não informado pelo RENAPER (não bloqueia a emissão)</string>
+    <string name="renaper_eventual_confirm_btn">Confirmar paciente e continuar</string>
+    <string name="renaper_eventual_switch_manual_btn">Preencher manualmente</string>
+    <string name="renaper_eventual_fallback_not_found">O RENAPER não encontrou correspondência. Informe o nome manualmente para continuar.</string>
+    <string name="renaper_eventual_fallback_unavailable">O RENAPER não está disponível agora. Preencha os dados manualmente; o endereço é opcional.</string>
+    <string name="renaper_eventual_fallback_rate_limited">Limite temporário de consultas RENAPER atingido. Você pode cadastrar o paciente manualmente.</string>
+    <string name="renaper_eventual_manual_birth_label">Data de nascimento (AAAA-MM-DD)</string>
+    <string name="renaper_eventual_manual_birth_placeholder">1985-04-12</string>
+    <string name="renaper_eventual_manual_address_label">Endereço (opcional)</string>
+    <string name="renaper_eventual_manual_address_placeholder">Rua, cidade (não bloqueia a emissão)</string>
+    <string name="renaper_eventual_dni_sex_summary">DNI %1$s · Sexo %2$s</string>
 </resources>

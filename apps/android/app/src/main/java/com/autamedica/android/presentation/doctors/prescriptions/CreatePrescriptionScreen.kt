@@ -490,6 +490,25 @@ fun CreatePrescriptionScreen(
                 onRetrySearch = viewModel::onRetryEligiblePatients,
                 isBrazil = isBrazil,
                 compactSecondaryEventualMode = true,
+                renaperPreview = uiState.renaperPreview,
+                isLookingUpRenaper = uiState.isLookingUpRenaper,
+                onPreviewRenaper = if (isArgentina) {
+                    { dni, gender -> viewModel.lookupEventualPatientRenaper(dni, gender) }
+                } else {
+                    null
+                },
+                onClearRenaperPreview = viewModel::clearEventualRenaperPreview,
+                onConfirmEventualPatientWithDetails = { dni, gender, contact, manualName, birthDate, addressOptional, manualFallback ->
+                    viewModel.registerEventualPatientWithIdentity(
+                        dni = dni,
+                        gender = gender,
+                        contact = contact,
+                        manualName = manualName,
+                        birthDate = birthDate,
+                        addressOptional = addressOptional,
+                        manualFallback = manualFallback,
+                    )
+                },
             )
 
             // 6. PRELOADED CLINICAL CONTEXT (collapsed by default; asks ONLY missing relevant factors)
