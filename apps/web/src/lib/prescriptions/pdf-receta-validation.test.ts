@@ -4,7 +4,6 @@ import { resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { RENAPDIS_PLATFORM_ID, isCanonicalCuir } from '@autamedica/prescriptions';
-import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { primeRuntimeEnv, resetRuntimeEnvCache } from '@/lib/runtime-env';
@@ -136,6 +135,27 @@ interface DrawnRect {
   h: number;
   style?: string;
 }
+
+// jsPDF >= 4 define sus métodos (rect, etc.) por instancia, no en jsPDF.prototype, por lo que
+// vi.spyOn(jsPDF.prototype, 'rect') falla en CI. Se intercepta rect() en cada instancia creada.
+const rectSpy = vi.hoisted(() => ({ calls: [] as DrawnRect[] }));
+
+vi.mock('jspdf', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('jspdf')>();
+  const OriginalJsPDF = actual.jsPDF;
+  function SpyJsPDF(...args: ConstructorParameters<typeof OriginalJsPDF>) {
+    const doc = new OriginalJsPDF(...args);
+    const originalRect = doc.rect.bind(doc);
+    doc.rect = ((x: number, y: number, w: number, h: number, style?: string) => {
+      rectSpy.calls.push({ page: doc.getNumberOfPages(), x, y, w, h, style });
+      return originalRect(x, y, w, h, style);
+    }) as typeof doc.rect;
+    return doc;
+  }
+  SpyJsPDF.prototype = OriginalJsPDF.prototype;
+  Object.assign(SpyJsPDF, OriginalJsPDF);
+  return { ...actual, jsPDF: SpyJsPDF };
+});
 
 function assertQrVectorMatrixWithQuietZone(
   drawnRects: DrawnRect[],
@@ -318,19 +338,8 @@ describe('issue #1541: validación real del PDF de receta (firma, sello, QR, bar
 
   it('genera PDF real con firma/sello propios distintos, quiet zone QR en ambas páginas, barras Code 128 decodificables y datos exactos sin inventos', async () => {
     primeRuntimeEnv({ RENAPDIS_RL_NUMBER: OFFICIAL_RENAPDIS_RL_NUMBER });
-    const drawnRects: DrawnRect[] = [];
-    const originalRect = jsPDF.prototype.rect;
-    vi.spyOn(jsPDF.prototype, 'rect').mockImplementation(function (
-      this: jsPDF,
-      x: number,
-      y: number,
-      w: number,
-      h: number,
-      style?: string,
-    ) {
-      drawnRects.push({ page: this.getNumberOfPages(), x, y, w, h, style });
-      return originalRect.call(this, x, y, w, h, style);
-    });
+    rectSpy.calls.length = 0;
+    const drawnRects = rectSpy.calls;
 
     const artifacts = await generatePrescriptionPdf(buildFixturePdfInput());
     const pdfText = Buffer.from(artifacts.pdfBuffer).toString('latin1');
