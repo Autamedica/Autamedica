@@ -566,7 +566,8 @@ test('achieves 0 false positives across 24h (288 x 5-min ticks) with transient b
   for (let tick = 0; tick < 288; tick += 1) {
     const faultKey = blipSchedule.get(tick);
     if (faultKey) {
-      world.transientFaults.set(faultKey, 1);
+      // One failed Companion probe must cover both the primary and fallback URLs.
+      world.transientFaults.set(faultKey, faultKey === 'companion_health' ? 2 : 1);
     }
 
     const report = await runSelfHealCycle({ config, deps });
