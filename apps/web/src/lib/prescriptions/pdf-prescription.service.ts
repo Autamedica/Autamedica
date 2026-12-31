@@ -22,8 +22,14 @@ import {
 import {
   renderPatientCareGuidePage,
   resolvePrescriptionPalette,
-  type PrescriptionPalette,
 } from './pdf-prescription-care-guide';
+import {
+  PDF_DS,
+  PDF_DS_HEADER_HEIGHT,
+  drawDesignSystemCard,
+  drawDesignSystemHeader,
+  drawQrFrame,
+} from './pdf-prescription-design-system';
 import { rctaService } from './rcta.service';
 import { getValidityPeriodDays } from './strict-validation';
 
@@ -180,32 +186,6 @@ function calculateExpiry(issuedAt: string, genericName: string): string {
   return date.toISOString();
 }
 
-function drawThemedCard(
-  doc: jsPDF,
-  palette: PrescriptionPalette,
-  template: 'neutral' | 'female' | 'empathetic',
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-): number {
-  doc.setFillColor(palette.cardBg[0], palette.cardBg[1], palette.cardBg[2]);
-  doc.rect(x, y, width, height, 'F');
-
-  if (template === 'female') {
-    doc.setDrawColor(palette.border[0], palette.border[1], palette.border[2]);
-    doc.setLineWidth(0.3);
-    doc.rect(x, y, width, height, 'S');
-    doc.setFillColor(palette.headerBg[0], palette.headerBg[1], palette.headerBg[2]);
-    doc.rect(x, y, 3, height, 'F');
-    return 6;
-  }
-
-  doc.setDrawColor(226, 232, 240);
-  doc.rect(x, y, width, height, 'S');
-  return 4;
-}
-
 export async function generatePrescriptionPdf(
   originalInput: PrescriptionPdfInput,
 ): Promise<PrescriptionArtifacts> {
@@ -318,11 +298,10 @@ export async function generatePrescriptionPdf(
   const template = input.template ?? 'neutral';
   const palette = resolvePrescriptionPalette(template);
 
-  // Header
-  doc.setFillColor(palette.headerBg[0], palette.headerBg[1], palette.headerBg[2]);
-  doc.rect(0, 0, A4_PAGE_WIDTH, 45, 'F');
+  // Header: white paper + sky identity band. Dark ink keeps it legible in black & white.
+  drawDesignSystemHeader(doc, A4_PAGE_WIDTH, PDF_DS_HEADER_HEIGHT);
 
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(...palette.headerText);
   doc.setFontSize(16.5);
   doc.setFont('helvetica', 'bold');
   doc.text('RECETA MÉDICA ELECTRÓNICA', marginLeft, 17, { maxWidth: 122 });
@@ -334,12 +313,13 @@ export async function generatePrescriptionPdf(
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...palette.headerSubText);
   doc.text('Sistema Nacional de Trazabilidad de Actos (RCTA)', marginLeft, 25, { maxWidth: 124 });
-  doc.setTextColor(palette.headerAccent[0], palette.headerAccent[1], palette.headerAccent[2]);
+  doc.setTextColor(...palette.headerAccent);
   doc.setFont('helvetica', 'bold');
   doc.text(`CUIR: ${cuir || '-'}`, marginLeft, 32, { maxWidth: 124 });
 
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(...palette.headerText);
   doc.setFont('helvetica', 'normal');
   doc.text(`Emitida: ${formatClinicalDate(input.issuedAt)}  |  Vence: ${formatClinicalDate(expiresAt)}`, marginLeft, 39, {
     maxWidth: 126,
@@ -348,12 +328,13 @@ export async function generatePrescriptionPdf(
   const pagesWithQr = new Set<number>();
   if (qrContent) {
     drawCanonicalQrCode(doc, qrContent, A4_PAGE_WIDTH - marginLeft - 30, 7, 30);
+    drawQrFrame(doc, A4_PAGE_WIDTH - marginLeft - 30, 7, 30);
     pagesWithQr.add(1);
   }
 
   let y = 52;
 
-  // Patient block
+  // Patient block (primary): the patient name dominates.
   const patientSex = formatPatientSex(input.patient.sex);
   const patientMeta = [
     input.patient.dni ? `DNI: ${input.patient.dni}` : null,
@@ -378,105 +359,153 @@ export async function generatePrescriptionPdf(
       ? `OOSS / Plan: ${input.patient.insurancePlan}`
       : '';
 
-  doc.setFontSize(8);
-  const patMetaLines = patientMeta ? (doc.splitTextToSize(patientMeta, contentWidth - 10) as string[]) : [];
+  const PATIENT_NAME_FONT = 14;
+  const PATIENT_NAME_STEP = 6;
+  const PATIENT_META_FONT = 8.5;
+  const PATIENT_META_STEP = 4.3;
+  const patientTextWidth = contentWidth - 6 - 4;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(PATIENT_NAME_FONT);
+  const patientNameLines = doc.splitTextToSize(input.patient.name, patientTextWidth) as string[];
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(PATIENT_META_FONT);
+  const patMetaLines = patientMeta ? (doc.splitTextToSize(patientMeta, patientTextWidth) as string[]) : [];
   const trimmedPatientAddress = input.patient.address?.trim();
   const patAddressLines = trimmedPatientAddress
-    ? (doc.splitTextToSize(`Domicilio: ${trimmedPatientAddress}`, contentWidth - 10) as string[])
+    ? (doc.splitTextToSize(`Domicilio: ${trimmedPatientAddress}`, patientTextWidth) as string[])
     : [];
   const patAffilLines = affiliationText
-    ? (doc.splitTextToSize(affiliationText, contentWidth - 10) as string[])
+    ? (doc.splitTextToSize(affiliationText, patientTextWidth) as string[])
     : [];
+  const patientMetaLineCount = patMetaLines.length + patAddressLines.length + patAffilLines.length;
   const patientBlockHeight =
-    18 + (patMetaLines.length + patAddressLines.length + patAffilLines.length) * 4.2;
+    21 + (patientNameLines.length - 1) * PATIENT_NAME_STEP + patientMetaLineCount * PATIENT_META_STEP;
 
-  const textOffset = drawThemedCard(doc, palette, template, marginLeft, y, contentWidth, patientBlockHeight);
+  const textOffset = drawDesignSystemCard(doc, marginLeft, y, contentWidth, patientBlockHeight, 'primary');
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
+  doc.setTextColor(...palette.labelText);
   doc.text('DATOS DEL PACIENTE', marginLeft + textOffset, y + 6);
 
-  doc.setFontSize(11);
-  doc.setTextColor(palette.darkText[0], palette.darkText[1], palette.darkText[2]);
-  doc.text(input.patient.name, marginLeft + textOffset, y + 13, { maxWidth: contentWidth - textOffset - 4 });
+  doc.setFontSize(PATIENT_NAME_FONT);
+  doc.setTextColor(...palette.darkText);
+  patientNameLines.forEach((line, idx) => {
+    doc.text(line, marginLeft + textOffset, y + 14 + idx * PATIENT_NAME_STEP);
+  });
 
-  let patY = y + 18.5;
-  doc.setFontSize(8);
+  let patY = y + 14 + (patientNameLines.length - 1) * PATIENT_NAME_STEP + 5.8;
+  doc.setFontSize(PATIENT_META_FONT);
   doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...palette.mediumText);
   for (const line of patMetaLines) {
     doc.text(line, marginLeft + textOffset, patY);
-    patY += 4.2;
+    patY += PATIENT_META_STEP;
   }
-  doc.setTextColor(palette.infoText[0], palette.infoText[1], palette.infoText[2]);
+  doc.setTextColor(...palette.infoText);
   for (const line of [...patAddressLines, ...patAffilLines]) {
     doc.text(line, marginLeft + textOffset, patY);
-    patY += 4.2;
+    patY += PATIENT_META_STEP;
   }
   y += patientBlockHeight + 6;
 
-  // Medication block
-  doc.setFontSize(9);
-  const instLines = doc.splitTextToSize(input.medication.instructions, contentWidth - 12) as string[];
-  const commercialOffset = input.medication.commercialName ? 7 : 0;
-  const medBlockHeight = 36 + commercialOffset + instLines.length * 4.2;
+  // Medication block (primary): generic name dominates, dose/presentation second.
+  const MED_NAME_FONT = 18;
+  const MED_NAME_STEP = 7.6;
+  const medTextWidth = contentWidth - 6 - 4;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(MED_NAME_FONT);
+  const medNameLines = doc.splitTextToSize(input.medication.genericName.toUpperCase(), medTextWidth) as string[];
+
+  const commercialDisplayName = input.medication.commercialName
+    ? input.externalPrescription?.provider === 'farmalink'
+      ? input.medication.commercialName
+      : `Sugerido: ${input.medication.commercialName}`
+    : '';
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10.5);
+  const commercialLines = commercialDisplayName
+    ? (doc.splitTextToSize(commercialDisplayName, medTextWidth) as string[])
+    : [];
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  const doseLines = doc.splitTextToSize(
+    `${input.medication.dosage} — ${input.medication.presentation}`,
+    medTextWidth,
+  ) as string[];
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  const instLines = doc.splitTextToSize(input.medication.instructions, medTextWidth) as string[];
+
+  const medNameBaseline = 15;
+  const medNameBottom = medNameBaseline + (medNameLines.length - 1) * MED_NAME_STEP;
+  const commercialFirst = medNameBottom + 6.5;
+  const commercialBottom = commercialLines.length
+    ? commercialFirst + (commercialLines.length - 1) * 4.8
+    : medNameBottom;
+  const doseFirst = commercialBottom + 7;
+  const doseBottom = doseFirst + (doseLines.length - 1) * 5;
+  const quantityBaseline = doseBottom + 6;
+  const instructionsFirst = quantityBaseline + 6;
+  const instructionsBottom = instructionsFirst + Math.max(instLines.length - 1, 0) * 4.5;
+  const medBlockHeight = instructionsBottom + 5;
   y = ensureClinicalSpace(doc, y, medBlockHeight + 6, CONTINUATION_TOP_Y);
 
-  const medTextOffset = drawThemedCard(doc, palette, template, marginLeft, y, contentWidth, medBlockHeight);
+  const medTextOffset = drawDesignSystemCard(doc, marginLeft, y, contentWidth, medBlockHeight, 'primary');
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
+  doc.setTextColor(...palette.labelText);
   doc.text('PRESCRIPCIÓN (IFA)', marginLeft + medTextOffset, y + 6);
 
-  doc.setFontSize(template === 'female' ? 18 : 15.5);
-  doc.setTextColor(palette.darkText[0], palette.darkText[1], palette.darkText[2]);
-  doc.text(input.medication.genericName.toUpperCase(), marginLeft + medTextOffset, y + 15, {
-    maxWidth: contentWidth - medTextOffset - 4,
+  doc.setFontSize(MED_NAME_FONT);
+  doc.setTextColor(...palette.darkText);
+  medNameLines.forEach((line, idx) => {
+    doc.text(line, marginLeft + medTextOffset, y + medNameBaseline + idx * MED_NAME_STEP);
   });
 
-  let my = y + 21;
-  if (input.medication.commercialName) {
-    doc.setFontSize(10);
-    doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
+  if (commercialLines.length) {
+    doc.setFontSize(10.5);
+    doc.setTextColor(...palette.mediumText);
     doc.setFont('helvetica', 'normal');
-    const commercialDisplayName =
-      input.externalPrescription?.provider === 'farmalink'
-        ? input.medication.commercialName
-        : `Sugerido: ${input.medication.commercialName}`;
-    doc.text(commercialDisplayName, marginLeft + medTextOffset, my, {
-      maxWidth: contentWidth - medTextOffset - 4,
+    commercialLines.forEach((line, idx) => {
+      doc.text(line, marginLeft + medTextOffset, y + commercialFirst + idx * 4.8);
     });
-    my += 7;
   }
 
-  doc.setFontSize(9.5);
-  doc.setTextColor(palette.mediumText[0], palette.mediumText[1], palette.mediumText[2]);
+  doc.setFontSize(11);
+  doc.setTextColor(...palette.darkText);
   doc.setFont('helvetica', 'bold');
-  doc.text(`${input.medication.dosage} — ${input.medication.presentation}`, marginLeft + medTextOffset, my, {
-    maxWidth: contentWidth - medTextOffset - 4,
+  doseLines.forEach((line, idx) => {
+    doc.text(line, marginLeft + medTextOffset, y + doseFirst + idx * 5);
   });
-  doc.text(`Cantidad: ${input.medication.quantity} unidades`, marginLeft + medTextOffset, my + 5.5);
+  doc.setFontSize(10);
+  doc.text(`Cantidad: ${input.medication.quantity} unidades`, marginLeft + medTextOffset, y + quantityBaseline);
 
-  doc.setFontSize(8.8);
-  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...palette.mediumText);
   instLines.forEach((line, idx) => {
-    doc.text(line, marginLeft + medTextOffset, my + 11 + idx * 4.2);
+    doc.text(line, marginLeft + medTextOffset, y + instructionsFirst + idx * 4.5);
   });
   y += medBlockHeight + 6;
 
-  // Diagnosis block
+  // Diagnosis block (secondary)
+  doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   const diagLines = doc.splitTextToSize(input.diagnosis || 'Criterio clínico', contentWidth - 12) as string[];
   const diagnosisHeight = Math.max(15, 11 + diagLines.length * 4.4);
   y = ensureClinicalSpace(doc, y, diagnosisHeight + 6, CONTINUATION_TOP_Y);
 
-  const diagTextOffset = drawThemedCard(doc, palette, template, marginLeft, y, contentWidth, diagnosisHeight);
+  const diagTextOffset = drawDesignSystemCard(doc, marginLeft, y, contentWidth, diagnosisHeight, 'secondary');
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
+  doc.setTextColor(...palette.labelText);
   doc.text('DIAGNÓSTICO / INDICACIONES', marginLeft + diagTextOffset, y + 5.5);
 
   doc.setFontSize(9.5);
-  doc.setTextColor(palette.darkText[0], palette.darkText[1], palette.darkText[2]);
+  doc.setTextColor(...palette.darkText);
   doc.setFont('helvetica', 'normal');
   diagLines.forEach((line, idx) => {
     doc.text(line, marginLeft + diagTextOffset, y + 11 + idx * 4.4);
@@ -486,16 +515,17 @@ export async function generatePrescriptionPdf(
   // Notes
   if (input.notes) {
     doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
     const noteLines = doc.splitTextToSize(input.notes, contentWidth - 8) as string[];
     const notesBlockHeight = 9 + noteLines.length * 4.2;
     y = ensureClinicalSpace(doc, y, notesBlockHeight + 4, CONTINUATION_TOP_Y);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
+    doc.setTextColor(...palette.labelText);
     doc.text('OBSERVACIONES ADICIONALES', marginLeft, y + 3);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(palette.darkText[0], palette.darkText[1], palette.darkText[2]);
+    doc.setTextColor(...palette.darkText);
     noteLines.forEach((line, idx) => {
       doc.text(line, marginLeft, y + 8 + idx * 4.2);
     });
@@ -517,12 +547,14 @@ export async function generatePrescriptionPdf(
     .filter(Boolean)
     .join('  —  ');
 
-  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
   const licenseLines = doc.splitTextToSize(licenseInfo, contentWidth - 10) as string[];
+  doc.setFontSize(7.5);
   const profAddressLines = input.prescriber.professionalAddress
     ? (doc.splitTextToSize(`Domicilio profesional: ${input.prescriber.professionalAddress}`, contentWidth - 10) as string[])
     : [];
-  const prescriberBlockHeight = 20 + licenseLines.length * 4 + profAddressLines.length * 3.8;
+  const prescriberBlockHeight = 20 + licenseLines.length * 4.2 + profAddressLines.length * 3.9;
   const submittedPan = isFarmalinkPdf
     ? input.patient.affiliateCredential?.replace(/\D/g, '')
     : undefined;
@@ -534,92 +566,88 @@ export async function generatePrescriptionPdf(
   let closingY = Math.max(y, 184);
   closingY = ensureClinicalSpace(doc, closingY, totalClosingHeight, CONTINUATION_TOP_Y, 266);
 
-  // Barcode box (preserving exact Code128 geometry for Farmalink optical decoding)
+  // Barcode box (preserving exact Code128 geometry for Farmalink optical decoding):
+  // pure white box with pure black bars for the best scan contrast, also in B/W print.
   doc.setFillColor(255, 255, 255);
   doc.rect(marginLeft, closingY, contentWidth, barcodeBoxHeight, 'F');
-  if (template === 'female') {
-    doc.setDrawColor(palette.border[0], palette.border[1], palette.border[2]);
-    doc.setLineWidth(0.3);
-    doc.rect(marginLeft, closingY, contentWidth, barcodeBoxHeight, 'S');
-    doc.setFillColor(palette.headerBg[0], palette.headerBg[1], palette.headerBg[2]);
-    doc.rect(marginLeft, closingY, 3, barcodeBoxHeight, 'F');
-  } else {
-    doc.setDrawColor(226, 232, 240);
-    doc.rect(marginLeft, closingY, contentWidth, barcodeBoxHeight);
-  }
+  doc.setDrawColor(...palette.border);
+  doc.setLineWidth(0.3);
+  doc.rect(marginLeft, closingY, contentWidth, barcodeBoxHeight, 'S');
+  doc.setFillColor(...palette.borderStrong);
+  doc.rect(marginLeft, closingY, 0.9, barcodeBoxHeight, 'F');
 
-  const barcodeOffset = template === 'female' ? 6 : 4;
+  const barcodeOffset = 4;
   if (renderDualFarmalinkBarcodes && submittedPan) {
     const leftX = marginLeft + barcodeOffset;
     const rightX = marginLeft + 91;
-    doc.setFontSize(6.3);
+    doc.setFontSize(6.8);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
+    doc.setTextColor(...palette.labelText);
     doc.text('RECETA FARMALINK', leftX, closingY + 3.8);
     doc.text('PAN / CREDENCIAL', rightX, closingY + 3.8);
-    drawCode128Barcode(doc, barcodeValue, leftX + 2, closingY + 5.2, 69, 6.5);
-    drawCode128Barcode(doc, submittedPan, rightX + 2, closingY + 5.2, 69, 6.5);
-    doc.setFontSize(7.2);
+    drawCode128Barcode(doc, barcodeValue, leftX + 2, closingY + 5.2, 69, 6.5, PDF_DS.codeBlack);
+    drawCode128Barcode(doc, submittedPan, rightX + 2, closingY + 5.2, 69, 6.5, PDF_DS.codeBlack);
+    doc.setFontSize(7.5);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(palette.darkText[0], palette.darkText[1], palette.darkText[2]);
+    doc.setTextColor(...palette.darkText);
     doc.text(`${barcodeDisplayLabel}: ${barcodeValue}`, leftX + 2, closingY + 14.4);
     doc.text(`PAN: ${submittedPan}`, rightX + 2, closingY + 14.4);
   } else {
-    doc.setFontSize(7);
+    doc.setFontSize(7.5);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
-    doc.text(barcodeTitle, marginLeft + barcodeOffset, closingY + 5);
-    drawCode128Barcode(doc, barcodeValue, marginLeft + 44, closingY + 2.5, 78, 8);
-    doc.setFontSize(7);
+    doc.setTextColor(...palette.labelText);
+    doc.text(barcodeTitle, marginLeft + barcodeOffset, closingY + 5, { maxWidth: 38 });
+    drawCode128Barcode(doc, barcodeValue, marginLeft + 44, closingY + 2.5, 78, 8, PDF_DS.codeBlack);
+    doc.setFontSize(7.5);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(palette.darkText[0], palette.darkText[1], palette.darkText[2]);
+    doc.setTextColor(...palette.darkText);
     doc.text(`${barcodeDisplayLabel}: ${barcodeValue}`, marginLeft + 44, closingY + 13.5);
-    doc.setFontSize(6.2);
-    doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
+    doc.setFontSize(6.8);
+    doc.setTextColor(...palette.infoText);
     // Keep legend on one unbroken PDF string for optical/contract verification while staying inside A4 margins.
     doc.text(barcodeLegend, marginLeft + 44, closingY + 17.2);
   }
 
-  // Prescriber card
+  // Prescriber card (secondary): readable, does not compete with patient/medication.
   const presY = closingY + barcodeBoxHeight + 4;
-  const presTextOffset = drawThemedCard(
+  const presTextOffset = drawDesignSystemCard(
     doc,
-    palette,
-    template,
     marginLeft,
     presY,
     contentWidth,
     prescriberBlockHeight,
+    'secondary',
   );
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
+  doc.setTextColor(...palette.labelText);
   doc.text('PROFESIONAL PRESCRIPTOR', marginLeft + presTextOffset, presY + 5.5);
 
   doc.setFont(template === 'female' ? 'times' : 'helvetica', template === 'female' ? 'bolditalic' : 'bold');
   doc.setFontSize(template === 'female' ? 13 : 11.5);
-  doc.setTextColor(palette.darkText[0], palette.darkText[1], palette.darkText[2]);
+  doc.setTextColor(...palette.darkText);
   doc.text(input.prescriber.name, marginLeft + presTextOffset, presY + 11.5, {
     maxWidth: contentWidth - presTextOffset - 4,
   });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(palette.infoText[0], palette.infoText[1], palette.infoText[2]);
+  doc.setFontSize(9);
+  doc.setTextColor(...palette.mediumText);
   doc.text(prescriberInfo, marginLeft + presTextOffset, presY + 16.5, {
     maxWidth: contentWidth - presTextOffset - 4,
   });
 
-  let licY = presY + 21;
-  doc.setFontSize(8);
+  let licY = presY + 21.5;
+  doc.setFontSize(8.5);
+  doc.setTextColor(...palette.infoText);
   for (const line of licenseLines) {
     doc.text(line, marginLeft + presTextOffset, licY);
-    licY += 4;
+    licY += 4.2;
   }
-  doc.setFontSize(7.2);
+  doc.setFontSize(7.5);
   for (const line of profAddressLines) {
     doc.text(line, marginLeft + presTextOffset, licY);
-    licY += 3.8;
+    licY += 3.9;
   }
 
   // Signature + Stamp section
@@ -641,12 +669,15 @@ export async function generatePrescriptionPdf(
       safeRefeps ? `REFEPS: ${safeRefeps}` : 'Firma electrónica verificable',
       `CUIR: ${cuir || '-'}`,
     ],
-    accentColor: template === 'female' ? palette.headerBg : undefined,
+    accentColor: palette.accent,
     blockBgColor: palette.cardBg,
-    borderColor: template === 'female' ? palette.border : [15, 23, 42],
+    borderColor: palette.borderStrong,
     darkTextColor: palette.darkText,
-    infoTextColor: palette.infoText,
+    infoTextColor: palette.mediumText,
     labelTextColor: palette.labelText,
+    titleFontSize: 7.5,
+    lineFontSize: 7,
+    lineStep: 3.5,
   });
 
   drawClinicalComplianceFooter(doc, {
@@ -657,6 +688,7 @@ export async function generatePrescriptionPdf(
     renapdisPrefix:
       'Esta receta fue creada por un emisor inscripto y validado en el Registro de Recetarios Electrónicos del Ministerio de Salud de la Nación',
     renapdisPlatformId: RENAPDIS_PLATFORM_ID,
+    textColor: PDF_DS.inkSoft,
   });
 
   // Page 2: Patient Care Guide
@@ -672,16 +704,16 @@ export async function generatePrescriptionPdf(
     for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
       if (pagesWithQr.has(pageNumber)) continue;
       doc.setPage(pageNumber);
-      doc.setFillColor(palette.headerBg[0], palette.headerBg[1], palette.headerBg[2]);
-      doc.rect(0, 0, A4_PAGE_WIDTH, 34, 'F');
-      doc.setTextColor(255, 255, 255);
+      drawDesignSystemHeader(doc, A4_PAGE_WIDTH, 34);
+      doc.setTextColor(...palette.headerText);
       doc.setFontSize(12);
       doc.setFont('helvetica', 'bold');
-      doc.text('RECETA MÉDICA ELECTRÓNICA (CONTINUACIÓN)', marginLeft, 15, { maxWidth: 132 });
+      doc.text('RECETA MÉDICA ELECTRÓNICA (CONTINUACIÓN)', marginLeft, 16, { maxWidth: 132 });
       doc.setFontSize(8.5);
-      doc.setTextColor(palette.headerAccent[0], palette.headerAccent[1], palette.headerAccent[2]);
-      doc.text(`CUIR: ${cuir}`, marginLeft, 24, { maxWidth: 132 });
+      doc.setTextColor(...palette.headerAccent);
+      doc.text(`CUIR: ${cuir}`, marginLeft, 25, { maxWidth: 132 });
       drawCanonicalQrCode(doc, qrContent, A4_PAGE_WIDTH - marginLeft - 24, 5, 24);
+      drawQrFrame(doc, A4_PAGE_WIDTH - marginLeft - 24, 5, 24);
       pagesWithQr.add(pageNumber);
     }
   }
