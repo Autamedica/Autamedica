@@ -190,9 +190,6 @@ async function resolveExternalPrescriptionPatient(
   if (doctorCountry === 'BR' && (!cpf || !validCpf(cpf))) {
     throw new Error("external_patient_cpf_required");
   }
-  if (!address) {
-    throw new Error("external_patient_address_required");
-  }
 
   const existingQueries: Array<PromiseLike<{ data: { id: string; user_id: string | null; care_country: string | null } | null; error: unknown }>> = [];
   if (dni) {

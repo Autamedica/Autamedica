@@ -485,9 +485,9 @@ class PrescriptionRepositoryImpl @Inject constructor(
                     if (isBr) "Sem vínculo clínico ativo com este paciente."
                     else "No existe vínculo clínico activo con este paciente."
                 "missing_professional_address" ->
-                    "Complete su domicilio profesional en Perfil → Firma y Sello."
-                "missing_patient_identification", "missing_patient_address" ->
-                    "Faltan datos de identificación o domicilio del paciente."
+                    "Complete su domicilio profesional para emitir."
+                "missing_patient_identification" ->
+                    "Falta DNI o CUIL del paciente."
                 "digital_signature_required", "digital_signature_failed" ->
                     if (isBr) "Ative sua assinatura digital profissional para concluir a emissão."
                     else "Active o renueve su certificado de firma digital profesional antes de emitir."
@@ -992,6 +992,58 @@ class PrescriptionRepositoryImpl @Inject constructor(
                     contact = data["contact"]?.jsonPrimitive?.contentOrNull ?: cleanContact,
                     coverageName = data["coverageName"]?.jsonPrimitive?.contentOrNull,
                 )
+            }
+        }
+    }
+
+    override suspend fun completeMissingIdentity(
+        target: String,
+        patientId: String?,
+        fields: Map<String, String>,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(target == "patient" || target == "doctor") { "Destino de perfil inválido" }
+            require(fields.isNotEmpty()) { "Completá el dato requerido antes de continuar" }
+            if (target == "patient") {
+                require(!patientId.isNullOrBlank()) { "Paciente requerido para guardar el dato" }
+            }
+
+            val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+                ?: throw IllegalStateException("Sesión autenticada requerida")
+            val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/')
+            val url = "$baseUrl/api/doctors/prescriptions/complete-identity"
+            val payload = buildJsonObject {
+                put("target", target)
+                if (!patientId.isNullOrBlank()) {
+                    put("patientId", patientId)
+                }
+                put(
+                    "fields",
+                    buildJsonObject {
+                        fields.forEach { (key, value) -> put(key, value) }
+                    },
+                )
+            }.toString()
+
+            val req = Request.Builder()
+                .url(url)
+                .header("Authorization", "Bearer $accessToken")
+                .header("Origin", baseUrl)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+
+            eventualHttpClient.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    val root = runCatching { Json.parseToJsonElement(raw).jsonObject }.getOrNull()
+                    val errorObj = root?.get("error")
+                    val message = (errorObj as? JsonObject)?.get("message")?.jsonPrimitive?.contentOrNull
+                        ?: root?.get("message")?.jsonPrimitive?.contentOrNull
+                        ?: "No se pudo guardar el dato en el perfil (HTTP ${resp.code})"
+                    throw IllegalStateException(message)
+                }
             }
         }
     }
