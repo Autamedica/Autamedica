@@ -360,11 +360,16 @@ describe('issuePrescription Farmalink wiring', () => {
         missingFields: ['affiliate.credential.pan'],
       },
     });
-    if (!result.ok && result.error.code === 'farmalink_mapping_failed') {
-      expect(result.error.message).toContain('sexo registral (M o F)');
-      expect(result.error.message).toContain('credencial explícita');
-      expect(result.error.message).not.toContain('FARMALINK_PARTICULAR_PAN');
+    if (!('error' in result)) {
+      throw new Error('Expected Farmalink mapping failure');
     }
+    const mappingError = result.error;
+    if (!('message' in mappingError)) {
+      throw new Error(`Expected farmalink_mapping_failed with message, got ${mappingError.code}`);
+    }
+    expect(mappingError.message).toContain('sexo registral (M o F)');
+    expect(mappingError.message).toContain('credencial explícita');
+    expect(mappingError.message).not.toContain('FARMALINK_PARTICULAR_PAN');
     expect(rpc).not.toHaveBeenCalled();
     expect(altaReceta).not.toHaveBeenCalled();
   });
