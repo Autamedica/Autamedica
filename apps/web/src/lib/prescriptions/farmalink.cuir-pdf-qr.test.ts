@@ -192,6 +192,55 @@ describe('Farmalink 3/6: CUIR 0268, PDF final ReNaPDiS, QR/barras y firma/sello 
       expect(pdfText.match(/\/I\d+ Do/g)?.length).toBeGreaterThanOrEqual(2);
     });
 
+    it('accepts and prints an anonymized Farmalink CUIR alongside internal CUIR 0268 with clear labels and intact QR/barcodes', async () => {
+      const anonymizedFarmalinkCuir = '0182-2026-00009600000421228';
+      const artifacts = await generatePrescriptionPdf(
+        makeFarmalinkPdfInput({
+          externalPrescription: {
+            provider: 'farmalink',
+            number: '9600000421228',
+            cuir: anonymizedFarmalinkCuir,
+            displayLabel: 'RECETA FARMALINK',
+            legend: 'Número de receta para validación online en farmacia',
+          },
+        }),
+      );
+      const pdfText = Buffer.from(artifacts.pdfBuffer).toString('latin1');
+
+      expect(artifacts.cuir).toBe(CANONICAL_CUIR);
+      expect(artifacts.farmalinkCuir).toBe(anonymizedFarmalinkCuir);
+      expect(artifacts.qrContent).toBe(buildCanonicalVerifyUrl(CANONICAL_CUIR));
+      expect(pdfText).toContain(`CUIR Farmalink: ${anonymizedFarmalinkCuir}`);
+      expect(pdfText).toContain(`CUIR interno 0268: ${CANONICAL_CUIR}`);
+      expect(pdfText).toContain(`CUIR: ${CANONICAL_CUIR}`);
+      expect(pdfText).toContain('RECETA FARMALINK: 9600000421228');
+      expect(pdfText).toContain('PAN: 20123456786');
+    });
+
+    it('rejects invalid external Farmalink CUIR formats explicitly without generating an incomplete PDF', async () => {
+      for (const [invalidCuir, expectedReason] of [
+        ['', 'empty'],
+        ['12345', 'invalid_length'],
+        ['FL 2026 00001234', 'invalid_characters'],
+        ['INVALID-CUIR', 'missing_digits'],
+        ['0'.repeat(41), 'all_zeros'],
+        ['9600000421228', 'matches_receipt_number'],
+        ['AR-20250401-A1B2C3D4', 'historical_legacy_format'],
+      ] as const) {
+        await expect(
+          generatePrescriptionPdf(
+            makeFarmalinkPdfInput({
+              externalPrescription: {
+                provider: 'farmalink',
+                number: '9600000421228',
+                cuir: invalidCuir,
+              },
+            }),
+          ),
+        ).rejects.toThrow(`farmalink_cuir_format_invalid:${expectedReason}`);
+      }
+    });
+
     it('rejects non-0268 CUIR, Farmalink number substituted as CUIR, legacy CUIR, or non-numeric Farmalink receipt', async () => {
       await expect(
         generatePrescriptionPdf(
@@ -413,14 +462,29 @@ describe('Farmalink 3/6: CUIR 0268, PDF final ReNaPDiS, QR/barras y firma/sello 
       expect(result.ok).toBe(true);
       if (!result.ok) throw new Error('expected_ok');
 
-      // CUIR 0268 conserved and never overwritten by Farmalink external cuir or receipt number
+      // CUIR 0268 conserved and never overwritten by Farmalink external cuir or receipt number;
+      // Farmalink's returned CUIR is also accepted, persisted, and printed with clear labeling.
       expect(isCanonicalCuir(result.data.cuir, { requiredPlatformId: '0268' })).toBe(true);
       expect(result.data.cuir).not.toBe('9600000421228');
       expect(result.data.cuir).not.toBe('99990000020102000000000000000000000099999');
+      expect(result.data.farmalinkCuir).toBe('99990000020102000000000000000000000099999');
       expect(result.data.vendorName).toBe('farmalink');
       expect(result.data.vendorId).toBe('9600000421228');
       expect(result.data.qrContent).toBe(buildCanonicalVerifyUrl(result.data.cuir));
       expect(result.data.farmalinkDispatchStatus).toBe('farmalink_confirmed');
+
+      expect(rpc).toHaveBeenCalledWith(
+        'finalize_prescription_pdf',
+        expect.objectContaining({
+          p_artifact: expect.objectContaining({
+            cuir: result.data.cuir,
+            vendorId: '9600000421228',
+            signature: expect.objectContaining({
+              farmalink_cuir: '99990000020102000000000000000000000099999',
+            }),
+          }),
+        }),
+      );
 
       // Durable snapshot retains exact Farmalink patient credential & canonical 0268 CUIR
       const snapshotPdfInput = capturedSnapshot?.pdfInput as PrescriptionPdfInput | undefined;
@@ -432,9 +496,11 @@ describe('Farmalink 3/6: CUIR 0268, PDF final ReNaPDiS, QR/barras y firma/sello 
         insurancePlan: 'NO POSEE',
       });
 
-      // Committed PDF bytes contain CUIR 0268, ReNaPDiS legend, dual barcodes, signature & stamp
+      // Committed PDF bytes contain both CUIR Farmalink and internal CUIR 0268, ReNaPDiS legend, dual barcodes, signature & stamp
       const pdfText = Buffer.from(uploadedPdf).toString('latin1');
       expect(pdfText.slice(0, 5)).toBe('%PDF-');
+      expect(pdfText).toContain('CUIR Farmalink: 99990000020102000000000000000000000099999');
+      expect(pdfText).toContain(`CUIR interno 0268: ${result.data.cuir}`);
       expect(pdfText).toContain(`CUIR: ${result.data.cuir}`);
       expect(pdfText).toContain('RECETA FARMALINK: 9600000421228');
       expect(pdfText).toContain('PAN / CREDENCIAL');
@@ -446,7 +512,168 @@ describe('Farmalink 3/6: CUIR 0268, PDF final ReNaPDiS, QR/barras y firma/sello 
       expect(pdfText.match(/\/I\d+ Do/g)?.length).toBeGreaterThanOrEqual(2);
       expect(pdfText).not.toContain('SELLO PROFESIONAL');
       expect(pdfText).not.toContain('Amoxidal');
-      expect(pdfText).not.toContain('99990000020102000000000000000000000099999');
+    });
+
+    it('fails explicitly without uploading an incomplete PDF when Farmalink returns an invalid CUIR format', async () => {
+      primeRuntimeEnv({
+        FARMALINK_ENABLED: 'true',
+        FARMALINK_BASE_URL: 'https://synthetic.invalid',
+        FARMALINK_OAUTH_USERNAME: 'synthetic-oid-user',
+        FARMALINK_OAUTH_PASSWORD: 'synthetic-oid-password',
+        FARMALINK_BASIC_USER: 'synthetic-oauth-client',
+        FARMALINK_BASIC_PASSWORD: 'synthetic-oauth-secret',
+        FARMALINK_ORG_ID: '182',
+        FARMALINK_IP_ORIGIN: '198.51.100.10',
+        FARMALINK_PRESCRIBER_DOCUMENT_NUMBER: '22333444',
+        FARMALINK_PRESCRIBER_BIRTH_DATE: '1980-01-01',
+      });
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: string | URL | Request) => {
+          const url =
+            typeof input === 'string'
+              ? input
+              : input instanceof URL
+                ? input.toString()
+                : input.url;
+          if (url.endsWith('/api/oauth/token/generate')) {
+            return Response.json({ access_token: 'synthetic-token', expires_in: 3600 });
+          }
+          if (url.endsWith('/api/recetaElect/v3/altaReceta')) {
+            return Response.json({
+              altaRecetaElectRs: {
+                respuesta: { codigo: '00', descripcion: 'OK' },
+                recElectronica: {
+                  nroRecElectronica: '9600000421228',
+                  cuir: 'BAD CUIR FORMAT!',
+                },
+              },
+            });
+          }
+          return new Response(null, { status: 404 });
+        }),
+      );
+
+      const uploadSpy = vi.fn();
+      const clinicalData = {
+        diagnosis: 'Faringitis aguda sintetica',
+        items: [
+          {
+            generic_name: 'AMOXICILINA',
+            dosage: '500 MG',
+            presentation: 'Comprimidos',
+            quantity: 1,
+            instructions: 'Tomar 1 cada 8 horas',
+            farmalink: { codProducto: '00123', codDroga: '00001', generic: true },
+          },
+        ],
+      };
+      const rows: Record<string, unknown> = {
+        doctors: {
+          id: DOCTOR_ID,
+          care_country: 'AR',
+          license_type: 'MN',
+          license_number: '123456',
+          specialty: 'Clinica Medica',
+          refeps_id: '54122333444',
+          enrollment_entity: 'MN',
+          enrollment_jurisdiction: 'C',
+          professional_address: 'Consultorio Ficticio 456, CABA',
+          signature_image_url: `${USER_ID}/signatures/${DOCTOR_ID}/signature.png`,
+          stamp_image_url: `${USER_ID}/signatures/${DOCTOR_ID}/stamp.png`,
+          dni: '22333444',
+          official_cuil: '20-22333444-5',
+          official_birth_date: '1980-01-01',
+          official_gender: 'male',
+        },
+        prescriptions: {
+          id: RX_ID,
+          doctor_id: DOCTOR_ID,
+          patient_id: PATIENT_ID,
+          status: 'draft',
+          cuir: null,
+          country_code: 'AR',
+          clinical_data: clinicalData,
+        },
+        profiles: { first_name: 'Medico', last_name: 'Sintetico', sss_validation_status: 'valid' },
+        patients: {
+          user_id: null,
+          care_country: 'AR',
+          dni: '30123456',
+          cuil: '27-30123456-8',
+          address: 'Calle Ficticia 123, CABA',
+          birth_date: '1990-06-14',
+          gender: 'female',
+          identity_status: 'verified_renaper',
+          official_full_name: 'Paciente Sintetico',
+          official_cuil: '27301234568',
+          official_birth_date: '1990-06-14',
+          official_gender: 'F',
+          puco_coverage_name: null,
+          insurance_info: {
+            farmalink: { codEntidad: 7110, pan: '20123456786', plan: 'NO POSEE' },
+          },
+        },
+      };
+
+      const from = (table: string) => {
+        const resolveRow = async () => ({ data: rows[table] ?? null, error: null });
+        const q = {
+          select: () => q,
+          eq: () => q,
+          not: () => q,
+          order: () => q,
+          limit: () => q,
+          single: resolveRow,
+          maybeSingle: resolveRow,
+        };
+        return q;
+      };
+      const storage = {
+        from: vi.fn((bucket: string) => {
+          if (bucket === 'medical-documents') {
+            return {
+              download: vi.fn(async () => ({
+                data: new Blob([SYNTHETIC_PNG_BYTES.buffer]),
+                error: null,
+              })),
+            };
+          }
+          return { upload: uploadSpy, download: vi.fn() };
+        }),
+      };
+      const rpc = vi.fn(async (name: string) => {
+        if (name === 'license_evidence_status') return { data: 'verified', error: null };
+        if (name === 'claim_farmalink_issue') {
+          return { data: { claimed: true, attempt_id: ATTEMPT_ID, state: 'reserved' }, error: null };
+        }
+        if (name === 'record_farmalink_issue') return { data: true, error: null };
+        throw new Error(`unexpected_rpc:${name}`);
+      });
+
+      const db = { from, rpc, storage } as unknown as SupabaseClient;
+      const result = await issuePrescription(db, RX_ID, USER_ID, {
+        PUBLIC_SUPABASE_URL: 'https://synthetic.invalid',
+        FARMALINK_ENABLED: 'true',
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        error: {
+          code: 'farmalink_cuir_format_invalid',
+          details: 'el CUIR devuelto por Farmalink contiene caracteres o espacios no permitidos',
+        },
+      });
+      expect(rpc).toHaveBeenCalledWith(
+        'record_farmalink_issue',
+        expect.objectContaining({
+          p_state: 'confirmed',
+          p_vendor_id: '9600000421228',
+        }),
+      );
+      expect(rpc).not.toHaveBeenCalledWith('finalize_prescription_pdf', expect.anything());
+      expect(uploadSpy).not.toHaveBeenCalled();
     });
 
     it('preserves REFEPS metadata and canonical CUIR 0268 + QR during PAdES Farmalink recovery', async () => {

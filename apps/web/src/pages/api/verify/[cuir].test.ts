@@ -415,6 +415,23 @@ describe('GET /api/verify/[cuir]', () => {
             verificationState: 'vigente',
           },
         });
+
+        const withExternalCuir = await prepareFarmalink({
+          signature: { farmalink_cuir: '0182-2026-000096000002762' },
+        });
+        expect(await withExternalCuir.verify()).toEqual({
+          valid: true,
+          documentType: 'prescription',
+          prescription: {
+            integrity: 'verified',
+            countryCode: 'AR',
+            signatureMethod: 'electronic_verified',
+            prescriberLicense: 'synthetic-license',
+            vendorName: 'farmalink',
+            verificationState: 'vigente',
+            farmalinkCuir: '0182-2026-000096000002762',
+          },
+        });
       });
 
       it('verifies a confirmed production Farmalink prescription signed with an eligible PAdES ac_external certificate', async () => {
