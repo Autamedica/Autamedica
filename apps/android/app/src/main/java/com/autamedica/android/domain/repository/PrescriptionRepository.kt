@@ -83,6 +83,16 @@ interface PrescriptionRepository {
     ): Result<PrescriptionPatientItem> = Result.failure(UnsupportedOperationException("Not implemented"))
 
     /**
+     * Persists missing single identity fields for the patient or doctor directly from the
+     * prescription screen so issuance can continue without losing the current draft.
+     */
+    suspend fun completeMissingIdentity(
+        target: String,
+        patientId: String? = null,
+        fields: Map<String, String>,
+    ): Result<Unit> = Result.failure(UnsupportedOperationException("Not implemented"))
+
+    /**
      * Verifies the doctor's professional license under the applicable jurisdiction registry (SISA/REFEPS for AR, CFM/CRM for BR).
      */
     suspend fun getDoctorEligibility(): Result<DoctorEligibility>

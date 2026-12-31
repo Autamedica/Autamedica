@@ -128,9 +128,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (error instanceof Error && error.message === "external_patient_identification_required") {
       return badRequest("Para pacientes sin cuenta debe informar DNI o CUIL.");
     }
-    if (error instanceof Error && error.message === "external_patient_address_required") {
-      return badRequest("Para pacientes sin cuenta debe informar domicilio.");
-    }
     if (error instanceof Error && [
       "prescription_doctor_country_required",
       "prescription_country_mismatch",

@@ -194,7 +194,6 @@ export type IssuanceError =
   | { code: 'patient_identity_lookup_failed' }
   | { code: 'patient_identity_consent_required' }
   | { code: 'missing_patient_identification' }
-  | { code: 'missing_patient_address' }
   | { code: 'no_medication' }
   | { code: 'missing_cuir' }
   | { code: 'prescription_country_required' }
@@ -272,6 +271,35 @@ interface PrivatePatientIdentity {
   gender: string | null;
   consent_at: string | null;
   consent_scope: string | null;
+}
+
+function resolvePatientAddressForPrescription(input: {
+  patientAddress?: string | null;
+  externalPatientAddress?: string | null;
+  hasPrivateIdentity: boolean;
+  dispatch?: {
+    id?: string | null;
+    kiosk_id?: string | null;
+    pharmacy_id?: string | null;
+    patient_phone?: string | null;
+  } | null;
+}): string | undefined {
+  const declared =
+    input.patientAddress?.trim() || input.externalPatientAddress?.trim() || undefined;
+  if (declared) return declared;
+  // Eventual patients have no required home-address field. Keep the document
+  // truthful instead of inventing a street address when only clinical identity is held.
+  if (input.hasPrivateIdentity) return 'No declarado';
+  if (input.dispatch?.patient_phone) {
+    // QR guests do not necessarily have a residential address. The consultation
+    // takes place at the pharmacy counter, so persist that truthful care location
+    // rather than blocking issuance for a missing home address.
+    const counterId = input.dispatch.pharmacy_id || input.dispatch.kiosk_id || input.dispatch.id;
+    return `Atención en mostrador de farmacia (identificador ${counterId})`;
+  }
+  // Patient home address is not required by Farmalink (FarmalinkAfiliadoRq has no
+  // address field). Omit it on the PDF rather than blocking issuance or inventing data.
+  return undefined;
 }
 
 function resolvePrivatePatientIdentityFields(
@@ -985,7 +1013,7 @@ export async function issuePrescription(
 
   if (!doctor) return fail({ code: 'doctor_not_found' });
   if (!doctor.license_number) return fail({ code: 'missing_license_number' });
-  if (!doctor.professional_address) return fail({ code: 'missing_professional_address' });
+  if (!doctor.professional_address?.trim()) return fail({ code: 'missing_professional_address' });
 
   const normalizedDoctorCountry = doctor.care_country?.trim().toUpperCase() || null;
   const normalizedLicenseType = doctor.license_type?.trim().toUpperCase() || null;
@@ -1186,18 +1214,12 @@ export async function issuePrescription(
     return fail({ code: 'missing_patient_identification' });
   }
 
-  let patientAddress = patient.address || externalPatient?.address || undefined;
-  // Eventual patients have no required home-address field. Keep the document
-  // truthful instead of inventing a street address when only clinical identity is held.
-  if (!patientAddress && privateIdentity) patientAddress = 'No declarado';
-  if (!patientAddress && dispatch?.patient_phone) {
-    // QR guests do not necessarily have a residential address. The consultation
-    // takes place at the pharmacy counter, so persist that truthful care location
-    // rather than blocking issuance for a missing home address.
-    const counterId = dispatch.pharmacy_id || dispatch.kiosk_id || dispatch.id;
-    patientAddress = `Atención en mostrador de farmacia (identificador ${counterId})`;
-  }
-  if (!patientAddress) return fail({ code: 'missing_patient_address' });
+  const patientAddress = resolvePatientAddressForPrescription({
+    patientAddress: patient.address,
+    externalPatientAddress: externalPatient?.address,
+    hasPrivateIdentity: Boolean(privateIdentity),
+    dispatch,
+  });
 
   // 5. Resolve names
   const dispatchIdentityRow = dispatch as typeof dispatch & {
@@ -1687,5 +1709,6 @@ export const __testables = {
   resolveFarmalinkDispatchState,
   buildFarmalinkPrescriptionMapInput,
   canIssueWithPrescriberValidationStatus,
+  resolvePatientAddressForPrescription,
   resolvePrivatePatientIdentityFields,
 };

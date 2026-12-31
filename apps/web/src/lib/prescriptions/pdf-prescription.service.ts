@@ -316,8 +316,9 @@ export async function generatePrescriptionPdf(
 
   doc.setFontSize(8);
   const patMetaLines = patientMeta ? (doc.splitTextToSize(patientMeta, contentWidth - 10) as string[]) : [];
-  const patAddressLines = input.patient.address
-    ? (doc.splitTextToSize(`Domicilio: ${input.patient.address}`, contentWidth - 10) as string[])
+  const trimmedPatientAddress = input.patient.address?.trim();
+  const patAddressLines = trimmedPatientAddress
+    ? (doc.splitTextToSize(`Domicilio: ${trimmedPatientAddress}`, contentWidth - 10) as string[])
     : [];
   const patAffilLines = affiliationText
     ? (doc.splitTextToSize(affiliationText, contentWidth - 10) as string[])
