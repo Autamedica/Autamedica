@@ -75,7 +75,7 @@ function unverified(): Response {
 
 export const GET: APIRoute = async ({ params, locals }) => {
   const cuir = params.cuir;
-  if (!cuir || cuir.length > 128) return unverified();
+  if (!cuir || cuir.length > 128 || cuir.trim() !== cuir || /\s/.test(cuir)) return unverified();
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env);

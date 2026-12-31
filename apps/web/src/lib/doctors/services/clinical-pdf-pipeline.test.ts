@@ -1,8 +1,13 @@
+import { jsPDF } from 'jspdf';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  CANONICAL_VERIFY_ORIGIN,
+  assertCanonicalVerifyUrl,
   buildCanonicalVerifyUrl,
+  drawCanonicalQrCode,
   isDemoCredentialValue,
   loadDoctorVisualAssets,
+  parseCanonicalVerifyUrl,
   sanitizeProductionRefeps,
 } from './clinical-pdf-pipeline';
 import { generateMedicalCertificatePdf } from './pdf-medical-certificate.service';
@@ -25,6 +30,24 @@ describe('clinical-pdf-pipeline & unified AR artifacts', () => {
     expect(buildCanonicalVerifyUrl('O-ABC12345')).toBe(
       'https://www.autamedica.com/verify/O-ABC12345',
     );
+  });
+
+  it('enforces canonical HTTPS verification URLs in buildCanonicalVerifyUrl, parseCanonicalVerifyUrl, and drawCanonicalQrCode', () => {
+    const validUrl = buildCanonicalVerifyUrl('O-ABC12345');
+    expect(validUrl).toBe(`${CANONICAL_VERIFY_ORIGIN}/verify/O-ABC12345`);
+    expect(parseCanonicalVerifyUrl(validUrl)).toEqual({
+      url: validUrl,
+      identifier: 'O-ABC12345',
+    });
+    expect(() => buildCanonicalVerifyUrl('')).toThrow('invalid_verification_identifier');
+    expect(() => buildCanonicalVerifyUrl('   ')).toThrow('invalid_verification_identifier');
+    expect(() => buildCanonicalVerifyUrl('../escape')).toThrow('invalid_verification_identifier');
+    expect(() => assertCanonicalVerifyUrl('02680042020102000000000000000000000010101')).toThrow(
+      'invalid_canonical_verify_qr_url',
+    );
+    expect(() =>
+      drawCanonicalQrCode(new jsPDF(), '9600000421228', 10, 10, 25),
+    ).toThrow('invalid_canonical_verify_qr_url');
   });
 
   it('loads doctor signature and stamp bytes from private medical-documents bucket and fails closed when missing', async () => {
