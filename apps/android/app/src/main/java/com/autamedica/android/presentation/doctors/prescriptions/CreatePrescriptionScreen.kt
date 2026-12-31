@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -323,6 +324,12 @@ fun CreatePrescriptionScreen(
             )
         }
 
+        LaunchedEffect(uiState.inlineIdentityPrompt) {
+            if (uiState.inlineIdentityPrompt != null) {
+                scrollState.animateScrollTo(0)
+            }
+        }
+
         Column(
             modifier = Modifier
                 .padding(paddingValues)
@@ -333,6 +340,20 @@ fun CreatePrescriptionScreen(
                 .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md)
         ) {
+            val inlinePrompt = uiState.inlineIdentityPrompt
+            if (inlinePrompt != null) {
+                val inlineErrorText = uiState.inlineIdentityErrorResId?.let { stringResource(it) }
+                    ?: uiState.inlineIdentityError
+                PrescriptionInlineIdentityCard(
+                    prompt = inlinePrompt,
+                    value = uiState.inlineIdentityValue,
+                    errorText = inlineErrorText,
+                    isSaving = uiState.isSavingInlineIdentity || uiState.isSubmitting,
+                    onValueChange = viewModel::onInlineIdentityValueChange,
+                    onSaveAndContinue = { viewModel.onSaveInlineIdentityAndRetry() },
+                )
+            }
+
             // 1. DRUG FIRST (AR Farmalink presentations endpoint vs BR vademecum) + 1-tap frequent shortcuts
             RxDrugFirstSearchCard(
                 uiState = uiState,
@@ -856,6 +877,80 @@ fun CreatePrescriptionScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun PrescriptionInlineIdentityCard(
+    prompt: PrescriptionInlineIdentityPrompt,
+    value: String,
+    errorText: String?,
+    isSaving: Boolean,
+    onValueChange: (String) -> Unit,
+    onSaveAndContinue: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.45f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Assertive },
+    ) {
+        Column(
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+        ) {
+            Text(
+                text = stringResource(R.string.rx_inline_identity_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = AuTextPrimary,
+            )
+            Text(
+                text = stringResource(R.string.rx_inline_identity_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = AuTextSecondary,
+            )
+            OutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                label = { Text(stringResource(prompt.labelResId)) },
+                placeholder = { Text(stringResource(prompt.placeholderResId)) },
+                singleLine = true,
+                isError = errorText != null,
+                supportingText = if (errorText != null) {
+                    { Text(text = errorText, color = AuDangerText) }
+                } else {
+                    null
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (prompt.isNumeric) KeyboardType.Number else KeyboardType.Text,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        if (!isSaving) onSaveAndContinue()
+                    },
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(
+                onClick = onSaveAndContinue,
+                enabled = !isSaving,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize(),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isSaving) R.string.rx_inline_identity_saving
+                        else R.string.rx_inline_identity_save_continue,
+                    ),
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
     }
 }
 

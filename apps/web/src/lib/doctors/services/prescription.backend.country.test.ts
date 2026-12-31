@@ -91,6 +91,32 @@ describe('doctor prescription creation uses canonical medical-care country', () 
   });
 
 
+  it('creates an AR external patient and prescription without requiring patient address', async () => {
+    const { db, inserts } = fixture('AR', 'AR');
+    const result = await doctorPrescriptionBackendService.create(db as never, doctor, {
+      medication_name: 'AMOXICILINA',
+      dosage: '500 mg',
+      external_patient: {
+        name: 'Paciente Sin Domicilio',
+        dni: '30123456',
+        gender: 'female',
+        email: 'paciente@example.com',
+        care_country: 'AR',
+        care_country_confirmed: true,
+      },
+    });
+    expect(inserts).toHaveLength(2);
+    expect(inserts[0]).toMatchObject({
+      care_country: 'AR',
+      dni: '30123456',
+      address: null,
+    });
+    expect(inserts[1]).toMatchObject({
+      country_code: 'AR',
+    });
+    expect(result.source).toBe('prescriptions_core');
+  });
+
   it('creates the BR external patient and prescription only with an explicit country attestation and valid CPF',async()=>{
     const {db,inserts,upserts}=fixture('BR','BR');
     await doctorPrescriptionBackendService.create(db as never,doctor,{

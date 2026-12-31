@@ -162,6 +162,11 @@ data class DoctorPrescriptionsUiState(
     @StringRes val createErrorResId: Int? = null,
     val createErrorArgs: List<Any> = emptyList(),
     val createErrorAction: ClinicalErrorAction = ClinicalErrorAction.NONE,
+    val inlineIdentityPrompt: PrescriptionInlineIdentityPrompt? = null,
+    val inlineIdentityValue: String = "",
+    val isSavingInlineIdentity: Boolean = false,
+    val inlineIdentityError: String? = null,
+    @StringRes val inlineIdentityErrorResId: Int? = null,
     val isDiagnosisValidationError: Boolean = false,
     val validationError: PrescriptionValidationError? = null,
     val userMessage: String? = null,
@@ -1957,6 +1962,9 @@ class DoctorPrescriptionsViewModel private constructor(
                     createErrorResId = null,
                     createErrorArgs = emptyList(),
                     createErrorAction = ClinicalErrorAction.NONE,
+                    inlineIdentityPrompt = null,
+                    inlineIdentityError = null,
+                    inlineIdentityErrorResId = null,
                     isDiagnosisValidationError = false,
                     validationError = null,
                 )
@@ -2025,6 +2033,10 @@ class DoctorPrescriptionsViewModel private constructor(
                         it.copy(
                             isSubmitting = false,
                             createdPrescription = created,
+                            inlineIdentityPrompt = null,
+                            inlineIdentityValue = "",
+                            inlineIdentityError = null,
+                            inlineIdentityErrorResId = null,
                             userMessage = "Receta emitida con éxito: CUIR $cuirOrId",
                             userMessageResId = R.string.doctor_rx_val_issued_success,
                             userMessageArgs = listOf(cuirOrId),
@@ -2035,6 +2047,7 @@ class DoctorPrescriptionsViewModel private constructor(
                 }
                 .onFailure { error ->
                     val mapped = PrescriptionErrorMapper.map(error)
+                    val inlinePrompt = PrescriptionInlineIdentityPolicy.resolve(error)
                     if (mapped.isKnownCategory) {
                         _uiState.update {
                             it.copy(
@@ -2042,7 +2055,11 @@ class DoctorPrescriptionsViewModel private constructor(
                                 createError = null,
                                 createErrorResId = mapped.messageResId,
                                 createErrorArgs = emptyList(),
-                                createErrorAction = mapped.action,
+                                createErrorAction = if (inlinePrompt != null) ClinicalErrorAction.NONE else mapped.action,
+                                inlineIdentityPrompt = inlinePrompt,
+                                inlineIdentityValue = if (it.inlineIdentityPrompt?.fieldKey == inlinePrompt?.fieldKey) it.inlineIdentityValue else "",
+                                inlineIdentityError = null,
+                                inlineIdentityErrorResId = null,
                             )
                         }
                     } else {
@@ -2053,9 +2070,92 @@ class DoctorPrescriptionsViewModel private constructor(
                                 createError = errMsg,
                                 createErrorResId = R.string.doctor_rx_val_issue_error,
                                 createErrorArgs = listOf(errMsg),
-                                createErrorAction = mapped.action,
+                                createErrorAction = if (inlinePrompt != null) ClinicalErrorAction.NONE else mapped.action,
+                                inlineIdentityPrompt = inlinePrompt,
+                                inlineIdentityValue = if (it.inlineIdentityPrompt?.fieldKey == inlinePrompt?.fieldKey) it.inlineIdentityValue else "",
+                                inlineIdentityError = null,
+                                inlineIdentityErrorResId = null,
                             )
                         }
+                    }
+                }
+        }
+    }
+
+    fun onInlineIdentityValueChange(value: String) {
+        _uiState.update {
+            it.copy(
+                inlineIdentityValue = value,
+                inlineIdentityError = null,
+                inlineIdentityErrorResId = null,
+            )
+        }
+    }
+
+    fun onSaveInlineIdentityAndRetry(onSuccess: (Prescription) -> Unit = {}) {
+        val state = _uiState.value
+        val prompt = state.inlineIdentityPrompt ?: return
+        if (state.isSavingInlineIdentity || state.isSubmitting) return
+
+        val normalized = PrescriptionInlineIdentityPolicy.normalizeAndValidate(
+            prompt = prompt,
+            rawValue = state.inlineIdentityValue,
+        )
+        if (normalized == null) {
+            _uiState.update {
+                it.copy(
+                    inlineIdentityError = null,
+                    inlineIdentityErrorResId = R.string.rx_inline_identity_invalid_value,
+                )
+            }
+            return
+        }
+
+        val effectivePatientId = state.selectedPatient?.patientId ?: state.patientId
+        if (prompt.target == "patient" && effectivePatientId.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    inlineIdentityError = null,
+                    inlineIdentityErrorResId = R.string.rx_inline_identity_invalid_value,
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isSavingInlineIdentity = true,
+                    inlineIdentityError = null,
+                    inlineIdentityErrorResId = null,
+                )
+            }
+
+            prescriptionRepository.completeMissingIdentity(
+                target = prompt.target,
+                patientId = if (prompt.target == "patient") effectivePatientId else null,
+                fields = mapOf(prompt.fieldKey to normalized),
+            )
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            isSavingInlineIdentity = false,
+                            inlineIdentityPrompt = null,
+                            inlineIdentityValue = "",
+                            inlineIdentityError = null,
+                            inlineIdentityErrorResId = null,
+                        )
+                    }
+                    onSubmitPrescription(onSuccess)
+                }
+                .onFailure { error ->
+                    val errMsg = UiErrorMapper.map(error, "No se pudo guardar el dato en el perfil")
+                    _uiState.update {
+                        it.copy(
+                            isSavingInlineIdentity = false,
+                            inlineIdentityError = errMsg,
+                            inlineIdentityErrorResId = null,
+                        )
                     }
                 }
         }

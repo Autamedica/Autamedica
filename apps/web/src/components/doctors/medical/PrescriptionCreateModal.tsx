@@ -23,6 +23,11 @@ import { ApiError } from "@/lib/api-client";
 import { requiresStrictPrescriptionValidation } from "@/lib/prescriptions/strict-validation";
 import { validateEventualPatientDetails } from "@/lib/prescriptions/eventual-patient";
 import {
+  resolveInlineIdentityFieldsFromError,
+  validateInlineIdentityFieldValue,
+  type InlineIdentityFieldDescriptor,
+} from "@/lib/prescriptions/inline-identity-fields";
+import {
   getSelectablePatientDisplayName,
   getSelectablePatientSecondaryLabel,
   matchesSelectablePatientSearch,
@@ -108,6 +113,7 @@ interface ActionablePrescriptionError {
     | { kind: "link"; label: string; href: string }
     | { kind: "focus"; label: string; target: "patient" | "medication" | "diagnosis" }
     | { kind: "retry"; label: string };
+  inlineFields?: InlineIdentityFieldDescriptor[];
   allowRetry?: boolean;
   blockResubmission?: boolean;
 }
@@ -193,9 +199,11 @@ interface ModalCopy {
   genderOptionEmpty: string;
   genderMale: string;
   genderFemale: string;
+  genderOther: string;
   countryConfirmEventual: (countryName: string) => string;
   consentDeclaration: string;
   addressLabel: string;
+  addressOptionalLabel: string;
   addressPlaceholder: string;
   countryConfirmExternal: (countryName: string) => string;
   brHandoffNote: string;
@@ -269,6 +277,11 @@ interface ModalCopy {
     focusMedication: string;
     focusDiagnosis: string;
     retryIssue: string;
+    inlineIdentityTitle: string;
+    inlineIdentitySaveAndContinue: string;
+    inlineIdentitySaving: string;
+    inlineIdentitySaveFailed: string;
+    inlineIdentityPatientRequired: string;
   };
   errors: {
     medicationRequired: string;
@@ -281,7 +294,6 @@ interface ModalCopy {
     confirmCountryExternal: string;
     nameRequired: string;
     docRequired: string;
-    addressRequired: string;
     eventualCreateFailed: string;
     templateMedicationRequired: string;
     templateLimit: string;
@@ -334,10 +346,12 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     genderOptionEmpty: "Seleccionar",
     genderMale: "Masculino",
     genderFemale: "Femenino",
+    genderOther: "Otro / No binario",
     countryConfirmEventual: (c) => `Confirmo que el paciente declaró atención en ${c}.`,
     consentDeclaration:
       "Declaro que el paciente fue informado y dio su consentimiento para registrar su identidad clínica y emitir y entregar recetas digitales.",
     addressLabel: "Domicilio",
+    addressOptionalLabel: "Domicilio (opcional)",
     addressPlaceholder: "Calle, número, localidad",
     countryConfirmExternal: (c) =>
       `Confirmo que el paciente declaró atención médica en ${c}. Define el proveedor de recetas.`,
@@ -420,6 +434,11 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
       focusMedication: "Completar fármaco",
       focusDiagnosis: "Completar diagnóstico",
       retryIssue: "Reintentar emisión",
+      inlineIdentityTitle: "Completá este dato y seguí emitiendo sin perder tu receta",
+      inlineIdentitySaveAndContinue: "Guardar y seguir emitiendo",
+      inlineIdentitySaving: "Guardando y emitiendo...",
+      inlineIdentitySaveFailed: "No pudimos guardar el dato en el perfil. Revisá el valor e intentá nuevamente.",
+      inlineIdentityPatientRequired: "Seleccioná primero al paciente para guardar este dato.",
     },
     errors: {
       medicationRequired: "Falta el medicamento. Seleccioná o ingresá un fármaco antes de continuar.",
@@ -432,7 +451,6 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
       confirmCountryExternal: "Confirmá el país de atención antes de guardar.",
       nameRequired: "El nombre del paciente es requerido",
       docRequired: "Informá DNI o CUIL del paciente",
-      addressRequired: "El domicilio del paciente es requerido",
       eventualCreateFailed: "No se pudo registrar el paciente eventual.",
       templateMedicationRequired: "Completá el medicamento antes de guardar la plantilla.",
       templateLimit: "Máximo 12 plantillas guardadas.",
@@ -499,10 +517,12 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     genderOptionEmpty: "Selecionar",
     genderMale: "Masculino",
     genderFemale: "Feminino",
+    genderOther: "Outro",
     countryConfirmEventual: (c) => `Confirmo que o paciente declarou atendimento em ${c}.`,
     consentDeclaration:
       "Declaro que o paciente foi informado e consentiu com o registro clínico e a emissão e entrega de receitas digitais.",
     addressLabel: "Endereço",
+    addressOptionalLabel: "Endereço (opcional)",
     addressPlaceholder: "Rua, número, cidade",
     countryConfirmExternal: (c) =>
       `Confirmo que o paciente declarou atendimento em ${c}. Define o provedor de receitas.`,
@@ -585,6 +605,11 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
       focusMedication: "Preencher medicamento",
       focusDiagnosis: "Preencher diagnóstico",
       retryIssue: "Tentar emitir novamente",
+      inlineIdentityTitle: "Preencha este dado e continue emitindo sem perder a receita",
+      inlineIdentitySaveAndContinue: "Salvar e continuar emitindo",
+      inlineIdentitySaving: "Salvando e emitindo...",
+      inlineIdentitySaveFailed: "Não foi possível salvar o dado no perfil. Revise o valor e tente novamente.",
+      inlineIdentityPatientRequired: "Selecione o paciente primeiro para salvar este dado.",
     },
     errors: {
       medicationRequired: "Falta o medicamento. Selecione ou informe um fármaco antes de continuar.",
@@ -597,7 +622,6 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
       confirmCountryExternal: "Confirme o país de atendimento antes de salvar.",
       nameRequired: "O nome do paciente é obrigatório",
       docRequired: "Informe o CPF ou documento do paciente",
-      addressRequired: "O endereço do paciente é obrigatório",
       eventualCreateFailed: "Não foi possível cadastrar o paciente eventual.",
       templateMedicationRequired: "Preencha o medicamento antes de salvar o modelo.",
       templateLimit: "Máximo de 12 modelos salvos.",
@@ -711,7 +735,6 @@ function prescriptionErrorMessage(
     external_patient_registered_account_required: "El documento pertenece a una cuenta existente. Seleccionalo del padrón.",
     external_patient_cpf_required: "Para Brasil es obligatorio un CPF válido.",
     missing_patient_identification: "Falta DNI o CUIL del paciente.",
-    missing_patient_address: "Falta el domicilio del paciente.",
     no_medication: "Agregá al menos un medicamento antes de emitir.",
     already_issued: "Esta receta ya fue emitida.",
     prescription_country_required: "Definí el país de atención antes de emitir.",
@@ -760,7 +783,6 @@ function prescriptionErrorMessage(
     external_patient_registered_account_required: "Documento pertence a uma conta existente. Selecione no cadastro.",
     external_patient_cpf_required: "Para o Brasil é obrigatório informar CPF válido.",
     missing_patient_identification: "Falta documento do paciente.",
-    missing_patient_address: "Falta o endereço do paciente.",
     no_medication: "Adicione ao menos um medicamento antes de emitir.",
     already_issued: "Esta receita já foi emitida.",
     prescription_country_required: "Defina o país de atendimento antes de emitir.",
@@ -838,16 +860,22 @@ function resolveActionablePrescriptionError(
   const detailErrorCode =
     typeof error.details?.errorCode === "string" ? error.details.errorCode : undefined;
   const code = String(detailErrorCode ?? error.code ?? error.message ?? "").trim();
+  const inlineFields = resolveInlineIdentityFieldsFromError(code, error.details);
+  if (inlineFields.length > 0) {
+    return {
+      message: fullMessage,
+      inlineFields,
+      allowRetry: false,
+    };
+  }
+
   if (
     [
       "missing_doctor_signature",
       "missing_doctor_stamp",
       "doctor_signature_asset_unavailable",
       "doctor_stamp_asset_unavailable",
-      "missing_professional_address",
       "missing_license_number",
-      "missing_refeps_id",
-      "invalid_demo_refeps",
       "OFFICIAL_LICENSE_VERIFICATION_REQUIRED",
       "prescriber_validation_required",
       "doctor_profile_required",
@@ -866,10 +894,7 @@ function resolveActionablePrescriptionError(
 
   if (
     [
-      "missing_patient_identification",
-      "missing_patient_address",
       "patient_country_required_or_mismatched",
-      "br_patient_cpf_required",
       "patient_identity_consent_required",
       "forbidden_patient_access",
       "external_patient_care_country_confirmation_required",
@@ -1106,6 +1131,19 @@ export function PrescriptionCreateModal({
   const [savedDraftId, setSavedDraftId] = useState<UUID | null>(
     (editingPrescription?.id as UUID | undefined) ?? null,
   );
+  const initialDraftPatientId: UUID | null =
+    (typeof editingRec?.patient_id === "string" ? (editingRec.patient_id as UUID) : null) ??
+    (editingPrescription &&
+      "patient" in editingPrescription &&
+      typeof editingPrescription.patient?.patientId === "string"
+        ? (editingPrescription.patient.patientId as UUID)
+        : null) ??
+    patientId ??
+    null;
+  const [savedDraftPatientId, setSavedDraftPatientId] = useState<UUID | null>(initialDraftPatientId);
+  const [inlineIdentityValues, setInlineIdentityValues] = useState<Record<string, string>>({});
+  const [inlineIdentityError, setInlineIdentityError] = useState<string | null>(null);
+  const [savingInlineIdentity, setSavingInlineIdentity] = useState(false);
   const refreshIdempotencyKeyIfUnsaved = () => {
     if (!isEditing && !savedDraftId) {
       setIdempotencyKey(createKey());
@@ -1483,10 +1521,6 @@ export function PrescriptionCreateModal({
           setError(copy.errors.docRequired);
           return;
         }
-        if (!form.patient_address.trim()) {
-          setError(copy.errors.addressRequired);
-          return;
-        }
       }
     }
 
@@ -1515,6 +1549,7 @@ export function PrescriptionCreateModal({
           throw new Error(json?.error?.message ?? copy.errors.eventualCreateFailed);
         }
         patientIdForPrescription = json.data.patientId;
+        setSavedDraftPatientId(json.data.patientId);
         setSelectedPatientId(json.data.patientId);
         setQuickPatientMode("registered");
         onPatientSelected?.(json.data.patientId);
@@ -1625,6 +1660,9 @@ export function PrescriptionCreateModal({
         : savedDraftId;
 
       if (targetDraftId) {
+        if (patientIdForPrescription) {
+          setSavedDraftPatientId(patientIdForPrescription);
+        }
         await updatePrescription(targetDraftId, payload);
         const alreadyHasCuir = Boolean((editingPrescription as { cuir?: string } | null)?.cuir);
         if (issuePrescription && !alreadyHasCuir) {
@@ -1637,6 +1675,11 @@ export function PrescriptionCreateModal({
         const createdId = created?.id as UUID | undefined;
         if (createdId) {
           setSavedDraftId(createdId);
+        }
+        if (created?.patient_id) {
+          setSavedDraftPatientId(created.patient_id);
+        } else if (patientIdForPrescription) {
+          setSavedDraftPatientId(patientIdForPrescription);
         }
         if (issuePrescription) {
           if (!createdId) {
@@ -1653,9 +1696,96 @@ export function PrescriptionCreateModal({
       if (phase === "issue") {
         onSaved();
       }
-      setActionableError(resolveActionablePrescriptionError(err, phase, isPt, copy));
+      const resolvedError = resolveActionablePrescriptionError(err, phase, isPt, copy);
+      setActionableError(resolvedError);
+      setInlineIdentityError(null);
+      if (resolvedError.inlineFields?.length) {
+        setInlineIdentityValues((prev) => {
+          const next: Record<string, string> = {};
+          for (const field of resolvedError.inlineFields ?? []) {
+            next[field.key] = prev[field.key] ?? "";
+          }
+          return next;
+        });
+      }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveInlineIdentityAndContinue = async () => {
+    const inlineFields = actionableError?.inlineFields ?? [];
+    if (inlineFields.length === 0 || savingInlineIdentity || saving) return;
+
+    const patientFields: Record<string, string> = {};
+    const doctorFields: Record<string, string> = {};
+
+    for (const descriptor of inlineFields) {
+      const value = inlineIdentityValues[descriptor.key] ?? "";
+      const validation = validateInlineIdentityFieldValue(descriptor, value, isPt);
+      if (validation.ok === false) {
+        setInlineIdentityError(validation.error);
+        return;
+      }
+      if (descriptor.target === "patient") {
+        patientFields[descriptor.field] = validation.normalized;
+      } else {
+        doctorFields[descriptor.field] = validation.normalized;
+      }
+    }
+
+    const targetPatientId = savedDraftPatientId ?? activePatientId ?? null;
+    if (Object.keys(patientFields).length > 0 && !targetPatientId) {
+      setInlineIdentityError(copy.errorActions.inlineIdentityPatientRequired);
+      return;
+    }
+
+    setSavingInlineIdentity(true);
+    setInlineIdentityError(null);
+
+    try {
+      if (Object.keys(patientFields).length > 0 && targetPatientId) {
+        const res = await fetch("/api/doctors/prescriptions/complete-identity", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            target: "patient",
+            patientId: targetPatientId,
+            fields: patientFields,
+          }),
+        });
+        const json = (await res.json().catch(() => null)) as ApiEnvelope<unknown> | null;
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.error?.message ?? copy.errorActions.inlineIdentitySaveFailed);
+        }
+      }
+
+      if (Object.keys(doctorFields).length > 0) {
+        const res = await fetch("/api/doctors/prescriptions/complete-identity", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            target: "doctor",
+            fields: doctorFields,
+          }),
+        });
+        const json = (await res.json().catch(() => null)) as ApiEnvelope<unknown> | null;
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.error?.message ?? copy.errorActions.inlineIdentitySaveFailed);
+        }
+      }
+
+      setInlineIdentityValues({});
+      setActionableError(null);
+      setSavingInlineIdentity(false);
+      await submitPrescription();
+    } catch (err) {
+      setInlineIdentityError(
+        err instanceof Error && err.message ? err.message : copy.errorActions.inlineIdentitySaveFailed,
+      );
+      setSavingInlineIdentity(false);
     }
   };
 
@@ -1869,7 +1999,7 @@ export function PrescriptionCreateModal({
                           />
                         </div>
                       </div>
-                      <div className={doctorCareCountry === "BR" ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : "grid grid-cols-1 gap-3"}>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                           <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                             {copy.birthDateLabel} <span className="text-red-500">*</span>
@@ -1884,23 +2014,25 @@ export function PrescriptionCreateModal({
                             className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
                           />
                         </div>
-                        {doctorCareCountry === "BR" && (
-                          <div>
-                            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                              {copy.genderSelectLabel} <span className="text-red-500">*</span>
-                            </label>
-                            <select
-                              value={form.patient_gender}
-                              onChange={set("patient_gender")}
-                              required
-                              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
-                            >
-                              <option value="">{copy.genderOptionEmpty}</option>
-                              <option value="male">{copy.genderMale}</option>
-                              <option value="female">{copy.genderFemale}</option>
-                            </select>
-                          </div>
-                        )}
+                        <div>
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                            {copy.genderSelectLabel}{" "}
+                            {doctorCareCountry === "BR" ? <span className="text-red-500">*</span> : null}
+                          </label>
+                          <select
+                            value={form.patient_gender}
+                            onChange={set("patient_gender")}
+                            required={doctorCareCountry === "BR"}
+                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                          >
+                            <option value="">{copy.genderOptionEmpty}</option>
+                            <option value="male">{copy.genderMale}</option>
+                            <option value="female">{copy.genderFemale}</option>
+                            {doctorCareCountry !== "BR" && (
+                              <option value="other">{copy.genderOther}</option>
+                            )}
+                          </select>
+                        </div>
                       </div>
                     </div>
                     <label className="mt-3 flex min-h-11 items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
@@ -1970,7 +2102,7 @@ export function PrescriptionCreateModal({
                       </div>
                       <div>
                         <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                          {copy.addressLabel} <span className="text-red-500">*</span>
+                          {copy.addressOptionalLabel}
                         </label>
                         <input
                           type="text"
@@ -2373,12 +2505,112 @@ export function PrescriptionCreateModal({
           {actionableError && (
             <div
               role="alert"
-              className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+              className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
             >
               <div className="flex items-start gap-2">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                 <p className="leading-relaxed">{actionableError.message}</p>
               </div>
+              {actionableError.inlineFields && actionableError.inlineFields.length > 0 && (
+                <div className="space-y-2.5 rounded-lg border border-sky-200 bg-white p-3 text-slate-800">
+                  <p className="text-xs font-semibold text-slate-900">
+                    {copy.errorActions.inlineIdentityTitle}
+                  </p>
+                  <div className="space-y-2.5">
+                    {actionableError.inlineFields.map((field) => {
+                      const fieldLabel = isPt ? field.labelPt : field.labelEs;
+                      const fieldPlaceholder = isPt ? field.placeholderPt : field.placeholderEs;
+                      const fieldHint = isPt ? field.hintPt : field.hintEs;
+                      const fieldValue = inlineIdentityValues[field.key] ?? "";
+                      const fieldId = `inline-identity-${field.key.replace(".", "-")}`;
+                      return (
+                        <div key={field.key}>
+                          <label
+                            htmlFor={fieldId}
+                            className="mb-1 block text-xs font-semibold text-slate-700"
+                          >
+                            {fieldLabel} <span className="text-red-500">*</span>
+                          </label>
+                          {field.inputType === "select" && field.options ? (
+                            <select
+                              id={fieldId}
+                              value={fieldValue}
+                              onChange={(event) => {
+                                setInlineIdentityError(null);
+                                setInlineIdentityValues((prev) => ({
+                                  ...prev,
+                                  [field.key]: event.target.value,
+                                }));
+                              }}
+                              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            >
+                              <option value="">{fieldPlaceholder}</option>
+                              {field.options.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {isPt ? opt.labelPt : opt.labelEs}
+                                </option>
+                              ))}
+                            </select>
+                          ) : field.inputType === "date" ? (
+                            <input
+                              id={fieldId}
+                              type="date"
+                              value={fieldValue}
+                              max={TODAY}
+                              min="1900-01-01"
+                              onChange={(event) => {
+                                setInlineIdentityError(null);
+                                setInlineIdentityValues((prev) => ({
+                                  ...prev,
+                                  [field.key]: event.target.value,
+                                }));
+                              }}
+                              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            />
+                          ) : (
+                            <input
+                              id={fieldId}
+                              type="text"
+                              inputMode={field.inputType === "numeric" ? "numeric" : undefined}
+                              value={fieldValue}
+                              placeholder={fieldPlaceholder}
+                              onChange={(event) => {
+                                setInlineIdentityError(null);
+                                setInlineIdentityValues((prev) => ({
+                                  ...prev,
+                                  [field.key]: event.target.value,
+                                }));
+                              }}
+                              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            />
+                          )}
+                          {fieldHint && (
+                            <p className="mt-1 text-[11px] text-slate-500">{fieldHint}</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {inlineIdentityError && (
+                    <p className="text-[11px] font-medium text-red-600">{inlineIdentityError}</p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={savingInlineIdentity || saving}
+                    onClick={() => void handleSaveInlineIdentityAndContinue()}
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#0EA5E9] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-60"
+                  >
+                    {savingInlineIdentity ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5" />
+                    )}
+                    {savingInlineIdentity
+                      ? copy.errorActions.inlineIdentitySaving
+                      : copy.errorActions.inlineIdentitySaveAndContinue}
+                  </button>
+                </div>
+              )}
               {(actionableError.action || actionableError.allowRetry) && (
                 <div className="flex flex-wrap gap-2 pl-6">
                   {actionableError.action?.kind === "link" && (

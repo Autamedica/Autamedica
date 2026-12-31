@@ -380,5 +380,76 @@ describe('generatePrescriptionPdf', () => {
     expect(pdfText).not.toContain('Sin registro RCTA ni QR verificado');
   });
 
+  it('omits the patient Domicilio line without inventing an address when address is missing or blank, while preserving doctor professionalAddress', async () => {
+    vi.spyOn(rctaService, 'registerPrescription').mockResolvedValue({
+      cuir: '02680042020102000000000000000000000015301',
+      evidenceHash: 'test-evidence-hash',
+      registrationId: 'rcta_idx_1530',
+      timestamp: '2026-12-30T22:00:00.000Z',
+    });
+
+    const artifacts = await generatePrescriptionPdf({
+      prescriptionId: 'rx-no-patient-address',
+      diagnosis: 'Faringitis',
+      issuedAt: '2026-12-30',
+      medication: {
+        genericName: 'Amoxicilina',
+        dosage: '500mg',
+        instructions: 'Tomar 1 cada 8 horas',
+        presentation: 'Comprimidos',
+        quantity: 16,
+      },
+      patient: {
+        name: 'Maria Gonzalez',
+        dni: '30123456',
+        address: '   ',
+      },
+      prescriber: {
+        license: 'MN-123456',
+        name: 'Dr. Eduardo Marques',
+        professionalAddress: 'Av. Santa Fe 1500, CABA',
+      },
+    });
+
+    const pdfText = Buffer.from(artifacts.pdfBuffer).toString('latin1');
+    expect(pdfText).not.toContain('Domicilio:');
+    expect(pdfText).toContain('Av. Santa Fe 1500, CABA');
+  });
+
+  it('renders Domicilio: No declarado truthfully when supplied for eventual patients without inventing a street', async () => {
+    vi.spyOn(rctaService, 'registerPrescription').mockResolvedValue({
+      cuir: '02680042020102000000000000000000000015302',
+      evidenceHash: 'test-evidence-hash',
+      registrationId: 'rcta_idx_1530_2',
+      timestamp: '2026-12-30T22:00:00.000Z',
+    });
+
+    const artifacts = await generatePrescriptionPdf({
+      prescriptionId: 'rx-no-declarado-address',
+      diagnosis: 'Control',
+      issuedAt: '2026-12-30',
+      medication: {
+        genericName: 'Paracetamol',
+        dosage: '500mg',
+        instructions: 'Tomar 1 cada 8 horas',
+        presentation: 'Comprimidos',
+        quantity: 10,
+      },
+      patient: {
+        name: 'Maria Eventual',
+        dni: '30123456',
+        address: 'No declarado',
+      },
+      prescriber: {
+        license: 'MN-123456',
+        name: 'Dr. Eduardo Marques',
+        professionalAddress: 'Av. Santa Fe 1500, CABA',
+      },
+    });
+
+    const pdfText = Buffer.from(artifacts.pdfBuffer).toString('latin1');
+    expect(pdfText).toContain('Domicilio: No declarado');
+  });
+
 });
 

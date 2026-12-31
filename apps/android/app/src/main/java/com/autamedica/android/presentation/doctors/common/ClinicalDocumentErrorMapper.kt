@@ -237,7 +237,6 @@ internal fun mapClinicalDocumentRawError(
     if (
         resolvedCode in setOf(
             "MISSING_PATIENT_IDENTIFICATION",
-            "MISSING_PATIENT_ADDRESS",
             "BR_PATIENT_CPF_REQUIRED",
             "PATIENT_IDENTITY_CONSENT_REQUIRED",
         )
