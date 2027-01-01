@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.MonitorHeart
@@ -231,7 +230,7 @@ fun PatientStrip(
 }
 
 /**
- * Canonical Figma vademecum card states (03B · VademecumCard): Safe, Blocking, and RamCollapsed.
+ * Canonical Figma vademecum card states (03B · VademecumCard): Safe, Blocking, and Collapsed.
  */
 sealed interface VademecumCardState {
     /**
@@ -266,16 +265,13 @@ sealed interface VademecumCardState {
         val maxConductLines: Int = 2,
     ) : VademecumCardState
 
-    /**
-     * Compact 1-line RAM / ADR bar that expands on tap.
-     */
-    data class RamCollapsed(
-        val summaryText: String,
-        val trailingLabel: String? = null,
-        val expandContentDescription: String? = null,
-        val expanded: Boolean = false,
-        val leadingSeverity: SeverityBadgeLevel? = null,
-        val leadingSeverityLabel: String? = null,
+    /** Single-line prescription alert. The complete text is available on tap. */
+    data class Collapsed(
+        val severity: SeverityBadgeLevel,
+        val severityLabel: String,
+        val drugNames: List<String>,
+        val condition: String,
+        val expandContentDescription: String,
         val onToggleExpand: () -> Unit,
     ) : VademecumCardState
 }
@@ -552,73 +548,61 @@ fun VademecumCard(
             }
         }
 
-        is VademecumCardState.RamCollapsed -> {
+        is VademecumCardState.Collapsed -> {
+            val danger = state.severity == SeverityBadgeLevel.CONTRAINDICATED || state.severity == SeverityBadgeLevel.MAJOR
             AuCard(
                 modifier = modifier,
-                tone = AuCardTone.SUBTLE,
+                tone = if (danger) AuCardTone.DANGER else AuCardTone.SUBTLE,
                 shape = AutamedicaTokens.Shapes.Card,
-                borderColor = AutamedicaTokens.Colors.WarningBorder,
                 shadowElevation = AutamedicaTokens.Elevation.None,
-                contentPadding = PaddingValues(
-                    horizontal = 14.dp,
-                    vertical = AutamedicaTokens.Spacing.Xs,
-                ),
+                contentPadding = PaddingValues(AutamedicaTokens.Spacing.Xs),
                 onClick = state.onToggleExpand,
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                 ) {
-                    if (state.leadingSeverity != null && !state.leadingSeverityLabel.isNullOrBlank()) {
-                        SeverityBadge(
-                            label = state.leadingSeverityLabel,
-                            level = state.leadingSeverity,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = null,
-                            tint = AutamedicaTokens.Colors.WarningContent,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                    Text(
-                        text = state.summaryText,
-                        style = AutamedicaTokens.Typography.Caption,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    state.trailingLabel?.takeIf { it.isNotBlank() }?.let { trailing ->
+                    SeverityBadge(label = state.severityLabel, level = state.severity, icon = null)
+                    // Reserve space for each drug and the condition even with long names.
+                    val names = state.drugNames.filter { it.isNotBlank() }
+                    names.forEachIndexed { index, name ->
+                        if (index > 0) {
+                            Text(
+                                text = "+",
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
+                                maxLines = 1,
+                            )
+                        }
                         Text(
-                            text = trailing,
+                            text = name,
                             style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.SemiBold,
+                            color = AutamedicaTokens.Colors.TextPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                    if (state.condition.isNotBlank()) {
+                        Text(
+                            text = if (names.isEmpty()) state.condition else "· ${state.condition}",
+                            style = AutamedicaTokens.Typography.Caption,
                             color = AutamedicaTokens.Colors.TextSecondary,
                             maxLines = 1,
                             softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(if (names.size > 1) 1f else 1.5f),
                         )
                     }
                     Icon(
-                        imageVector = if (state.expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        imageVector = Icons.Rounded.ExpandMore,
                         contentDescription = state.expandContentDescription,
                         tint = AutamedicaTokens.Colors.TextSecondary,
                         modifier = Modifier.size(16.dp),
                     )
-                }
-                if (detailContent != null) {
-                    AuExpandableContent(
-                        visible = state.expanded,
-                        label = "VademecumRamExpand",
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            content = detailContent,
-                        )
-                    }
                 }
             }
         }

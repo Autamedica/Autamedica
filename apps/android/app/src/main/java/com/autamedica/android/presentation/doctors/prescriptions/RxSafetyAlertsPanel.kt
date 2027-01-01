@@ -95,7 +95,6 @@ import com.autamedica.android.presentation.common.AuFilterChip
 import com.autamedica.android.presentation.common.AuFilterChipAccent
 import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.AuTextField
-import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import com.autamedica.android.presentation.common.StickySubmitBar
 import com.autamedica.android.presentation.common.StickySubmitVariant
 import com.autamedica.android.presentation.common.VademecumCard
@@ -151,7 +150,6 @@ fun RxInlineInteractionAlertsSection(
             uiState.lastDrugReplacement != null
         )
 
-    var toggledCardIds by remember(alertsModel) { mutableStateOf<Set<String>>(emptySet()) }
     val replacementScope = rememberCoroutineScope()
     var pendingReplacement by remember(uiState.evaluationGeneration, eval) {
         mutableStateOf<SafetyAlertSuggestion?>(null)
@@ -204,23 +202,9 @@ fun RxInlineInteractionAlertsSection(
                 }
 
                 alertsModel.cards.forEach { card ->
-                    val isExpanded = if (card.kind.isDefaultExpandedAlert()) {
-                        card.id !in toggledCardIds
-                    } else {
-                        card.id in toggledCardIds
-                    }
-                    val replaceableSuggestion = card.suggestions.firstOrNull { uiState.canReplaceDrug(it) }
                     SafetyAlertCardView(
                         card = card,
-                        isExpanded = isExpanded,
-                        replaceableSuggestion = replaceableSuggestion,
-                        onToggleExpand = {
-                            toggledCardIds = if (card.id in toggledCardIds) {
-                                toggledCardIds - card.id
-                            } else {
-                                toggledCardIds + card.id
-                            }
-                        },
+                        canReplaceDrug = uiState::canReplaceDrug,
                         onRequestReplacement = { suggestion ->
                             pendingReplacement = suggestion
                         },
@@ -229,16 +213,7 @@ fun RxInlineInteractionAlertsSection(
 
                 if (eval.overallDecision.isBlockingOrRequiresOverride) {
                     val showOverrideField = overrideEditorExpanded || uiState.safetyOverrideReason.isNotBlank()
-                    val blockingTitles = remember(alertsModel) {
-                        val primary = alertsModel.cards
-                            .filter { it.kind == SafetyAlertKind.CONTRAINDICATED || it.kind == SafetyAlertKind.MAJOR }
-                            .map { it.title }
-                        primary.ifEmpty {
-                            alertsModel.cards
-                                .filter { it.kind == SafetyAlertKind.DUPLICATION }
-                                .map { it.title }
-                        }
-                    }
+                    val blockingSummary = requiredBySummary(alertsModel.counts)
                     LaunchedEffect(showOverrideField) {
                         if (showOverrideField && uiState.safetyOverrideReason.isBlank()) {
                             runCatching {
@@ -259,12 +234,9 @@ fun RxInlineInteractionAlertsSection(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
-                                if (blockingTitles.isNotEmpty()) {
+                                if (blockingSummary.isNotEmpty()) {
                                     Text(
-                                        text = stringResource(
-                                            R.string.rx_alerts_required_by,
-                                            blockingTitles.joinToString(" · "),
-                                        ),
+                                        text = blockingSummary,
                                         style = AutamedicaTokens.Typography.Caption,
                                         color = AutamedicaTokens.Colors.TextSecondary,
                                         maxLines = 2,
@@ -289,12 +261,9 @@ fun RxInlineInteractionAlertsSection(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
-                                if (blockingTitles.isNotEmpty()) {
+                                if (blockingSummary.isNotEmpty()) {
                                     Text(
-                                        text = stringResource(
-                                            R.string.rx_alerts_required_by,
-                                            blockingTitles.joinToString(" · "),
-                                        ),
+                                        text = blockingSummary,
                                         style = AutamedicaTokens.Typography.Caption,
                                         color = AutamedicaTokens.Colors.DangerText,
                                         fontWeight = FontWeight.SemiBold,
@@ -688,7 +657,6 @@ fun RxSafetyAlertsPanel(
     }
 
     var selectedKind by remember { mutableStateOf<SafetyAlertKind?>(null) }
-    var toggledCardIds by remember(alertsModel) { mutableStateOf<Set<String>>(emptySet()) }
     val replacementScope = rememberCoroutineScope()
     var pendingReplacement by remember(uiState.evaluationGeneration, eval) {
         mutableStateOf<SafetyAlertSuggestion?>(null)
@@ -817,39 +785,15 @@ fun RxSafetyAlertsPanel(
                         counts = alertsModel.counts,
                         selectedKind = selectedKind,
                         onSelectKind = { kind ->
-                            val next = if (kind != null && selectedKind == kind) null else kind
-                            selectedKind = next
-                            val filtered = alertsModel.cardsFor(next)
-                            if (filtered.size == 1) {
-                                val single = filtered.single()
-                                toggledCardIds = if (single.kind.isDefaultExpandedAlert()) {
-                                    toggledCardIds - single.id
-                                } else {
-                                    toggledCardIds + single.id
-                                }
-                            }
+                            selectedKind = if (selectedKind == kind) null else kind
                         },
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                         visibleCards.forEach { card ->
-                            val isExpanded = if (card.kind.isDefaultExpandedAlert()) {
-                                card.id !in toggledCardIds
-                            } else {
-                                card.id in toggledCardIds
-                            }
-                            val replaceableSuggestion = card.suggestions.firstOrNull { uiState.canReplaceDrug(it) }
                             SafetyAlertCardView(
                                 card = card,
-                                isExpanded = isExpanded,
-                                replaceableSuggestion = replaceableSuggestion,
-                                onToggleExpand = {
-                                    toggledCardIds = if (card.id in toggledCardIds) {
-                                        toggledCardIds - card.id
-                                    } else {
-                                        toggledCardIds + card.id
-                                    }
-                                },
+                                canReplaceDrug = uiState::canReplaceDrug,
                                 onRequestReplacement = { suggestion ->
                                     pendingReplacement = suggestion
                                 },
@@ -860,16 +804,7 @@ fun RxSafetyAlertsPanel(
 
                 if (eval.overallDecision.isBlockingOrRequiresOverride) {
                     val showOverrideField = overrideEditorExpanded || uiState.safetyOverrideReason.isNotBlank()
-                    val blockingTitles = remember(alertsModel) {
-                        val primary = alertsModel.cards
-                            .filter { it.kind == SafetyAlertKind.CONTRAINDICATED || it.kind == SafetyAlertKind.MAJOR }
-                            .map { it.title }
-                        primary.ifEmpty {
-                            alertsModel.cards
-                                .filter { it.kind == SafetyAlertKind.DUPLICATION }
-                                .map { it.title }
-                        }
-                    }
+                    val blockingSummary = requiredBySummary(alertsModel.counts)
                     LaunchedEffect(showOverrideField) {
                         if (showOverrideField && uiState.safetyOverrideReason.isBlank()) {
                             runCatching {
@@ -890,12 +825,9 @@ fun RxSafetyAlertsPanel(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
-                                if (blockingTitles.isNotEmpty()) {
+                                if (blockingSummary.isNotEmpty()) {
                                     Text(
-                                        text = stringResource(
-                                            R.string.rx_alerts_required_by,
-                                            blockingTitles.joinToString(" · "),
-                                        ),
+                                        text = blockingSummary,
                                         style = AutamedicaTokens.Typography.Caption,
                                         color = AutamedicaTokens.Colors.TextSecondary,
                                         maxLines = 2,
@@ -920,12 +852,9 @@ fun RxSafetyAlertsPanel(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
-                                if (blockingTitles.isNotEmpty()) {
+                                if (blockingSummary.isNotEmpty()) {
                                     Text(
-                                        text = stringResource(
-                                            R.string.rx_alerts_required_by,
-                                            blockingTitles.joinToString(" · "),
-                                        ),
+                                        text = blockingSummary,
                                         style = AutamedicaTokens.Typography.Caption,
                                         color = AutamedicaTokens.Colors.DangerText,
                                         fontWeight = FontWeight.SemiBold,
@@ -2154,32 +2083,42 @@ private fun SummaryFilterChip(
     }
 }
 
+/** Identify why justification is required without listing the pairs a second time. */
+@Composable
+private fun requiredBySummary(counts: SafetyAlertCounts): String {
+    val reasons = buildList {
+        if (counts.contraindicated > 0) {
+            add(pluralStringResource(R.plurals.rx_alerts_part_contraindicated, counts.contraindicated, counts.contraindicated))
+        }
+        if (counts.major > 0) {
+            add(pluralStringResource(R.plurals.rx_alerts_part_major, counts.major, counts.major))
+        }
+        if (isEmpty() && counts.duplication > 0) {
+            add(pluralStringResource(R.plurals.rx_alerts_chip_duplication, counts.duplication, counts.duplication))
+        }
+    }
+    return if (reasons.isEmpty()) "" else stringResource(R.string.rx_alerts_required_by, reasons.joinToString(" · "))
+}
+
 @Composable
 private fun SafetyAlertCardView(
     card: SafetyAlertCard,
-    isExpanded: Boolean,
-    replaceableSuggestion: SafetyAlertSuggestion?,
-    onToggleExpand: () -> Unit,
+    canReplaceDrug: (SafetyAlertSuggestion) -> Boolean,
     onRequestReplacement: (SafetyAlertSuggestion) -> Unit,
 ) {
+    // Expansion belongs to this row, even when two rules share a pair or an identifier.
+    var expanded by remember(card) { mutableStateOf(false) }
     val severityLevel = card.actionLabel.toSeverityBadgeLevel()
     val severityLabel = stringResource(card.actionLabel.labelRes())
-    val inlineCondition = card.inlineCondition.ifBlank { card.title }
-
-    if (card.kind.isCompactRowAlert() && !isExpanded) {
-        val compactText = listOf(card.title, inlineCondition)
-            .filter { it.isNotBlank() }
-            .distinct()
-            .joinToString(" · ")
+    if (!expanded) {
         VademecumCard(
-            state = VademecumCardState.RamCollapsed(
-                summaryText = compactText,
-                trailingLabel = stringResource(R.string.rx_alerts_adr_view_action),
+            state = VademecumCardState.Collapsed(
+                severity = severityLevel,
+                severityLabel = severityLabel,
+                drugNames = card.drugNames,
+                condition = card.rowCondition(severityLabel),
                 expandContentDescription = stringResource(R.string.rx_alerts_show_detail),
-                expanded = false,
-                leadingSeverity = severityLevel,
-                leadingSeverityLabel = severityLabel,
-                onToggleExpand = onToggleExpand,
+                onToggleExpand = { expanded = true },
             ),
         )
         return
@@ -2188,134 +2127,74 @@ private fun SafetyAlertCardView(
     val isBlockingAlert = card.actionLabel.isBlocking ||
         card.kind == SafetyAlertKind.CONTRAINDICATED ||
         card.kind == SafetyAlertKind.MAJOR
-    val summaryLine = if (isExpanded) {
-        listOf(card.title, card.detailConsequence).filter { it.isNotBlank() }.joinToString(" — ")
-    } else {
-        listOf(card.title, card.what).filter { it.isNotBlank() }.joinToString(" — ")
-    }
-    val conductLabel = if (isExpanded) {
-        card.detailAction.takeIf { it.isNotBlank() }?.let {
-            stringResource(R.string.rx_alerts_action_prefix, it)
-        }
-    } else {
-        null
-    }
-    val hasMoreDetail = card.detailConsequence != card.what ||
-        card.detailAction != card.action ||
-        card.detailAction.isNotBlank() ||
-        !card.detailAdjustment.isNullOrBlank() ||
-        card.duplicationNotes.isNotEmpty() ||
-        card.sourceLines.isNotEmpty() ||
-        card.kind.isCompactRowAlert()
-
+    val detail = card.expandedDetail()
     VademecumCard(
         state = VademecumCardState.Blocking(
             severity = severityLevel,
             severityLabel = severityLabel,
-            pairTitle = inlineCondition,
-            riskSummary = summaryLine,
-            conductText = conductLabel,
-            primaryActionLabel = replaceableSuggestion?.let {
-                stringResource(R.string.rx_alerts_swap_to_alternative, it.alternativeName)
+            pairTitle = card.title,
+            riskSummary = detail.risk,
+            conductText = detail.conduct.takeIf { it.isNotBlank() }?.let {
+                stringResource(R.string.rx_alerts_action_prefix, it)
             },
-            primaryActionContentDescription = replaceableSuggestion?.let {
-                stringResource(
-                    R.string.rx_alerts_apply_button,
-                    it.problematicName,
-                    it.alternativeName,
-                )
-            },
-            primaryActionIcon = Icons.Rounded.SwapHoriz,
-            primaryActionVariant = if (isBlockingAlert) {
-                AuButtonVariant.DANGER_SOLID
-            } else {
-                AuButtonVariant.PRIMARY_RECEITA
-            },
-            onPrimaryAction = replaceableSuggestion?.let { sug -> { onRequestReplacement(sug) } },
-            maxSummaryLines = if (isExpanded) Int.MAX_VALUE else 2,
-            maxConductLines = if (isExpanded) Int.MAX_VALUE else 2,
+            maxSummaryLines = Int.MAX_VALUE,
+            maxConductLines = Int.MAX_VALUE,
         ),
-        headerExtraContent = if (card.duplicationNotes.isNotEmpty() && card.kind != SafetyAlertKind.DUPLICATION) {
-            {
-                Surface(
-                    shape = AutamedicaTokens.Shapes.Tag,
-                    color = AutamedicaTokens.Colors.SurfaceMuted,
-                    border = BorderStroke(
-                        AutamedicaTokens.Sizing.BorderHairline,
-                        AutamedicaTokens.Colors.BorderStrong,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(R.string.rx_alerts_duplication_tag),
-                        style = AutamedicaTokens.Typography.Caption,
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
-                    )
-                }
+        detailContent = {
+            detail.adjustment?.let { adjustment ->
+                Text(
+                    text = stringResource(R.string.rx_alerts_detail_adjustment, adjustment),
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
+                )
             }
-        } else {
-            null
+            if (card.sourceLines.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.rx_alerts_source, card.sourceLines.joinToString("; ")),
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextMuted,
+                )
+            }
+            card.suggestions.filter(canReplaceDrug).forEach { suggestion ->
+                val description = stringResource(
+                    R.string.rx_alerts_apply_button,
+                    suggestion.problematicName,
+                    suggestion.alternativeName,
+                )
+                AuButton(
+                    text = stringResource(R.string.rx_alerts_swap_to_alternative, suggestion.alternativeName),
+                    onClick = { onRequestReplacement(suggestion) },
+                    leadingIcon = Icons.Rounded.SwapHoriz,
+                    variant = if (isBlockingAlert) AuButtonVariant.DANGER_SOLID else AuButtonVariant.PRIMARY_RECEITA,
+                    modifier = Modifier.semantics { contentDescription = description },
+                )
+            }
         },
-        detailContent = if (isExpanded) {
-            {
-                card.detailAdjustment?.takeIf { it.isNotBlank() }?.let { adj ->
-                    Text(
-                        text = stringResource(R.string.rx_alerts_detail_adjustment, adj),
-                        style = AutamedicaTokens.Typography.Caption,
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                    )
-                }
-                card.duplicationNotes.forEach { dupNote ->
-                    Text(
-                        text = "• $dupNote",
-                        style = AutamedicaTokens.Typography.Caption,
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                    )
-                }
-                if (card.sourceLines.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.rx_alerts_source, card.sourceLines.joinToString("; ")),
-                        style = AutamedicaTokens.Typography.Caption,
-                        color = AutamedicaTokens.Colors.TextMuted,
-                    )
-                }
+        footerExtraContent = {
+            TextButton(
+                onClick = { expanded = false },
+                modifier = Modifier.minimumInteractiveComponentSize(),
+                contentPadding = PaddingValues(
+                    horizontal = AutamedicaTokens.Spacing.Xs,
+                    vertical = AutamedicaTokens.Spacing.Xxs,
+                ),
+            ) {
+                Text(
+                    text = stringResource(R.string.rx_alerts_hide_detail),
+                    style = AutamedicaTokens.Typography.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AutamedicaTokens.Colors.TextSecondary,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(Modifier.width(AutamedicaTokens.Spacing.Xxs))
+                Icon(
+                    imageVector = Icons.Rounded.ExpandLess,
+                    contentDescription = null,
+                    tint = AutamedicaTokens.Colors.TextSecondary,
+                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                )
             }
-        } else {
-            null
-        },
-        footerExtraContent = if (hasMoreDetail) {
-            {
-                TextButton(
-                    onClick = onToggleExpand,
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                    contentPadding = PaddingValues(
-                        horizontal = AutamedicaTokens.Spacing.Xs,
-                        vertical = AutamedicaTokens.Spacing.Xxs,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (isExpanded) R.string.rx_alerts_hide_detail else R.string.rx_alerts_show_detail,
-                        ),
-                        style = AutamedicaTokens.Typography.Caption,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                    Spacer(Modifier.width(AutamedicaTokens.Spacing.Xxs))
-                    Icon(
-                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        tint = AutamedicaTokens.Colors.TextSecondary,
-                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                    )
-                }
-            }
-        } else {
-            null
         },
     )
 }

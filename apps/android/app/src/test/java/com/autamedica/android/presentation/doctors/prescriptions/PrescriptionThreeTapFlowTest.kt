@@ -452,9 +452,27 @@ class PrescriptionThreeTapFlowTest {
         assertThat(screenSrc).doesNotContain("RxSafetyAlertsPanel(")
 
         assertThat(safetySrc).contains("card.actionLabel.labelRes()")
-        assertThat(safetySrc).contains("card.inlineCondition")
+        assertThat(safetySrc).contains("card.rowCondition(severityLabel)")
         assertThat(safetySrc).contains("R.string.rx_alerts_swap_to_alternative")
         assertThat(safetySrc).contains("evaluatePrescriptionReadiness(")
+    }
+
+    @Test
+    fun `every prescription alert starts in a single row and reveals detail only on tap`() {
+        val view = File(androidMainDir, "presentation/doctors/prescriptions/RxSafetyAlertsPanel.kt")
+            .readText().substringAfter("private fun SafetyAlertCardView(").substringBefore("private fun DrugReplacementUndoBanner(")
+        assertThat(view).contains("remember(card) { mutableStateOf(false) }")
+        val collapsed = view.substringAfter("if (!expanded)").substringBefore("return")
+        assertThat(collapsed).contains("VademecumCardState.Collapsed(")
+        assertThat(collapsed).contains("drugNames = card.drugNames")
+        assertThat(collapsed).contains("onToggleExpand = { expanded = true }")
+        assertThat(collapsed).doesNotContain("card.expandedDetail()")
+        assertThat(collapsed).doesNotContain("rx_alerts_swap_to_alternative")
+        val expanded = view.substringAfter("return")
+        assertThat(expanded).contains("pairTitle = card.title")
+        assertThat(expanded).contains("card.expandedDetail()")
+        assertThat(expanded).doesNotContain("card.rowCondition(")
+        assertThat(expanded).contains("card.suggestions.filter(canReplaceDrug)")
     }
 
     private fun interaction(
