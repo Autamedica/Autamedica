@@ -15,21 +15,22 @@ import org.junit.Test
 class DoctorDailyUxHelpersTest {
 
     @Test
-    fun `only CONTRAINDICATED and MAJOR cards default to expanded`() {
-        assertThat(SafetyAlertKind.CONTRAINDICATED.isDefaultExpandedAlert()).isTrue()
-        assertThat(SafetyAlertKind.MAJOR.isDefaultExpandedAlert()).isTrue()
-        assertThat(SafetyAlertKind.MODERATE.isDefaultExpandedAlert()).isFalse()
-        assertThat(SafetyAlertKind.DUPLICATION.isDefaultExpandedAlert()).isFalse()
-        assertThat(SafetyAlertKind.ADR.isDefaultExpandedAlert()).isFalse()
-    }
-
-    @Test
-    fun `only ADR alerts render as compact single-line rows when collapsed`() {
-        assertThat(SafetyAlertKind.ADR.isCompactRowAlert()).isTrue()
-        assertThat(SafetyAlertKind.CONTRAINDICATED.isCompactRowAlert()).isFalse()
-        assertThat(SafetyAlertKind.MAJOR.isCompactRowAlert()).isFalse()
-        assertThat(SafetyAlertKind.MODERATE.isCompactRowAlert()).isFalse()
-        assertThat(SafetyAlertKind.DUPLICATION.isCompactRowAlert()).isFalse()
+    fun `all kinds prefer a structured condition to a preview of the conduct`() {
+        SafetyAlertKind.entries.forEach { kind ->
+            val card = SafetyAlertCard(
+                id = kind.name,
+                kind = kind,
+                drugNames = listOf("Enalapril"),
+                condition = "Hiperkalemia",
+                detailConsequence = "Hiperkalemia",
+                detailAction = "Conducta completa.",
+                inlineCondition = "Conducta completa.",
+            )
+            assertThat(card.rowCondition("EVITAR")).isEqualTo("Hiperkalemia")
+            assertThat(card.title).isEqualTo("Enalapril · Hiperkalemia")
+            assertThat(card.expandedDetail().risk).isEmpty()
+            assertThat(card.expandedDetail().conduct).isEqualTo("Conducta completa.")
+        }
     }
 
     @Test

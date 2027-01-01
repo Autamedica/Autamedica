@@ -6,13 +6,16 @@ import com.autamedica.android.domain.model.GuardiaInteractionAlert
 import com.autamedica.android.domain.model.GuardiaJustifiedAlternative
 import com.autamedica.android.domain.model.GuardiaRedFlagAdr
 import com.autamedica.android.domain.model.RegimenEvaluationResult
+import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import com.google.common.truth.Truth.assertThat
-import org.junit.Test
+import java.io.File
 import java.util.Locale
+import org.junit.Test
 
 class SafetyAlertsModelTest {
 
     private val ptBr: Locale = Locale.forLanguageTag("pt-BR")
+    private val esAr: Locale = Locale.forLanguageTag("es-AR")
 
     private fun screenshotScenario(): RegimenEvaluationResult = RegimenEvaluationResult(
         interactions = listOf(
@@ -163,27 +166,28 @@ class SafetyAlertsModelTest {
     }
 
     @Test
-    fun `groups the screenshot scenario into 4 cards with summary counts`() {
+    fun `counts every distinct alert in the screenshot scenario`() {
         val model = SafetyAlertsModel.from(screenshotScenario(), ptBr)
 
         assertThat(model.counts.major).isEqualTo(1)
         assertThat(model.counts.contraindicated).isEqualTo(1)
         assertThat(model.counts.duplication).isEqualTo(1)
         assertThat(model.counts.adr).isEqualTo(2)
-        // interaction (+ merged NSAID duplication), contraindication, 2 grouped ADR
-        assertThat(model.cards).hasSize(4)
+        assertThat(model.cards).hasSize(5)
+        assertThat(model.counts.total).isEqualTo(model.cards.size)
         assertThat(model.cards.first().kind).isEqualTo(SafetyAlertKind.CONTRAINDICATED)
     }
 
     @Test
-    fun `duplication of the same pair is merged into the interaction card`() {
+    fun `a duplication remains visible alongside an interaction for the same pair`() {
         val model = SafetyAlertsModel.from(screenshotScenario(), ptBr)
-        val interaction = model.cards.first { it.kind == SafetyAlertKind.MAJOR }
-
-        assertThat(interaction.includes).contains(SafetyAlertKind.DUPLICATION)
-        assertThat(interaction.duplicationNotes).hasSize(1)
-        assertThat(model.cardsFor(SafetyAlertKind.DUPLICATION)).containsExactly(interaction)
-        assertThat(model.cards.none { it.kind == SafetyAlertKind.DUPLICATION }).isTrue()
+        val interaction = model.cardsFor(SafetyAlertKind.MAJOR).single()
+        val duplication = model.cardsFor(SafetyAlertKind.DUPLICATION).single()
+        assertThat(duplication.drugNames).containsExactlyElementsIn(interaction.drugNames)
+        assertThat(duplication.rowCondition("EVITAR")).isEqualTo("AINE")
+        assertThat(duplication.expandedDetail().risk).contains("Verifique")
+        assertThat(duplication.expandedDetail().risk).doesNotContain(duplication.identity)
+        assertThat(duplication.suggestions).isEmpty()
     }
 
     @Test
@@ -200,8 +204,8 @@ class SafetyAlertsModelTest {
     fun `visible text has no internal book references nor spanish leftovers in pt-BR`() {
         val model = SafetyAlertsModel.from(screenshotScenario(), ptBr)
         val visible = model.cards.flatMap {
-            listOf(it.title, it.what, it.action, it.detailConsequence, it.detailAction) +
-                it.duplicationNotes + listOfNotNull(it.detailAdjustment)
+            val detail = it.expandedDetail()
+            listOfNotNull(it.title, it.rowCondition(""), detail.risk, detail.conduct, detail.adjustment)
         }.joinToString("\n")
 
         assertThat(visible).doesNotContain("Cuadro")
@@ -239,6 +243,147 @@ class SafetyAlertsModelTest {
 
         assertThat(interaction.what).doesNotContain("sangramento")
         assertThat(interaction.detailConsequence).contains("sangramento")
+    }
+
+    @Test
+    fun `enalapril plus ibuprofen replaces the preview with full risk and a single conduct`() {
+        val base = screenshotScenario()
+        val interaction = base.interactions.single().copy(
+            interactionId = "INT-CH42-043",
+            leftDrugId = "DRG-ENALAPRIL",
+            leftInnEs = "Enalapril",
+            clinicalConsequence = "Ibuprofeno (AINE propiónico no selectivo): Atenuación del efecto antihipertensivo del IECA " +
+                "y riesgo sinérgico de lesión renal aguda (IRA prerrenal) e hiperkalemia potencialmente grave.",
+            actionNow = "Evitar uso prolongado o altas dosis en guardia; preferir paracetamol si solo requiere analgesia no inflamatoria. " +
+                "Si es imprescindible, hidratar, limitar a días mínimos y evitar triple asociación con diurético.",
+            sourcePages = "pp. 1552, 1556, 1567",
+        )
+        val alternative = ibuprofenAlternative.copy(triggerCode = interaction.interactionId)
+        val evaluation = base.copy(
+            interactions = listOf(interaction),
+            verifiedAlternatives = listOf(alternative),
+            justifiedAlternatives = listOf(alternative),
+        )
+        val card = SafetyAlertsModel.from(evaluation, esAr).cardsFor(SafetyAlertKind.MAJOR).single()
+        assertThat(card.actionLabel).isEqualTo(SafetyActionLabel.EVITAR)
+        assertThat(card.title).isEqualTo("Enalapril + Ibuprofeno")
+        assertThat(card.rowCondition("EVITAR")).isEqualTo("uso prolongado o altas dosis en guardia")
+        val detail = card.expandedDetail()
+        assertThat(detail.risk).isEqualTo(interaction.clinicalConsequence)
+        assertThat(detail.conduct).isEqualTo(interaction.actionNow)
+        assertThat(detail.adjustment).isNull()
+        assertThat(card.sourceLines).containsExactly("cap. 42 · pp. 1552, 1556, 1567")
+        assertThat(card.suggestions.single().alternativeDrugId).isEqualTo("DRG-PARACETAMOL")
+    }
+
+    @Test
+    fun `two risks with the same pair and identical preview stay independently readable`() {
+        val first = screenshotScenario().interactions.single()
+        val second = first.copy(
+            interactionId = "INT-TEST-002",
+            clinicalConsequence = "Otro riesgo.",
+            sourcePages = "p. 1552",
+        )
+        val evaluation = RegimenEvaluationResult(interactions = listOf(first, second))
+        val cards = SafetyAlertsModel.from(evaluation, esAr).cards
+        assertThat(cards).hasSize(2)
+        assertThat(cards.first().rowCondition("EVITAR")).isEqualTo(cards.last().rowCondition("EVITAR"))
+        assertThat(cards.first().expandedDetail().risk).contains("hemorragia")
+        assertThat(cards.last().expandedDetail().risk).isEqualTo(second.clinicalConsequence)
+        assertThat(cards.last().sourceLines).containsExactly("cap. 42 · p. 1552")
+    }
+
+    @Test
+    fun `repeated leading sentences disappear without losing different tails or doses`() {
+        val context = screenshotScenario().patientContextAlerts.single().copy(
+            clinicalConsequence = "Hepatopatía crónica grave. Riesgo de sangrado.",
+            actionNow = "Ajustar la dosis. Control en 24 h.",
+            doseAdjustmentRule = "Ajustar la dosis. Control en 48 h.",
+        )
+        val evaluation = RegimenEvaluationResult(patientContextAlerts = listOf(context))
+        val card = SafetyAlertsModel.from(evaluation, esAr).cards.single()
+        assertThat(card.rowCondition("NO DAR")).isEqualTo("Hepatopatía crónica grave")
+        val detail = card.expandedDetail()
+        assertThat(detail.risk).isEqualTo("Riesgo de sangrado.")
+        assertThat(detail.conduct).isEqualTo("Ajustar la dosis. Control en 24 h.")
+        assertThat(detail.adjustment).isEqualTo("Control en 48 h.")
+        assertThat(card.copy(detailAdjustment = context.actionNow).expandedDetail().adjustment).isNull()
+    }
+
+    @Test
+    fun `hyperkalemia is the condition only and an immediate ADR adds no emission gate`() {
+        val adr = GuardiaRedFlagAdr(
+            "ADR-CH30-002", "candidate", "DRG-ENALAPRIL", "Enalapril", "Renal",
+            "Hiperkalemia y lesión renal aguda hemodinámica", "red_flag_stop_immediately",
+            "Suspender IECA ante hiperkalemia grave o elevación aguda significativa de creatinina.",
+        )
+        val evaluation = RegimenEvaluationResult(guardiaRedFlagAdrs = listOf(adr))
+        for (locale in listOf(esAr, ptBr)) {
+            val model = SafetyAlertsModel.from(evaluation, locale)
+            val card = model.cards.single()
+            val reaction = if (locale == ptBr) "Hipercalemia e lesão renal aguda hemodinâmica" else adr.reactionNameEs
+            assertThat(card.rowCondition("EVITAR")).isEqualTo(reaction)
+            assertThat(card.title).isEqualTo("Enalapril · $reaction")
+            assertThat(card.expandedDetail().risk).isEmpty()
+            assertThat(card.expandedDetail().conduct).startsWith("Suspender IECA")
+            assertThat(card.actionLabel).isEqualTo(SafetyActionLabel.EVITAR)
+            assertThat(card.actionLabel.toSeverityBadgeLevel()).isEqualTo(SeverityBadgeLevel.MAJOR)
+            assertThat(model.counts.blocking).isEqualTo(0)
+            assertThat(hasNoDarAlert(evaluation, locale)).isFalse()
+        }
+    }
+
+    @Test
+    fun `same title cannot merge distinct ids tiers or instructions and tier precedes prose`() {
+        val adr = screenshotScenario().guardiaRedFlagAdrs.first().copy(
+            adrId = "ADR-1", guardiaAlertTier = "serious_monitor", actionNow = "Control clínico.",
+        )
+        val urgent = adr.copy(guardiaAlertTier = " RED_FLAG_STOP_IMMEDIATELY ")
+        val records = listOf(
+            adr, adr.copy(adrId = "ADR-2"), urgent,
+            urgent.copy(actionNow = "Control clínico. Ajustar la dosis."),
+            urgent.copy(actionNow = "Separar horarios. Sin efecto."),
+        )
+        val cards = SafetyAlertsModel.from(RegimenEvaluationResult(guardiaRedFlagAdrs = records), esAr).cards
+        assertThat(cards).hasSize(records.size)
+        assertThat(cards.first().actionLabel).isEqualTo(SafetyActionLabel.VIGILAR)
+        assertThat(cards.drop(2).map { it.actionLabel }.distinct()).containsExactly(SafetyActionLabel.EVITAR)
+        assertThat(cards.map { it.expandedDetail().conduct }).containsExactlyElementsIn(records.map { it.actionNow }).inOrder()
+    }
+
+    @Test
+    fun `every immediate reaction in the versioned catalog gets an urgent badge`() {
+        // Read only the generated one-line INSERTs. No database or SQL execution.
+        val seed = generateSequence(File(".").absoluteFile) { it.parentFile }
+            .map { it.resolve("supabase/seed_clinical_vademecum.sql") }
+            .first { it.isFile }
+        val literal = Regex("""'[^']*(?:''[^']*)*'|\bNULL\b""")
+        fun unquote(value: String) = value.removeSurrounding("'").replace("''", "'")
+        val records = seed.useLines { lines ->
+            lines.filter { it.startsWith("INSERT INTO public.vademecum_adverse_reactions ") }.map { line ->
+                // The first nine fields precede the text array. action_now follows it.
+                val fields = literal.findAll(line.substringAfter(" VALUES (")).take(9).map { unquote(it.value) }.toList()
+                val target = if (fields[4] == "NULL") fields[5] else fields[4]
+                val action = checkNotNull(literal.find(line.substringAfter("::text[], ")))
+                GuardiaRedFlagAdr(
+                    adrId = fields[0], regimenRole = "candidate", targetDrugId = target, targetInnEs = target,
+                    organSystem = fields[6], reactionNameEs = fields[7], guardiaAlertTier = fields[8],
+                    actionNow = unquote(action.value),
+                )
+            }.toList()
+        }
+        assertThat(records.size).isAtLeast(490)
+        val evaluation = RegimenEvaluationResult(guardiaRedFlagAdrs = records)
+        val cards = SafetyAlertsModel.from(evaluation, esAr).cards
+        assertThat(cards).hasSize(records.size)
+        val byTier = records.zip(cards).groupBy { (record, _) -> record.guardiaAlertTier }
+        val immediate = byTier.getValue("red_flag_stop_immediately")
+        assertThat(immediate.size).isAtLeast(237)
+        assertThat(immediate.filter { (_, card) -> card.actionLabel != SafetyActionLabel.EVITAR }.map { it.first.adrId })
+            .isEmpty()
+        byTier.forEach { (tier, entries) ->
+            println("$tier (${entries.size}): ${entries.groupingBy { it.second.actionLabel }.eachCount()}")
+        }
     }
 
     @Test
@@ -293,7 +438,7 @@ class SafetyAlertsModelTest {
     }
 
     @Test
-    fun `duplicate ADRs merge across drugs before enforcing the 3-card cap`() {
+    fun `identical ADRs group across drugs without hiding a fourth reaction`() {
         val eval = RegimenEvaluationResult(
             guardiaRedFlagAdrs = listOf(
                 GuardiaRedFlagAdr("ADR-CH42-001", "candidate", "DRG-AAS", "Ácido acetilsalicílico", "gi", "Úlcera", "major", "Suspender"),
@@ -306,9 +451,10 @@ class SafetyAlertsModelTest {
 
         val model = SafetyAlertsModel.from(eval, ptBr)
 
-        assertThat(model.counts.adr).isEqualTo(3)
-        assertThat(model.cards).hasSize(3)
+        assertThat(model.counts.adr).isEqualTo(4)
+        assertThat(model.cards).hasSize(4)
         assertThat(model.cards.first().drugNames).containsExactly("Ácido acetilsalicílico", "Ibuprofeno")
+        assertThat(model.cards.last().condition).contains("Hipercalemia")
     }
 
     @Test

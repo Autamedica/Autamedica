@@ -4,8 +4,6 @@ import androidx.annotation.StringRes
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.ClinicalSeverity
 import com.autamedica.android.domain.model.GuardiaContextAlert
-import com.autamedica.android.domain.model.GuardiaDuplicationAlert
-import com.autamedica.android.domain.model.GuardiaInteractionAlert
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.RegimenEvaluationResult
 import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
@@ -47,12 +45,6 @@ enum class SafetyActionLabel {
     val isBlocking: Boolean
         get() = this == NO_DAR || this == EVITAR
 }
-
-fun SafetyAlertKind.isDefaultExpandedAlert(): Boolean =
-    this == SafetyAlertKind.CONTRAINDICATED || this == SafetyAlertKind.MAJOR
-
-fun SafetyAlertKind.isCompactRowAlert(): Boolean =
-    this == SafetyAlertKind.ADR
 
 fun buildClinicalContextSummaryParts(
     context: GuardiaPatientContextInput,
@@ -103,33 +95,65 @@ data class SafetyAlertSuggestion(
     val triggerCode: String = "",
 )
 
+internal data class SafetyAlertDetail(
+    val risk: String,
+    val conduct: String,
+    val adjustment: String?,
+)
+
 data class SafetyAlertCard(
     val id: String,
-    /** Highest-severity kind of the card. */
     val kind: SafetyAlertKind,
-    /** Every kind the card represents (e.g. an interaction card that absorbed a duplication). */
-    val includes: Set<SafetyAlertKind>,
-    val title: String,
-    /** Line 1: what happens (first sentence of the localized consequence). */
-    val what: String,
-    /** Line 2: what to do (first sentence of the localized conduct). */
-    val action: String,
+    val drugNames: List<String>,
+    /** Explicit context, duplication label or reaction. Interactions have no structured condition. */
+    val condition: String = "",
     /** Full localized consequence, shown on expand. */
     val detailConsequence: String,
     /** Full localized conduct, shown on expand. */
     val detailAction: String,
     val detailAdjustment: String? = null,
-    val duplicationNotes: List<String> = emptyList(),
     val drugIds: List<String> = emptyList(),
-    val drugNames: List<String> = emptyList(),
     val sourceLines: List<String> = emptyList(),
-    val suggestion: SafetyAlertSuggestion? = null,
-    val suggestions: List<SafetyAlertSuggestion> = listOfNotNull(suggestion),
+    val suggestions: List<SafetyAlertSuggestion> = emptyList(),
     /** Approved action label (issue #1431) rendered inline alongside [inlineCondition]. */
     val actionLabel: SafetyActionLabel = SafetyActionLabel.VIGILAR,
     /** Concise single-line clinical condition rendered on the same line as [actionLabel]. */
-    val inlineCondition: String = "",
-)
+    val inlineCondition: String = condition,
+) {
+    val identity = drugNames.filter { it.isNotBlank() }.joinToString(" + ")
+    val title = listOf(identity, condition).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+    val suggestion get() = suggestions.firstOrNull()
+    val what get() = SafetyAlertsModel.firstSentence(detailConsequence)
+
+    // Only the collapsed row needs a preview from prose. Expansion replaces that preview
+    // with the complete clinical fields, including any sentence truncated by the row.
+    fun rowCondition(label: String): String {
+        val preview = condition.ifBlank { inlineCondition }.removePrefix("$identity: ")
+        if (preview.removeSuffix(".").equals(identity, ignoreCase = true)) return ""
+        if (preview.startsWith("$label ", ignoreCase = true) || preview.startsWith("$label: ", ignoreCase = true)) {
+            return preview.drop(label.length).trimStart(':', ' ').substringBefore(';')
+        }
+        return preview
+    }
+
+    internal fun expandedDetail(): SafetyAlertDetail {
+        // Compare whole leading sentences within this card only. Never compare truncated
+        // previews, substrings or fields from different alerts. Keep conduct under its label.
+        val shown = listOf(identity, condition, title).mapTo(mutableSetOf()) { it.removeSuffix(".") }
+        fun distinctText(text: String): String {
+            val sentences = SENTENCE_BREAK.split(text.removePrefix("$identity: ").removePrefix("$condition: "))
+            val remaining = sentences.dropWhile { it.removeSuffix(".") in shown }
+            remaining.forEach { shown += it.removeSuffix(".") }
+            return remaining.joinToString(" ")
+        }
+        val conduct = distinctText(detailAction)
+        val risk = distinctText(detailConsequence)
+        val adjustment = detailAdjustment?.let { distinctText(it) }?.takeIf { it.isNotBlank() }
+        return SafetyAlertDetail(risk, conduct, adjustment)
+    }
+}
+
+private val SENTENCE_BREAK = Regex("""(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])""")
 
 data class SafetyAlertCounts(
     val contraindicated: Int = 0,
@@ -147,28 +171,19 @@ data class SafetyAlertsModel(
     val counts: SafetyAlertCounts,
 ) {
     fun cardsFor(kind: SafetyAlertKind?): List<SafetyAlertCard> =
-        if (kind == null) cards else cards.filter { kind in it.includes }
+        if (kind == null) cards else cards.filter { it.kind == kind }
 
     companion object {
         val EMPTY = SafetyAlertsModel(emptyList(), SafetyAlertCounts())
 
         fun from(evaluation: RegimenEvaluationResult, locale: Locale): SafetyAlertsModel {
             val cards = mutableListOf<SafetyAlertCard>()
-            val usedDuplications = mutableSetOf<Int>()
 
             evaluation.interactions.forEach { inter ->
                 val loc = VademecumGuardiaLocalizer.localizeInteraction(inter, locale)
                 val left = VademecumGuardiaLocalizer.drugName(inter.leftInnEs, locale = locale)
                 val right = VademecumGuardiaLocalizer.drugName(inter.rightInnEs, locale = locale)
                 val kind = kindOf(inter.severityTier)
-                val dupIdx = evaluation.duplicationAlerts.indexOfFirst { dup ->
-                    pairMatches(inter, dup)
-                }.takeIf { it >= 0 && it !in usedDuplications }
-                val dupNotes = dupIdx?.let {
-                    usedDuplications += it
-                    val d = VademecumGuardiaLocalizer.localizeDuplication(evaluation.duplicationAlerts[it], locale)
-                    listOf("${d.label}: ${cleanText(d.message)}")
-                }.orEmpty()
                 val consequence = cleanText(loc.consequence)
                 val action = cleanText(loc.actionNow)
                 val interSuggestions = suggestionsFor(
@@ -193,20 +208,11 @@ data class SafetyAlertsModel(
                 cards += SafetyAlertCard(
                     id = "int:${inter.interactionId}:${inter.leftDrugId}:${inter.rightDrugId}",
                     kind = kind,
-                    includes = buildSet {
-                        add(kind)
-                        if (dupIdx != null) add(SafetyAlertKind.DUPLICATION)
-                    },
-                    title = "$left + $right",
-                    what = firstSentence(consequence),
-                    action = firstSentence(action),
                     detailConsequence = consequence,
                     detailAction = action,
-                    duplicationNotes = dupNotes,
                     drugIds = listOf(inter.leftDrugId, inter.rightDrugId),
                     drugNames = listOf(left, right),
                     sourceLines = sourceLines(inter.sourceChapterId, inter.sourcePages),
-                    suggestion = interSuggestions.firstOrNull(),
                     suggestions = interSuggestions,
                     actionLabel = resolvedActionLabel,
                     inlineCondition = resolvedCondition,
@@ -217,8 +223,8 @@ data class SafetyAlertsModel(
                 cards += contextCard(ctx, evaluation, locale)
             }
 
+            // The same pair can trigger both an interaction and an independent duplication.
             evaluation.duplicationAlerts.forEachIndexed { index, dup ->
-                if (index in usedDuplications) return@forEachIndexed
                 val d = VademecumGuardiaLocalizer.localizeDuplication(dup, locale)
                 val message = cleanText(d.message)
                 val names = listOfNotNull(dup.drugAInnEs, dup.drugBInnEs)
@@ -232,11 +238,12 @@ data class SafetyAlertsModel(
                 cards += SafetyAlertCard(
                     id = "dup:$index:${dup.duplicationType}:${dup.sharedCode}",
                     kind = SafetyAlertKind.DUPLICATION,
-                    includes = setOf(SafetyAlertKind.DUPLICATION),
-                    title = d.label,
-                    what = firstSentence(message),
-                    action = "",
-                    detailConsequence = message,
+                    condition = d.label,
+                    detailConsequence = if (names.size == 2) {
+                        message.replace(" (${names.joinToString(" + ")})", "")
+                    } else {
+                        message
+                    },
                     detailAction = "",
                     drugNames = names,
                     actionLabel = dupActionLabel,
@@ -248,13 +255,10 @@ data class SafetyAlertsModel(
 
             val sorted = cards.sortedBy { it.kind.ordinal }
             val counts = SafetyAlertCounts(
-                contraindicated = evaluation.interactions.count { kindOf(it.severityTier) == SafetyAlertKind.CONTRAINDICATED } +
-                    evaluation.patientContextAlerts.count { kindOf(it.severityTier) == SafetyAlertKind.CONTRAINDICATED },
-                major = evaluation.interactions.count { kindOf(it.severityTier) == SafetyAlertKind.MAJOR } +
-                    evaluation.patientContextAlerts.count { kindOf(it.severityTier) == SafetyAlertKind.MAJOR },
-                moderate = evaluation.interactions.count { kindOf(it.severityTier) == SafetyAlertKind.MODERATE } +
-                    evaluation.patientContextAlerts.count { kindOf(it.severityTier) == SafetyAlertKind.MODERATE },
-                duplication = evaluation.duplicationAlerts.size,
+                contraindicated = sorted.count { it.kind == SafetyAlertKind.CONTRAINDICATED },
+                major = sorted.count { it.kind == SafetyAlertKind.MAJOR },
+                moderate = sorted.count { it.kind == SafetyAlertKind.MODERATE },
+                duplication = sorted.count { it.kind == SafetyAlertKind.DUPLICATION },
                 adr = sorted.count { it.kind == SafetyAlertKind.ADR },
             )
             return SafetyAlertsModel(sorted, counts)
@@ -299,36 +303,30 @@ data class SafetyAlertsModel(
             return SafetyAlertCard(
                 id = "ctx:${ctx.ruleId}:${ctx.targetDrugId}",
                 kind = kind,
-                includes = setOf(kind),
-                title = listOf(cleanText(loc.drugName), condition).filter { it.isNotBlank() }.joinToString(" · "),
-                what = firstSentence(consequence),
-                action = firstSentence(action),
+                condition = condition,
                 detailConsequence = consequence,
                 detailAction = action,
                 detailAdjustment = adjustment,
                 drugIds = listOf(ctx.targetDrugId),
                 drugNames = listOf(cleanText(loc.drugName)),
                 sourceLines = sourceLines(ctx.sourceChapterId, ctx.sourcePages),
-                suggestion = ctxSuggestions.firstOrNull(),
                 suggestions = ctxSuggestions,
                 actionLabel = resolvedActionLabel,
                 inlineCondition = resolvedCondition,
             )
         }
 
-        /** Groups identical reaction + conduct across drugs into a single card before capping. */
+        /** Only the same clinical record can span drugs. Localized prose is not an identifier. */
         private fun adrCards(evaluation: RegimenEvaluationResult, locale: Locale): List<SafetyAlertCard> {
-            val groups = LinkedHashMap<String, MutableList<com.autamedica.android.domain.model.GuardiaRedFlagAdr>>()
-            evaluation.guardiaRedFlagAdrs.forEach { adr ->
-                val loc = VademecumGuardiaLocalizer.localizeAdr(adr, locale)
-                val key = (cleanText(loc.reactionName) + "|" + cleanText(loc.actionNow)).lowercase(Locale.ROOT)
-                groups.getOrPut(key) { mutableListOf() } += adr
+            val groups = evaluation.guardiaRedFlagAdrs.groupBy { adr ->
+                adr.copy(regimenRole = "", targetDrugId = "", targetInnEs = "")
             }
-            return groups.entries.take(MAX_ADR).mapIndexed { index, (_, adrs) ->
-                val locs = adrs.map { VademecumGuardiaLocalizer.localizeAdr(it, locale) }
-                val reaction = cleanText(locs.first().reactionName)
-                val action = cleanText(locs.first().actionNow)
-                val names = locs.map { it.drugName }.distinct()
+            return groups.values.mapIndexed { index, adrs ->
+                val first = adrs.first()
+                val loc = VademecumGuardiaLocalizer.localizeAdr(first, locale)
+                val reaction = cleanText(loc.reactionName)
+                val action = cleanText(loc.actionNow)
+                val names = adrs.map { VademecumGuardiaLocalizer.drugName(it.targetInnEs, locale = locale) }.distinct()
                 // Grouped reactions must retain the original (drug, ADR) pair.
                 val adrSuggestions = adrs.flatMap { adr ->
                     suggestionsFor(evaluation, listOf(adr.targetDrugId), adr.adrId, locale)
@@ -338,32 +336,21 @@ data class SafetyAlertsModel(
                     actionText = action,
                     consequenceText = reaction,
                     adjustmentText = null,
+                    guardiaAlertTier = first.guardiaAlertTier,
                 )
                 SafetyAlertCard(
-                    id = "adr:$index:${adrs.first().adrId}",
+                    id = "adr:$index:${first.adrId}",
                     kind = SafetyAlertKind.ADR,
-                    includes = setOf(SafetyAlertKind.ADR),
-                    title = reaction,
-                    what = names.joinToString(" + "),
-                    action = firstSentence(action),
-                    detailConsequence = reaction,
+                    condition = reaction,
+                    detailConsequence = "",
                     detailAction = action,
                     drugIds = adrs.map { it.targetDrugId }.distinct(),
                     drugNames = names,
-                    suggestion = adrSuggestions.firstOrNull(),
                     suggestions = adrSuggestions,
                     actionLabel = adrActionLabel,
-                    inlineCondition = firstSentence(action.ifBlank { reaction }),
+                    inlineCondition = reaction.ifBlank { firstSentence(action) },
                 )
             }
-        }
-
-        private fun pairMatches(inter: GuardiaInteractionAlert, dup: GuardiaDuplicationAlert): Boolean {
-            val a = dup.drugAInnEs?.trim()?.lowercase(Locale.ROOT) ?: return false
-            val b = dup.drugBInnEs?.trim()?.lowercase(Locale.ROOT) ?: return false
-            val l = inter.leftInnEs.trim().lowercase(Locale.ROOT)
-            val r = inter.rightInnEs.trim().lowercase(Locale.ROOT)
-            return (a == l && b == r) || (a == r && b == l)
         }
 
         private fun suggestionsFor(
@@ -394,10 +381,7 @@ data class SafetyAlertsModel(
             return if (line.isBlank()) emptyList() else listOf(line)
         }
 
-        private const val MAX_ADR = 3
         private const val MAX_WHAT_CHARS = 170
-
-        private val SENTENCE_BREAK = Regex("""(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])""")
 
         /** First sentence of [text]; the full text always remains in the expanded detail. */
         internal fun firstSentence(text: String): String {
@@ -452,7 +436,13 @@ data class SafetyAlertsModel(
             actionText: String,
             consequenceText: String,
             adjustmentText: String?,
+            guardiaAlertTier: String = "",
         ): SafetyActionLabel {
+            // A red flag takes precedence over any words in the localized instructions.
+            // NO_DAR is reserved for contraindications and triggers a separate confirmation.
+            if (kind == SafetyAlertKind.ADR && guardiaAlertTier.trim().equals("red_flag_stop_immediately", ignoreCase = true)) {
+                return SafetyActionLabel.EVITAR
+            }
             val combined = "$actionText $consequenceText"
             val adj = adjustmentText.orEmpty()
             return when {
