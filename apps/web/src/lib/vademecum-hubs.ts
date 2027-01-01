@@ -621,13 +621,16 @@ function buildHubPage(hub: IngredientHub, items: PublicVademecumApiListItem[]) {
   const description = `Consultá las interacciones publicadas de ${hub.name}, su gravedad clínica y sus validadores médicos verificados en el vademécum de AutaMedica.`;
   const schema = {
     '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
+    '@type': 'MedicalWebPage',
     name: title,
     description,
     url: canonical,
     inLanguage: 'es-AR',
     dateModified: hub.lastmod,
-    about: { '@type': hub.isTrigger ? 'Thing' : 'Drug', name: hub.name },
+    // Drug is a Product subclass in schema.org; Google then demands
+    // offers/review/aggregateRating (Search Console #1549). This page is a
+    // clinical reference service, not a product for sale.
+    about: { '@type': 'MedicalEntity', name: hub.name },
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: interactions.length,

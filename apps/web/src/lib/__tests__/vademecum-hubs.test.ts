@@ -97,7 +97,7 @@ describe('published ingredient hubs (#1366)', () => {
     }));
     expect(page?.canonical).toBe('https://www.autamedica.com/vademecum/principios-activos/metoprolol');
     expect(page?.lastmod).toBe(updated_at);
-    expect(page?.schema.about).toEqual({ '@type': 'Drug', name: 'Metoprolol' });
+    expect(page?.schema.about).toEqual({ '@type': 'MedicalEntity', name: 'Metoprolol' });
     expect(page?.schema.url).toBe(page?.canonical);
     expect(page?.interactions).toHaveLength(1);
     expect(page?.interactions[0].consequence).toBe(pair.clinical_consequence);
@@ -108,7 +108,7 @@ describe('published ingredient hubs (#1366)', () => {
 
     db.overrideTypes.mockResolvedValue({ data: [ethanol], count: 1 });
     const trigger = await fetchHubPage(null, 'etanol');
-    expect(trigger?.schema.about).toEqual({ '@type': 'Thing', name: 'Etanol' });
+    expect(trigger?.schema.about).toEqual({ '@type': 'MedicalEntity', name: 'Etanol' });
     expect(trigger?.schema.mainEntity.numberOfItems).toBe(2);
     expect(trigger?.interactions[1].name).toBe('Etanol + Familia de prueba');
     expect(trigger?.title).not.toBe(page?.title);
