@@ -357,6 +357,63 @@ class ArPresentationSelectorFlowTest {
     }
 
     @Test
+    fun `ophthalmic presentation rejects an oral regimen without losing the verified ingredient`() = runTest {
+        val drops = ArPresentationOption(
+            codProducto = "drops",
+            principioActivo = "Prueba",
+            marca = "AUCIC",
+            presentacion = "0.5% sol.oft.x 10 ml",
+            catalogVersion = "test",
+        )
+        val tablet = drops.copy(codProducto = "tablet", presentacion = "500 mg comp. x 20")
+        val otherStrength = tablet.copy(codProducto = "other", presentacion = "250 mg comp. x 20")
+        val repo = ArFakePrescriptionRepository(
+            patients = emptyList(),
+            arPresentations = listOf(drops, tablet, otherStrength),
+            vademecumIngredients = listOf(
+                VademecumIngredientSuggestion(
+                    id = "test",
+                    innEs = "Prueba",
+                    guardiaAdultDosing = "500 mg VO cada 8 h durante 5 días.",
+                ),
+            ),
+        )
+        val vm = DoctorPrescriptionsViewModel(repo)
+        vm.initCreatePrescription()
+        vm.onSelectArPresentation(0, drops, esArLocale)
+
+        fun assertManual() {
+            val item = vm.uiState.value.items.single()
+            assertThat(item.vademecumDrugId).isEqualTo("test")
+            assertThat(item.vademecumMappingVerified).isTrue()
+            assertThat(item.posologySuggestions).isEqualTo(VademecumDosingPrefill())
+            assertThat(item.vademecumAdultDosingReference).isNull()
+            assertThat(item.dosage).isEmpty()
+            assertThat(item.frequency).isEmpty()
+            assertThat(item.duration).isEmpty()
+        }
+        assertManual()
+        vm.onSelectPresentationVariant(0, tablet)
+        val filled = vm.uiState.value.items.single()
+        assertThat(filled.dosage).isEqualTo("500 mg")
+        assertThat(filled.frequency).isEqualTo("Cada 8 horas")
+        assertThat(filled.duration).isEqualTo("Por 5 días")
+        assertThat(filled.posologySuggestions.dosage).isEqualTo(filled.dosage)
+        vm.onSelectPresentationVariant(0, otherStrength)
+        assertManual()
+        vm.onSelectPresentationVariant(0, tablet)
+        vm.onQuantityChanged(0, 2)
+        vm.onInstructionsChanged(0, "texto libre")
+        vm.onSelectPresentationVariant(0, drops)
+        assertManual()
+        val switched = vm.uiState.value.items.single()
+        assertThat(switched.quantity).isEqualTo(2)
+        assertThat(switched.instructions).isEqualTo("texto libre")
+        vm.onDosageChanged(0, "dosis manual")
+        assertThat(vm.uiState.value.items.single().dosage).isEqualTo("dosis manual")
+    }
+
+    @Test
     fun `a variant changes only the product and its price and cannot replace the active ingredient`() = runTest {
         val selected = ArPresentationOption(
             codProducto = "00246",

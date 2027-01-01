@@ -1675,6 +1675,10 @@ private fun MedicationItemFormCard(
     onDelete: () -> Unit,
 ) {
     var extraIndicationsExpanded by remember { mutableStateOf(false) }
+    val form = remember(itemState.presentation) { doseForm(itemState.presentation) }
+    val suggestions = remember(
+        itemState.presentation, itemState.vademecumDosing, itemState.vademecumDrugId, itemState.vademecumMappingVerified,
+    ) { itemState.posologySuggestions }
     val needsPosology = shouldExpandPosologyEditorByDefault(
         dosage = itemState.dosage,
         frequency = itemState.frequency,
@@ -1683,7 +1687,7 @@ private fun MedicationItemFormCard(
         isFrequencyError = isFrequencyError,
     )
     // Keep the editor open as the user fills in a missing dose or frequency.
-    var editingPosology by remember(itemState.genericName, itemState.isResolvingVademecumMapping) {
+    var editingPosology by remember(itemState.genericName, itemState.presentation, itemState.isResolvingVademecumMapping) {
         mutableStateOf(needsPosology)
     }
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -1840,7 +1844,7 @@ private fun MedicationItemFormCard(
                         },
                         onValueChange = onDosageChange,
                         label = { Text(stringResource(R.string.doctor_create_rx_dosage_label)) },
-                        placeholder = { Text(stringResource(R.string.doctor_create_rx_dosage_placeholder)) },
+                        placeholder = { Text(stringResource(form.placeholder)) },
                         isError = isDosageError,
                         supportingText = if (isDosageError && resolvedMedicationDisplay.isNotBlank()) {
                             {
@@ -1862,19 +1866,7 @@ private fun MedicationItemFormCard(
                         shape = AutamedicaTokens.Shapes.Card,
                         colors = fieldColors,
                     )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        stringArrayResource(R.array.rx_dosage_presets).forEach { preset ->
-                            SelectablePresetChip(
-                                text = preset,
-                                selected = itemState.dosage.trim().equals(preset, ignoreCase = true),
-                                onClick = { onDosageChange(preset) },
-                            )
-                        }
-                    }
+                    PosologyPresetChip(suggestions.dosage, itemState.dosage, onDosageChange)
                 }
             }
 
@@ -1930,19 +1922,7 @@ private fun MedicationItemFormCard(
                         shape = AutamedicaTokens.Shapes.Card,
                         colors = fieldColors,
                     )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        stringArrayResource(R.array.rx_frequency_presets).forEach { preset ->
-                            SelectablePresetChip(
-                                text = preset,
-                                selected = itemState.frequency.trim().equals(preset, ignoreCase = true),
-                                onClick = { onFrequencyChange(preset) },
-                            )
-                        }
-                    }
+                    PosologyPresetChip(suggestions.frequency, itemState.frequency, onFrequencyChange)
                 }
 
                 // 3. Duration + Preset Chips
@@ -1960,19 +1940,7 @@ private fun MedicationItemFormCard(
                         shape = AutamedicaTokens.Shapes.Card,
                         colors = fieldColors,
                     )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        stringArrayResource(R.array.rx_duration_presets).forEach { preset ->
-                            SelectablePresetChip(
-                                text = preset,
-                                selected = itemState.duration.trim().equals(preset, ignoreCase = true),
-                                onClick = { onDurationChange(preset) },
-                            )
-                        }
-                    }
+                    PosologyPresetChip(suggestions.duration, itemState.duration, onDurationChange)
                 }
             }
 
@@ -2239,6 +2207,16 @@ private fun DiagnosisSelectorSection(
 }
 
 @Composable
+private fun PosologyPresetChip(preset: String, value: String, onChange: (String) -> Unit) {
+    if (preset.isBlank()) return
+    SelectablePresetChip(
+        text = preset,
+        selected = value.trim().equals(preset, ignoreCase = true),
+        onClick = { onChange(preset) },
+    )
+}
+
+@Composable
 private fun SelectablePresetChip(
     text: String,
     selected: Boolean,
@@ -2293,7 +2271,7 @@ private fun CreatePrescriptionPreviewNormal() {
                     dosage = "500 mg",
                     frequency = "1x ao dia (em jejum)",
                     duration = "Por 5 dias",
-                    vademecumAdultDosingReference = "500 mg a 1 g a cada 6-8 h",
+                    vademecumDosing = VademecumDosingPrefill(referenceText = "500 mg a 1 g a cada 6-8 h"),
                 ),
                 onDosageChange = {},
                 onFrequencyChange = {},

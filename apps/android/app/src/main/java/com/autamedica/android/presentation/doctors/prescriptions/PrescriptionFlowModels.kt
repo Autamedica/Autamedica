@@ -241,6 +241,11 @@ private val TIMES_PER_DAY_REGEX = Regex(
 
 private val PER_DAY_REGEX = Regex("""(?:/\s*d[ií]a|\bpor\s+d[ií]a\b|\bao\s+dia\b)""", RegexOption.IGNORE_CASE)
 
+private val EXPLICIT_DURATION_REGEX = Regex(
+    """\b(?:por|durante)\s+([1-9]\d*)\s+d[ií]as?\b""",
+    RegexOption.IGNORE_CASE,
+)
+
 /**
  * Conservatively extracts adult dosage and frequency from a validated vademecum
  * `guardia_adult_dosing` string while keeping the dose gate strictly intact.
@@ -248,8 +253,7 @@ private val PER_DAY_REGEX = Regex("""(?:/\s*d[ií]a|\bpor\s+d[ií]a\b|\bao\s+dia
  * - Returns an empty prefill when [isValidatedMonograph] is false or [rawGuardiaAdultDosing] is
  *   blank or pending.
  * - Never fabricates a numeric dose when none is explicitly written in the vademecum text.
- * - Suggests a sensible editable duration default (7 days) only when both dose and frequency
- *   were explicitly extracted from the validated vademecum.
+ * - Only an explicit, unambiguous course length can populate the optional duration.
  */
 fun parseVademecumAdultDosing(
     rawGuardiaAdultDosing: String?,
@@ -304,16 +308,18 @@ fun parseVademecumAdultDosing(
         else -> ""
     }
 
-    val sensibleDuration = if (extractedDosage.isNotBlank() && extractedFrequency.isNotBlank()) {
-        if (pt) "Por 7 dias" else "Por 7 días"
-    } else {
-        ""
-    }
+    val duration = EXPLICIT_DURATION_REGEX.findAll(cleaned).singleOrNull()
+        ?.takeIf { it.range.last == cleaned.trimEnd('.').lastIndex }
+        ?.let { match ->
+            val days = match.groupValues[1]
+            val unit = if (pt) "dia" else "día"
+            "Por $days $unit" + if (days == "1") "" else "s"
+        }.orEmpty()
 
     return VademecumDosingPrefill(
         dosage = extractedDosage,
         frequency = extractedFrequency,
-        duration = sensibleDuration,
+        duration = duration,
         referenceText = cleaned,
     )
 }
