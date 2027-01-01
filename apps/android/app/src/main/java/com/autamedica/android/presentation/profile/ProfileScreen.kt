@@ -69,11 +69,13 @@ import com.autamedica.android.presentation.theme.AuSurfaceHover
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.vademecum.PublicVademecumEntry
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit,
+    onNavigateToPublicVademecum: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigateToVademecumValidator: (() -> Unit)? = null,
     viewModel: ProfileViewModel = hiltViewModel(),
@@ -137,6 +139,8 @@ fun ProfileScreen(
                     showWhatsAppPhoneDialog = true
                 },
             )
+
+            PublicVademecumEntry(onClick = onNavigateToPublicVademecum)
 
             if (onNavigateToVademecumValidator != null) {
                 com.autamedica.android.presentation.doctors.vademecum.VademecumValidatorEntryCard(

@@ -135,4 +135,7 @@ sealed interface Route {
 
     @Serializable
     data object DoctorVademecumValidator : Route
+
+    @Serializable
+    data object PublicVademecum : Route
 }

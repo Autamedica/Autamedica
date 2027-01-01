@@ -122,6 +122,9 @@ private fun AppDestinations(
     onSessionChanged: (() -> Unit)?,
 ) {
     val reducedMotion = LocalReducedMotion.current
+    val openPublicVademecum: () -> Unit = {
+        navController.navigate(Route.PublicVademecum) { launchSingleTop = true }
+    }
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -287,6 +290,7 @@ private fun AppDestinations(
                         launchSingleTop = true
                     }
                 },
+                onNavigateToPublicVademecum = openPublicVademecum,
                 onNavigateToDoctorVademecumValidator = {
                     navController.navigate(Route.DoctorVademecumValidator) {
                         launchSingleTop = true
@@ -308,6 +312,7 @@ private fun AppDestinations(
         composable<Route.PatientProfile> {
             PatientProfileScreen(
                 onBack = { navController.popBackStack() },
+                onNavigateToPublicVademecum = openPublicVademecum,
                 onLogout = {
                     if (onSessionChanged != null) onSessionChanged() else navController.navigate(Route.Login) {
                         popUpTo(Route.Main) { inclusive = true }
@@ -585,6 +590,12 @@ private fun AppDestinations(
         composable<Route.DoctorAccounting> {
             com.autamedica.android.presentation.doctors.accounting.DoctorAccountingScreen(
                 onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable<Route.PublicVademecum> {
+            com.autamedica.android.presentation.vademecum.PublicVademecumScreen(
+                onBack = { navController.popBackStack() },
             )
         }
 

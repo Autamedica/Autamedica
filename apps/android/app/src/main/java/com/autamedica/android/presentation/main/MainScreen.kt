@@ -143,6 +143,7 @@ fun MainScreen(
     onNavigateToCreateMedicalOrder: () -> Unit = onNavigateToDoctorMedicalOrders,
     onNavigateToDoctorOnDemand: () -> Unit = {},
     onNavigateToDoctorVademecumValidator: () -> Unit = {},
+    onNavigateToPublicVademecum: () -> Unit = {},
     onNavigateToPatientProfile: () -> Unit = {},
     onNavigateToPharmacyIntake: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -394,6 +395,7 @@ fun MainScreen(
                                 )
                                 DoctorBottomNavPolicy.TAB_PROFILE -> ProfileScreen(
                                     onLogout = viewModel::logout,
+                                    onNavigateToPublicVademecum = onNavigateToPublicVademecum,
                                     onNavigateToVademecumValidator = onNavigateToDoctorVademecumValidator,
                                 )
                             }
@@ -482,6 +484,7 @@ fun MainScreen(
                             )
                             PatientBottomNavPolicy.TAB_PROFILE -> PatientProfileScreen(
                                 onBack = { selectedTab = PatientBottomNavPolicy.TAB_HOME },
+                                onNavigateToPublicVademecum = onNavigateToPublicVademecum,
                                 onLogout = viewModel::logout,
                                 showBackButton = false,
                             )
