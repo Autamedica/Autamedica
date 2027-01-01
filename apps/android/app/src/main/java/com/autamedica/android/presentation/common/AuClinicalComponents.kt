@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CenterFocusStrong
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.autamedica.android.presentation.theme.AuExpandableContent
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
@@ -79,7 +81,17 @@ fun PatientStrip(
     avatarContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     showDivider: Boolean = true,
+    compact: Boolean = false,
 ) {
+    val resolvedNameStyle = if (compact) {
+        AutamedicaTokens.Typography.Caption.copy(
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    } else {
+        AutamedicaTokens.Typography.BodyStrong
+    }
     val rowModifier = Modifier
         .fillMaxWidth()
         .then(
@@ -104,16 +116,20 @@ fun PatientStrip(
             modifier = rowModifier,
         ) {
             Row(
-                modifier = Modifier.padding(vertical = AutamedicaTokens.Spacing.Xs),
+                modifier = Modifier.padding(
+                    vertical = if (compact) AutamedicaTokens.Spacing.Xxs else AutamedicaTokens.Spacing.Xs,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                horizontalArrangement = Arrangement.spacedBy(
+                    if (compact) AutamedicaTokens.Spacing.Xs else AutamedicaTokens.Spacing.Sm,
+                ),
             ) {
                 if (avatarContent != null) {
                     avatarContent()
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(if (compact) 24.dp else 28.dp)
                             .clip(CircleShape)
                             .background(AutamedicaTokens.Colors.SurfaceMuted),
                         contentAlignment = Alignment.Center,
@@ -135,8 +151,8 @@ fun PatientStrip(
                 ) {
                     Text(
                         text = name,
-                        style = AutamedicaTokens.Typography.BodyStrong,
-                        color = AutamedicaTokens.Colors.TextPrimary,
+                        style = resolvedNameStyle,
+                        color = if (compact) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -144,7 +160,8 @@ fun PatientStrip(
                     metadata?.takeIf { it.isNotBlank() }?.let { meta ->
                         Text(
                             text = "· $meta",
-                            style = AutamedicaTokens.Typography.Caption,
+                            modifier = if (compact) Modifier.widthIn(max = 96.dp) else Modifier,
+                            style = if (compact) AutamedicaTokens.Typography.Badge else AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.SemiBold,
                             color = metadataColor,
                             maxLines = 1,
@@ -207,7 +224,7 @@ fun PatientStrip(
         if (showDivider) {
             HorizontalDivider(
                 thickness = AutamedicaTokens.Sizing.BorderHairline,
-                color = AutamedicaTokens.Colors.Border,
+                color = if (compact) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border,
             )
         }
     }

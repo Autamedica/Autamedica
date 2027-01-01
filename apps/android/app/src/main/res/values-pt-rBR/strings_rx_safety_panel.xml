@@ -172,6 +172,15 @@
     <string name="rx_patient_first_new_contact_label">E-mail ou WhatsApp</string>
     <string name="rx_patient_first_new_submit">Continuar para medicamentos</string>
     <string name="rx_patient_first_empty_cta">Cadastrar novo paciente</string>
+    <!-- Post-selection visual hierarchy & 1-tap secondary attributes (issue #1528) -->
+    <string name="rx_post_select_presentation_label">Apresentação</string>
+    <string name="rx_post_select_laboratory_label">Laboratório</string>
+    <string name="rx_post_select_pvp_label">Preço ref.</string>
+    <string name="rx_post_select_pvp_unavailable">Sem ref.</string>
+    <string name="rx_post_select_variants_loading">Carregando opções…</string>
+    <string name="rx_post_select_variants_empty">Sem outras opções para este princípio ativo</string>
+    <string name="rx_post_select_edit_dose">Editar</string>
+    <string name="rx_post_select_done_dose">Pronto</string>
     <plurals name="rx_alerts_context_comed_count">
         <item quantity="one">%1$d medicação</item>
         <item quantity="other">%1$d medicações</item>

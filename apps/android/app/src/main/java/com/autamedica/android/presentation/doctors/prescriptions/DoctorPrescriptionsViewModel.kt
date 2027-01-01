@@ -1526,6 +1526,23 @@ class DoctorPrescriptionsViewModel private constructor(
         triggerFullTreatmentEvaluation()
     }
 
+    // Keep the variant picker independent of the main search and its debounced results.
+    internal suspend fun loadPresentationVariants(ingredient: String): Result<List<ArPresentationOption>> {
+        if (!isArgentinaPrescriptionFlow() || ingredient.isBlank()) return Result.success(emptyList())
+        return prescriptionRepository.searchArPresentations(ingredient, limit = 25)
+            .map { filterSameActiveIngredientVariants(ingredient, it) }
+    }
+
+    internal fun onSelectPresentationVariant(index: Int, option: ArPresentationOption) {
+        if (!isArgentinaPrescriptionFlow()) return
+        _uiState.update { current ->
+            val item = current.items.getOrNull(index) ?: return@update current
+            val updated = applySecondaryPresentationVariant(item, option)
+            if (updated == item) return@update current
+            current.copy(items = current.items.toMutableList().apply { this[index] = updated })
+        }
+    }
+
     fun onQuantityChanged(index: Int, quantity: Int) {
         updateItemAt(index) { it.copy(quantity = quantity.coerceIn(1, 99)) }
     }

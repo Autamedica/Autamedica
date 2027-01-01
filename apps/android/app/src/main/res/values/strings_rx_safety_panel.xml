@@ -140,6 +140,15 @@
     <string name="rx_patient_first_new_contact_label">Email o WhatsApp</string>
     <string name="rx_patient_first_new_submit">Continuar a medicamentos</string>
     <string name="rx_patient_first_empty_cta">Cargar nuevo paciente</string>
+    <!-- Post-selection visual hierarchy & 1-tap secondary attributes (issue #1528) -->
+    <string name="rx_post_select_presentation_label">Presentación</string>
+    <string name="rx_post_select_laboratory_label">Laboratorio</string>
+    <string name="rx_post_select_pvp_label">PVP</string>
+    <string name="rx_post_select_pvp_unavailable">Sin ref.</string>
+    <string name="rx_post_select_variants_loading">Cargando opciones…</string>
+    <string name="rx_post_select_variants_empty">Sin otras opciones para este principio activo</string>
+    <string name="rx_post_select_edit_dose">Editar</string>
+    <string name="rx_post_select_done_dose">Listo</string>
     <string name="rx_vademecum_load_more">Ver más resultados</string>
     <string name="rx_vademecum_severity_contraindicated">Contraindicado</string>
     <string name="rx_vademecum_severity_high">Riesgo alto</string>
