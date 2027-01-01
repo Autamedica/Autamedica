@@ -490,7 +490,9 @@ describe('generatePrescriptionPdf', () => {
     const pdfText = Buffer.from(artifacts.pdfBuffer).toString('latin1');
     expect(registerSpy).not.toHaveBeenCalled();
     expect(artifacts.farmalinkCuir).toBe(farmalinkCuir);
-    expect(artifacts.qrContent).toBe(farmalinkCuir);
+    // Offline reconstruction has no internal CUIR: the QR only ever encodes AutaMedica's verify URL,
+    // never the external Farmalink CUIR.
+    expect(artifacts.qrContent).toBe('');
     expect(pdfText).toContain(`CUIR Farmalink: ${farmalinkCuir}`);
     expect(pdfText).toContain('RECETA FARMALINK: 9600000421228');
     expect(pdfText).toContain('PAN: 20123456786');

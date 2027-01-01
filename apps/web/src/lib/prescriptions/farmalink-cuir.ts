@@ -39,8 +39,8 @@ export type FarmalinkCuirInvalidReason =
   | 'historical_legacy_format';
 
 export type FarmalinkCuirValidationResult =
-  | { valid: true; normalized: string; kind: FarmalinkCuirKind }
-  | { valid: false; reason: FarmalinkCuirInvalidReason };
+  | { valid: true; normalized: string; kind: FarmalinkCuirKind; reason?: undefined }
+  | { valid: false; reason: FarmalinkCuirInvalidReason; normalized?: undefined; kind?: undefined };
 
 export function validateFarmalinkReturnedCuir(
   rawCuir: string | null | undefined,
