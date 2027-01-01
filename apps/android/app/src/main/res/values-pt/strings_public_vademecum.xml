@@ -1,0 +1,18 @@
+<resources>
+    <string name="public_vademecum_title">Vade-mécum</string>
+    <string name="public_vademecum_subtitle">Consulte interações e doses por princípio ativo</string>
+    <string name="public_vademecum_loading">Carregando o vade-mécum…</string>
+    <string name="public_vademecum_unavailable">Não foi possível carregar o vade-mécum completo. Tente novamente.</string>
+    <string name="public_vademecum_search">Buscar princípio ativo</string>
+    <string name="public_vademecum_coverage">%1$d princípios ativos · %2$d com dose · %3$d sem dose\nOutras substâncias com interações · %4$d</string>
+    <string name="public_vademecum_no_match">Não foram encontrados princípios publicados para essa busca.</string>
+    <string name="public_vademecum_summary">Interações · %1$d · %2$s</string>
+    <string name="public_vademecum_trigger">Substância sem dose aplicável</string>
+    <string name="public_vademecum_with_dose">Com dose para adultos</string>
+    <string name="public_vademecum_without_dose">Sem dose publicada para adultos</string>
+    <string name="public_vademecum_reference">Informações de referência em espanhol. Consulte seu médico antes de alterar um tratamento.</string>
+    <string name="public_vademecum_dose_source">Dose para adultos · %1$s</string>
+    <string name="public_vademecum_interactions">Interações publicadas · %1$d</string>
+    <string name="public_vademecum_no_interactions">A ausência de interações publicadas não garante que uma combinação seja segura.</string>
+    <string name="public_vademecum_pair">%1$s + %2$s</string>
+</resources>

@@ -102,6 +102,7 @@ import com.autamedica.android.presentation.dashboard.components.WalletTopupStatu
 import com.autamedica.android.presentation.dashboard.components.formatCents
 import com.autamedica.android.presentation.payments.AutamedicaBricksPaymentSheet
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.vademecum.PublicVademecumEntry
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +110,7 @@ import java.util.Locale
 fun PatientProfileScreen(
     onBack: () -> Unit,
     onLogout: () -> Unit,
+    onNavigateToPublicVademecum: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     viewModel: ProfileViewModel = hiltViewModel(),
@@ -242,6 +244,8 @@ fun PatientProfileScreen(
                             .padding(top = AutamedicaTokens.Spacing.Xxs, start = AutamedicaTokens.Spacing.Xxs)
                             .semantics { heading() },
                     )
+
+                    PublicVademecumEntry(onClick = onNavigateToPublicVademecum)
 
                     // 1. Idioma y región (divulgación progresiva)
                     val localeSummary = formatPatientLocaleSummary(

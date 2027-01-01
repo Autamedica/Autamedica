@@ -90,6 +90,12 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindPublicVademecumRepository(
+        impl: com.autamedica.android.data.repository.PublicVademecumRepositoryImpl,
+    ): com.autamedica.android.domain.repository.PublicVademecumRepository
+
+    @Binds
+    @Singleton
     abstract fun bindVademecumValidationRepository(
         impl: com.autamedica.android.data.repository.VademecumValidationRepositoryImpl,
     ): com.autamedica.android.domain.repository.VademecumValidationRepository
