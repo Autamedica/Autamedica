@@ -139,6 +139,7 @@ fun EventualPatientDniSelectorCard(
     onRetrySearch: () -> Unit = {},
     isBrazil: Boolean = false,
     compactSecondaryEventualMode: Boolean = false,
+    compactHeaderMode: Boolean = false,
     renaperPreview: EventualPatientRenaperPreview? = null,
     isLookingUpRenaper: Boolean = false,
     onPreviewRenaper: ((dni: String, gender: String) -> Unit)? = null,
@@ -194,11 +195,12 @@ fun EventualPatientDniSelectorCard(
             metadataColor = AutamedicaTokens.Colors.RxText,
             onClick = { onExpandedChange(true) },
             stateDescriptionText = selectedStateText,
+            compact = compactHeaderMode,
             avatarContent = {
                 PatientSmallAvatar(
                     fullName = selectedPatient.fullName,
                     avatarUrl = selectedPatient.avatarUrl,
-                    size = 32.dp,
+                    size = if (compactHeaderMode) 24.dp else 32.dp,
                 )
             },
             trailingContent = {

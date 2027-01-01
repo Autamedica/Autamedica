@@ -369,6 +369,7 @@ class PrescriptionThreeTapFlowTest {
         // Tap 1: frequent drug fills drug + dose + frequency + duration and evaluates immediately
         vm.onSelectFrequentDoctorDrug(frequent.first())
         val afterFrequentTap = vm.uiState.value
+        assertThat(drugSearchItemIndex(afterFrequentTap.items)).isNull()
         assertThat(afterFrequentTap.items.first().medicationName).isEqualTo("Losartana")
         assertThat(afterFrequentTap.items.first().dosage).isEqualTo("50 mg")
         assertThat(afterFrequentTap.items.first().frequency).isEqualTo("1x ao dia")
@@ -394,6 +395,26 @@ class PrescriptionThreeTapFlowTest {
     // -------------------------------------------------------------------------
 
     @Test
+    fun `search reopens for the cleared item and closes when all medications are selected`() {
+        val first = PrescriptionItemFormState(medicationName = "A")
+        val second = PrescriptionItemFormState(genericName = "B")
+        val blank = PrescriptionItemFormState()
+        assertThat(drugSearchItemIndex(listOf(blank))).isEqualTo(0)
+        assertThat(drugSearchItemIndex(listOf(first, second))).isNull()
+        assertThat(drugSearchItemIndex(listOf(first, blank))).isEqualTo(1)
+        assertThat(drugSearchItemIndex(listOf(blank, second))).isEqualTo(0)
+    }
+
+    @Test
+    fun `preloaded posology needs no extra step while missing or invalid fields stay editable`() {
+        assertThat(shouldExpandPosologyEditorByDefault("50 mg", "Cada 24 horas", true)).isFalse()
+        assertThat(shouldExpandPosologyEditorByDefault("", "Cada 24 horas", true)).isTrue()
+        assertThat(shouldExpandPosologyEditorByDefault("50 mg", "", true)).isTrue()
+        assertThat(shouldExpandPosologyEditorByDefault("50 mg", "", false)).isFalse()
+        assertThat(shouldExpandPosologyEditorByDefault("50 mg", "", false, isFrequencyError = true)).isTrue()
+    }
+
+    @Test
     fun `create prescription screen puts drug search first, alerts inline only, and CPF avulso secondary`() {
         val screenSrc = File(
             androidMainDir,
@@ -412,6 +433,8 @@ class PrescriptionThreeTapFlowTest {
         assertThat(drugFirstIdx).isGreaterThan(0)
         assertThat(inlineAlertsIdx).isGreaterThan(drugFirstIdx)
         assertThat(patientSelectorIdx).isGreaterThan(drugFirstIdx)
+        assertThat(screenSrc.indexOf("MedicationItemFormCard(")).isGreaterThan(patientSelectorIdx)
+        assertThat(screenSrc).contains("compactHeaderMode = hasSelectedDrug")
         assertThat(contextBarIdx).isGreaterThan(inlineAlertsIdx)
 
         assertThat(screenSrc).contains("compactSecondaryEventualMode = true")

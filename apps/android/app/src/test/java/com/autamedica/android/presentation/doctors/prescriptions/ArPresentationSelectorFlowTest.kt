@@ -357,6 +357,88 @@ class ArPresentationSelectorFlowTest {
     }
 
     @Test
+    fun `a variant changes only the product and its price and cannot replace the active ingredient`() = runTest {
+        val selected = ArPresentationOption(
+            codProducto = "00246",
+            principioActivo = "ENALAPRIL MALEATO",
+            marca = "LOTRIAL",
+            presentacion = "10 MG COMP. X 30",
+            laboratorio = "ROEMMERS",
+            catalogVersion = "v1",
+            pvpReferenceArs = 4200.0,
+        )
+        val variant = selected.copy(
+            codProducto = "00247",
+            marca = "MARCA B",
+            presentacion = "10 MG COMP. X 60",
+            laboratorio = "LAB B",
+            catalogVersion = "v2",
+            pvpReferenceArs = 6100.0,
+        )
+        val combination = selected.copy(codProducto = "00248", principioActivo = "ENALAPRIL MALEATO + OTRO")
+        val repo = ArFakePrescriptionRepository(
+            patients = emptyList(),
+            arPresentations = listOf(selected, variant, variant, combination),
+            vademecumIngredients = listOf(
+                VademecumIngredientSuggestion(
+                    id = "DRG-ENALAPRIL",
+                    innEs = "Enalapril",
+                    monographStatus = "validated_monograph",
+                    guardiaAdultDosing = "10 mg VO cada 24 h.",
+                ),
+            ),
+        )
+        val vm = DoctorPrescriptionsViewModel(repo)
+        vm.initCreatePrescription()
+        vm.onSelectArPresentation(0, selected, esArLocale)
+        vm.onDosageChanged(0, "dosis editada")
+        vm.onFrequencyChanged(0, "frecuencia editada")
+        vm.onDurationChanged(0, "duración editada")
+        vm.onInstructionsChanged(0, "indicaciones editadas")
+        vm.onQuantityChanged(0, 2)
+        val before = vm.uiState.value.items.single()
+        assertThat(before.vademecumMappingVerified).isTrue()
+        val options = vm.loadPresentationVariants(before.genericName).getOrThrow()
+        assertThat(options).containsExactly(selected, variant)
+        assertThat(vm.uiState.value.arPresentationResults).isEmpty()
+
+        vm.onSelectPresentationVariant(0, combination)
+        assertThat(vm.uiState.value.items.single()).isEqualTo(before)
+        vm.onSelectPresentationVariant(0, variant)
+        assertThat(vm.uiState.value.items.single()).isEqualTo(
+            before.copy(
+                medicationName = variant.displayTitle,
+                commercialName = variant.marca,
+                presentation = variant.presentacion,
+                laboratory = variant.laboratorio,
+                farmalinkCodProducto = variant.codProducto,
+                catalogItemId = variant.catalogItemId,
+                catalogVersion = variant.catalogVersion,
+                pvpReferenceArs = variant.pvpReferenceArs,
+            ),
+        )
+        vm.onSelectPresentationVariant(0, selected.copy(pvpReferenceArs = null))
+        assertThat(vm.uiState.value.items.single().pvpReferenceArs).isNull()
+    }
+
+    @Test
+    fun `variant picker prioritizes the other matching attribute or the lowest available reference price`() {
+        val sameLab = ArPresentationOption("00001", "A", presentacion = "B", laboratorio = "L", catalogVersion = "v1")
+        val samePack = sameLab.copy(codProducto = "00002", presentacion = "A", laboratorio = "M", pvpReferenceArs = 20.0)
+        val cheapest = sameLab.copy(codProducto = "00003", laboratorio = "N", pvpReferenceArs = 10.0)
+        fun ordered(focus: RxSecondaryAttributeFocus) = orderVariantsForSecondaryAttribute(
+            focus = focus,
+            variants = listOf(cheapest, sameLab, samePack),
+            currentCodProducto = null,
+            currentPresentation = "A",
+            currentLaboratory = "L",
+        )
+        assertThat(ordered(RxSecondaryAttributeFocus.PRESENTATION).first()).isEqualTo(sameLab)
+        assertThat(ordered(RxSecondaryAttributeFocus.LABORATORY).first()).isEqualTo(samePack)
+        assertThat(ordered(RxSecondaryAttributeFocus.PVP)).containsExactly(cheapest, samePack, sameLab).inOrder()
+    }
+
+    @Test
     fun `hasNoDarAlert flags NO DAR contraindications while informational alerts do not block`() {
         val noDarEval = RegimenEvaluationResult(
             overallDecision = GuardiaDecisionTier.CONTRAINDICATED,
