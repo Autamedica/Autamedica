@@ -72,7 +72,7 @@ data class PrescriptionItemFormState(
     val instructions: String = "",
     val quantity: Int = 1,
     val vademecumDrugId: String? = null,
-    val vademecumAdultDosingReference: String? = null,
+    val vademecumDosing: VademecumDosingPrefill = VademecumDosingPrefill(),
     val vademecumMappingVerified: Boolean = false,
     val renalAdjustmentSummary: String = "",
     val hepaticAdjustmentSummary: String = "",
@@ -86,7 +86,22 @@ data class PrescriptionItemFormState(
     val catalogVersion: String? = null,
     val pvpReferenceArs: Double? = null,
     val isResolvingVademecumMapping: Boolean = false,
-)
+) {
+    // Keep the ingredient's source for variant switches. Only show the compatible regimen.
+    val posologySuggestions: VademecumDosingPrefill
+        get() = if (vademecumMappingVerified && vademecumDrugId != null) {
+            vademecumDosing.forPresentation(presentation)
+        } else {
+            VademecumDosingPrefill()
+        }
+
+    val vademecumAdultDosingReference: String?
+        get() = if (presentation == null && !vademecumMappingVerified) {
+            vademecumDosing.referenceText
+        } else {
+            posologySuggestions.referenceText
+        }
+}
 
 /**
  * Record of a one-tap drug replacement applied from the safety panel. Keeps the previous lists so the
@@ -957,7 +972,6 @@ class DoctorPrescriptionsViewModel private constructor(
                 instructions = "",
                 quantity = 1,
                 vademecumDrugId = null,
-                vademecumAdultDosingReference = null,
                 vademecumMappingVerified = false,
                 commercialName = option.marca,
                 presentation = option.presentacion,
@@ -1030,18 +1044,21 @@ class DoctorPrescriptionsViewModel private constructor(
                 val matched = mapping.matchedIngredient
                 if (mapping.isVerified && matched != null) {
                     reevaluate = true
-                    updatedItems[index] = target.copy(
+                    val mapped = target.copy(
                         vademecumDrugId = matched.id,
                         vademecumMappingVerified = true,
-                        vademecumAdultDosingReference = mapping.dosingPrefill.referenceText,
-                        dosage = target.dosage.ifBlank { mapping.dosingPrefill.dosage },
-                        frequency = target.frequency.ifBlank { mapping.dosingPrefill.frequency },
-                        duration = target.duration.ifBlank { mapping.dosingPrefill.duration },
+                        vademecumDosing = mapping.dosingPrefill,
                         renalAdjustmentSummary = matched.renalAdjustmentSummary,
                         hepaticAdjustmentSummary = matched.hepaticAdjustmentSummary,
                         pregnancyLactationSummary = matched.pregnancyLactationSummary,
                         isResolvingVademecumMapping = false,
                     )
+                    // A manual edit while the lookup was in flight takes precedence.
+                    updatedItems[index] = if (target.dosage.isBlank() && target.frequency.isBlank() && target.duration.isBlank()) {
+                        mapped.withSuggestedPosology()
+                    } else {
+                        mapped
+                    }
                     current.copy(
                         items = updatedItems,
                         regimenEvaluation = null,
@@ -1051,7 +1068,7 @@ class DoctorPrescriptionsViewModel private constructor(
                     updatedItems[index] = target.copy(
                         vademecumDrugId = null,
                         vademecumMappingVerified = false,
-                        vademecumAdultDosingReference = null,
+                        vademecumDosing = VademecumDosingPrefill(),
                         isResolvingVademecumMapping = false,
                     )
                     current.copy(items = updatedItems)
@@ -1313,7 +1330,7 @@ class DoctorPrescriptionsViewModel private constructor(
                     prefill.duration
                 },
                 instructions = if (isSameDrug) existing.instructions else "",
-                vademecumAdultDosingReference = prefill.referenceText,
+                vademecumDosing = prefill,
                 renalAdjustmentSummary = suggestion.renalAdjustmentSummary,
                 hepaticAdjustmentSummary = suggestion.hepaticAdjustmentSummary,
                 pregnancyLactationSummary = suggestion.pregnancyLactationSummary,
@@ -1410,6 +1427,7 @@ class DoctorPrescriptionsViewModel private constructor(
                 medicationName = medicationName,
                 genericName = genericName,
                 vademecumDrugId = vademecumDrugId,
+                vademecumDosing = if (isReplacingDifferentDrug) VademecumDosingPrefill() else existing.vademecumDosing,
                 dosage = if (isReplacingDifferentDrug) {
                     suggestedDosage.orEmpty()
                 } else {
@@ -1535,12 +1553,20 @@ class DoctorPrescriptionsViewModel private constructor(
 
     internal fun onSelectPresentationVariant(index: Int, option: ArPresentationOption) {
         if (!isArgentinaPrescriptionFlow()) return
+        var dosageChanged = false
         _uiState.update { current ->
             val item = current.items.getOrNull(index) ?: return@update current
             val updated = applySecondaryPresentationVariant(item, option)
             if (updated == item) return@update current
-            current.copy(items = current.items.toMutableList().apply { this[index] = updated })
+            dosageChanged = item.dosage != updated.dosage
+            val items = current.items.toMutableList().apply { this[index] = updated }
+            if (dosageChanged) {
+                current.copy(items = items, regimenEvaluation = null, evaluationGeneration = current.evaluationGeneration + 1)
+            } else {
+                current.copy(items = items)
+            }
         }
+        if (dosageChanged) triggerFullTreatmentEvaluation()
     }
 
     fun onQuantityChanged(index: Int, quantity: Int) {
@@ -2632,6 +2658,7 @@ private fun DoctorPrescriptionsUiState.substitute(alt: GuardiaJustifiedAlternati
                 medicationName = alt.alternativeInnEs,
                 genericName = alt.alternativeInnEs,
                 vademecumDrugId = alt.alternativeDrugId,
+                vademecumDosing = VademecumDosingPrefill(),
             )
         },
         manualComedications = manualComedications.map { med ->

@@ -164,7 +164,7 @@ class PrescriptionThreeTapFlowTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `parseVademecumAdultDosing extracts dose, frequency, sensible duration and clean source`() {
+    fun `parseVademecumAdultDosing keeps missing duration blank in both languages`() {
         val esPrefill = parseVademecumAdultDosing(
             rawGuardiaAdultDosing = "250 a 500 mg cada 8 a 12 h (Cuadro 42-2, p. 1539)",
             isValidatedMonograph = true,
@@ -172,7 +172,7 @@ class PrescriptionThreeTapFlowTest {
         )
         assertThat(esPrefill.dosage).isEqualTo("250 mg")
         assertThat(esPrefill.frequency).isEqualTo("Cada 8 horas")
-        assertThat(esPrefill.duration).isEqualTo("Por 7 días")
+        assertThat(esPrefill.duration).isEmpty()
         assertThat(esPrefill.referenceText).isEqualTo("250 a 500 mg cada 8 a 12 h")
 
         val ptPrefill = parseVademecumAdultDosing(
@@ -182,8 +182,19 @@ class PrescriptionThreeTapFlowTest {
         )
         assertThat(ptPrefill.dosage).isEqualTo("60 mg")
         assertThat(ptPrefill.frequency).isEqualTo("1x ao dia")
-        assertThat(ptPrefill.duration).isEqualTo("Por 7 dias")
+        assertThat(ptPrefill.duration).isEmpty()
         assertThat(ptPrefill.referenceText).doesNotContain("2166")
+    }
+
+    @Test
+    fun `only an explicit course length populates duration`() {
+        val regimen = "10 mg VO cada 12 h"
+        assertThat(parseVademecumAdultDosing("$regimen durante 5 días", locale = esLocale).duration)
+            .isEqualTo("Por 5 días")
+        assertThat(parseVademecumAdultDosing("$regimen por 1 dia.", locale = ptLocale).duration)
+            .isEqualTo("Por 1 dia")
+        assertThat(parseVademecumAdultDosing("$regimen por 5 a 7 días", locale = esLocale).duration).isEmpty()
+        assertThat(parseVademecumAdultDosing("$regimen por 3 días o por 5 días", locale = esLocale).duration).isEmpty()
     }
 
     @Test
@@ -385,7 +396,7 @@ class PrescriptionThreeTapFlowTest {
         assertThat(afterVademecumSelect.items.first().medicationName).isEqualTo("Amoxicilina")
         assertThat(afterVademecumSelect.items.first().dosage).isEqualTo("500 mg")
         assertThat(afterVademecumSelect.items.first().frequency).isEqualTo("A cada 8 horas")
-        assertThat(afterVademecumSelect.items.first().duration).isEqualTo("Por 7 dias")
+        assertThat(afterVademecumSelect.items.first().duration).isEmpty()
         assertThat(afterVademecumSelect.items.first().vademecumAdultDosingReference).isEqualTo("500 mg VO cada 8 h.")
         assertThat(afterVademecumSelect.drugSearchQuery).isEmpty()
     }

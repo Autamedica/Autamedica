@@ -145,7 +145,7 @@ internal fun orderVariantsForSecondaryAttribute(
     }
 }
 
-/** The product, brand and reference price move together. Keep the clinical draft unchanged. */
+/** Keep the draft for a change of pack or laboratory. Recheck the regimen for a new formulation. */
 internal fun applySecondaryPresentationVariant(
     existing: PrescriptionItemFormState,
     option: ArPresentationOption,
@@ -154,7 +154,7 @@ internal fun applySecondaryPresentationVariant(
         existing.isResolvingVademecumMapping || existing.genericName.isBlank() ||
         normalizeDrugSearchText(existing.genericName) != normalizeDrugSearchText(option.principioActivo)
     ) return existing
-    return existing.copy(
+    val updated = existing.copy(
         medicationName = option.displayTitle,
         commercialName = option.marca,
         presentation = option.presentacion,
@@ -165,6 +165,11 @@ internal fun applySecondaryPresentationVariant(
         catalogVersion = option.catalogVersion,
         pvpReferenceArs = option.pvpReferenceArs,
     )
+    return if (dosePresentationKey(existing.presentation) == dosePresentationKey(option.presentacion)) {
+        updated
+    } else {
+        updated.withSuggestedPosology()
+    }
 }
 
 @Composable

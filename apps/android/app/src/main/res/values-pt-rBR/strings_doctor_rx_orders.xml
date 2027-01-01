@@ -101,11 +101,18 @@
     <string name="doctor_create_rx_med_name_label">Medicamento ou Princípio Ativo *</string>
     <string name="doctor_create_rx_med_name_placeholder">Ex: Amoxicilina 500 mg, Losartana 50 mg...</string>
     <string name="doctor_create_rx_dosage_label">Dosagem *</string>
-    <string name="doctor_create_rx_dosage_placeholder">Ex: 500 mg, 1 comprimido...</string>
+    <string name="doctor_create_rx_dosage_placeholder">Quantidade e unidade</string>
+    <string name="rx_dose_tablets">Dose ou número de comprimidos</string>
+    <string name="rx_dose_capsules">Dose ou número de cápsulas</string>
+    <string name="rx_dose_drops">Número de gotas</string>
+    <string name="rx_dose_liquid">Volume em mL</string>
+    <string name="rx_dose_topical">Quantidade por aplicação</string>
+    <string name="rx_dose_inhaled">Número de inalações</string>
+    <string name="rx_dose_injected">Dose por injeção e unidade</string>
     <string name="doctor_create_rx_frequency_label">Frequência *</string>
-    <string name="doctor_create_rx_frequency_placeholder">Ex: A cada 8 horas, 1 vez ao dia...</string>
+    <string name="doctor_create_rx_frequency_placeholder">Intervalo entre doses</string>
     <string name="doctor_create_rx_duration_label">Duração do tratamento</string>
-    <string name="doctor_create_rx_duration_placeholder">Ex: Por 7 dias, Tratamento contínuo...</string>
+    <string name="doctor_create_rx_duration_placeholder">Tempo de tratamento</string>
     <string name="doctor_create_rx_instructions_label">Instruções específicas</string>
     <string name="doctor_create_rx_instructions_placeholder">Ex: Tomar com bastante líquido durante o almoço...</string>
 
