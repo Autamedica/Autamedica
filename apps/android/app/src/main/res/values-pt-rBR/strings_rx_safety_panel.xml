@@ -127,8 +127,18 @@
     <string name="rx_action_label_vigilar">VIGILAR</string>
     <string name="rx_alerts_swap_to_alternative">Trocar por %1$s</string>
     <!-- Three-tap drug-first prescription flow (issue #1474) -->
-    <string name="rx_flow_drug_search_title">Medicamento</string>
-    <string name="rx_flow_drug_search_placeholder">Buscar fármaco ou princípio ativo…</string>
+    <string name="rx_flow_drug_search_title">Buscar medicamento</string>
+    <string name="rx_flow_drug_search_placeholder">Fármaco ou princípio ativo</string>
+    <string name="rx_flow_ar_search_hint">Marca ou princípio ativo</string>
+    <string name="rx_flow_recent_drugs_label">Recentes</string>
+    <string name="rx_flow_history_empty">Aqui você verá os medicamentos que prescrever.</string>
+    <string name="rx_flow_add_presentation">Adicionar apresentação</string>
+    <string name="rx_form_tablet">Comprimido</string>
+    <string name="rx_form_drops">Gotas</string>
+    <string name="rx_form_topical">Uso tópico</string>
+    <string name="rx_form_inhaler">Inalador</string>
+    <string name="rx_form_injection">Injetável</string>
+    <string name="rx_form_oral_liquid">Líquido oral</string>
     <string name="rx_flow_frequent_drugs_label">Frequentes</string>
     <string name="rx_flow_vademecum_dosing_source">Vademécum (adulto): %1$s</string>
     <string name="rx_flow_posology_title">Dose e posologia</string>

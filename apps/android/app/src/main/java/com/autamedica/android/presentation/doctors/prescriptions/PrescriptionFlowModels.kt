@@ -99,38 +99,20 @@ data class FrequentDoctorDrug(
         }
 }
 
-/**
- * Extracts up to [limit] most frequent / recent drugs from the physician's own emitted
- * prescriptions. Ranked by frequency desc, then recency (earliest index in [prescriptions]).
- */
-fun deriveFrequentDoctorDrugs(
+internal data class DoctorDrugShortcuts(
+    val frequent: List<FrequentDoctorDrug> = emptyList(),
+    val recent: List<FrequentDoctorDrug> = emptyList(),
+)
+
+/** The repository returns newest first. Keep that order and the latest regimen per product. */
+internal fun deriveDoctorDrugShortcuts(
     prescriptions: List<Prescription>,
     limit: Int = 5,
-): List<FrequentDoctorDrug> {
-    if (prescriptions.isEmpty() || limit <= 0) return emptyList()
+): DoctorDrugShortcuts {
+    if (prescriptions.isEmpty() || limit <= 0) return DoctorDrugShortcuts()
 
-    data class Accumulator(
-        val firstIndex: Int,
-        val medicationName: String,
-        val genericName: String,
-        val vademecumDrugId: String?,
-        val dosage: String,
-        val frequency: String,
-        val duration: String,
-        val instructions: String,
-        val quantity: Int = 1,
-        val commercialName: String? = null,
-        val presentation: String? = null,
-        val laboratory: String? = null,
-        val farmalinkCodProducto: String? = null,
-        val catalogCountry: String? = null,
-        val catalogItemId: String? = null,
-        val catalogVersion: String? = null,
-        var count: Int = 0,
-    )
-
-    val byKey = linkedMapOf<String, Accumulator>()
-    prescriptions.forEachIndexed { rxIndex, rx ->
+    val byKey = linkedMapOf<String, FrequentDoctorDrug>()
+    prescriptions.forEach { rx ->
         val items = rx.displayItems.ifEmpty {
             listOfNotNull(
                 rx.medicationName.trim().takeIf { it.isNotEmpty() }?.let {
@@ -145,17 +127,17 @@ fun deriveFrequentDoctorDrugs(
                 },
             )
         }
-        items.forEach { item ->
+        items.forEach itemLoop@{ item ->
             val medName = item.medicationName.trim().ifBlank { item.genericName.trim() }
-            if (medName.isBlank()) return@forEach
+            if (medName.isBlank()) return@itemLoop
             val key = item.farmalinkCodProducto?.takeIf { it.isNotBlank() }?.let { "farmalink:$it" }
                 ?: item.vademecumDrugId?.takeIf { it.isNotBlank() }?.lowercase(Locale.ROOT)
                 ?: normalizeDrugSearchText(medName)
-            if (key.isBlank()) return@forEach
+            if (key.isBlank()) return@itemLoop
             val existing = byKey[key]
             if (existing == null) {
-                byKey[key] = Accumulator(
-                    firstIndex = rxIndex,
+                byKey[key] = FrequentDoctorDrug(
+                    key = key,
                     medicationName = medName,
                     genericName = item.genericName.trim().ifBlank { medName },
                     vademecumDrugId = item.vademecumDrugId?.takeIf { it.isNotBlank() },
@@ -171,41 +153,19 @@ fun deriveFrequentDoctorDrugs(
                     catalogCountry = item.catalogCountry?.trim()?.takeIf { it.isNotEmpty() },
                     catalogItemId = item.catalogItemId?.trim()?.takeIf { it.isNotEmpty() },
                     catalogVersion = item.catalogVersion?.trim()?.takeIf { it.isNotEmpty() },
-                    count = 1,
+                    usageCount = 1,
                 )
             } else {
-                existing.count += 1
+                byKey[key] = existing.copy(usageCount = existing.usageCount + 1)
             }
         }
     }
 
-    return byKey.entries
-        .sortedWith(
-            compareByDescending<Map.Entry<String, Accumulator>> { it.value.count }
-                .thenBy { it.value.firstIndex },
-        )
-        .take(limit)
-        .map { (key, acc) ->
-            FrequentDoctorDrug(
-                key = key,
-                medicationName = acc.medicationName,
-                genericName = acc.genericName,
-                vademecumDrugId = acc.vademecumDrugId,
-                dosage = acc.dosage,
-                frequency = acc.frequency,
-                duration = acc.duration,
-                instructions = acc.instructions,
-                usageCount = acc.count,
-                quantity = acc.quantity,
-                commercialName = acc.commercialName,
-                presentation = acc.presentation,
-                laboratory = acc.laboratory,
-                farmalinkCodProducto = acc.farmalinkCodProducto,
-                catalogCountry = acc.catalogCountry,
-                catalogItemId = acc.catalogItemId,
-                catalogVersion = acc.catalogVersion,
-            )
-        }
+    // Stable sorting breaks frequency ties by recency. Limit each list independently.
+    return DoctorDrugShortcuts(
+        frequent = byKey.values.sortedByDescending { it.usageCount }.take(limit),
+        recent = byKey.values.take(limit),
+    )
 }
 
 /**
