@@ -7,6 +7,8 @@ import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DEFAULT_PATIENT_SELECTOR_PAGE_SIZE
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.EventualPatientRenaperPreview
+import com.autamedica.android.domain.model.parseEventualRenaperPreviewResponse
 import com.autamedica.android.domain.model.ActiveBaselinePrescription
 import com.autamedica.android.domain.model.ActiveBaselinePrescriptionItem
 import com.autamedica.android.domain.model.GuardiaContextAlert
@@ -924,11 +926,81 @@ class PrescriptionRepositoryImpl @Inject constructor(
             .build()
     }
 
+    override suspend fun lookupEventualPatientRenaper(
+        dni: String,
+        gender: String,
+    ): Result<EventualPatientRenaperPreview> = withContext(Dispatchers.IO) {
+        runCatching {
+            val userId = checkNotNull(securePreferences.getString(SecurePreferences.KEY_USER_ID))
+            supabaseClient.requireClinicalDoctor(userId)
+            val cleanDni = dni.filter(Char::isDigit)
+            require(cleanDni.length in 7..8) {
+                "Ingrese un DNI argentino válido (7 u 8 dígitos)"
+            }
+            val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+                ?: throw IllegalStateException("Sesión autenticada requerida")
+            val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/')
+            val url = "$baseUrl/api/doctors/patients/eventual/renaper-lookup"
+            val payload = buildJsonObject {
+                put("dni", cleanDni)
+                put("gender", gender)
+            }.toString()
+
+            val req = Request.Builder()
+                .url(url)
+                .header("Authorization", "Bearer $accessToken")
+                .header("Origin", baseUrl)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+
+            eventualHttpClient.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (resp.code == 429) {
+                    return@runCatching EventualPatientRenaperPreview(
+                        matched = false,
+                        fallbackToManual = true,
+                        identityStatus = "unverified",
+                        reason = "rate_limited",
+                    )
+                }
+                if (resp.code == 401 || resp.code == 403) {
+                    throw parseEventualPatientApiError(rawBody = raw, isBrazilDocument = false)
+                }
+                if (!resp.isSuccessful) {
+                    return@runCatching EventualPatientRenaperPreview(
+                        matched = false,
+                        fallbackToManual = true,
+                        identityStatus = "unverified",
+                        reason = "service_unavailable",
+                    )
+                }
+                parseEventualRenaperPreviewResponse(rawBody = raw, fallbackDni = cleanDni)
+            }
+        }
+    }
+
     override suspend fun registerOrLookupEventualPatient(
         documentNumber: String,
         gender: String,
         contact: String,
         fullNameFallback: String?,
+    ): Result<PrescriptionPatientItem> = registerEventualPatientWithIdentity(
+        documentNumber = documentNumber,
+        gender = gender,
+        contact = contact,
+        fullNameFallback = fullNameFallback,
+    )
+
+    override suspend fun registerEventualPatientWithIdentity(
+        documentNumber: String,
+        gender: String,
+        contact: String,
+        fullNameFallback: String?,
+        birthDate: String?,
+        addressOptional: String?,
+        manualFallback: Boolean,
     ): Result<PrescriptionPatientItem> = withContext(Dispatchers.IO) {
         runCatching {
             val userId = checkNotNull(securePreferences.getString(SecurePreferences.KEY_USER_ID))
@@ -938,9 +1010,6 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 "Ingrese un DNI (7-8 dígitos) o CPF (11 dígitos) válido"
             }
             val cleanContact = contact.trim()
-            require(cleanContact.isNotBlank()) {
-                "Ingrese el WhatsApp o correo electrónico de la persona para enviarle el documento"
-            }
             val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
                 ?: throw IllegalStateException("Sesión autenticada requerida")
             val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/')
@@ -948,9 +1017,20 @@ class PrescriptionRepositoryImpl @Inject constructor(
             val payload = buildJsonObject {
                 put("documentNumber", cleanDoc)
                 put("gender", gender)
-                put("contact", cleanContact)
+                if (cleanContact.isNotBlank()) {
+                    put("contact", cleanContact)
+                }
                 if (!fullNameFallback.isNullOrBlank()) {
                     put("fullName", fullNameFallback.trim())
+                }
+                if (!birthDate.isNullOrBlank()) {
+                    put("birthDate", birthDate.trim())
+                }
+                if (!addressOptional.isNullOrBlank()) {
+                    put("address", addressOptional.trim())
+                }
+                if (manualFallback) {
+                    put("manualFallback", true)
                 }
                 put("consentAccepted", true)
                 put("careCountryConfirmed", true)
@@ -987,10 +1067,12 @@ class PrescriptionRepositoryImpl @Inject constructor(
                     patientId = patientId,
                     fullName = resolvedName,
                     dni = data["dni"]?.jsonPrimitive?.contentOrNull ?: cleanDoc,
-                    birthDate = data["birthDate"]?.jsonPrimitive?.contentOrNull,
-                    avatarUrl = data["avatarUrl"]?.jsonPrimitive?.contentOrNull,
-                    contact = data["contact"]?.jsonPrimitive?.contentOrNull ?: cleanContact,
+                    birthDate = data["birthDate"]?.jsonPrimitive?.contentOrNull ?: birthDate?.trim(),
+                    avatarUrl = null,
+                    contact = data["contact"]?.jsonPrimitive?.contentOrNull ?: cleanContact.takeIf { it.isNotBlank() },
                     coverageName = data["coverageName"]?.jsonPrimitive?.contentOrNull,
+                    identityStatus = data["identityStatus"]?.jsonPrimitive?.contentOrNull,
+                    maskedAddress = data["maskedAddress"]?.jsonPrimitive?.contentOrNull,
                 )
             }
         }

@@ -24,6 +24,14 @@ export const FARMALINK_DEFAULT_TOKEN_PATH = '/api/oauth/token/generate';
 export const FARMALINK_DEFAULT_RECETA_BASE_PATH = '/api/recetaElect/v3';
 export const FARMALINK_DEFAULT_SCOPE = 'Switch.RecetaElectRest';
 export const FARMALINK_DEFAULT_GRANT_TYPE = 'PASSWORD';
+export const FARMALINK_DEFAULT_ORG_ID = '182';
+/**
+ * Non-empty fallback for `infoCabeceraRq.ipOrigen` when `FARMALINK_IP_ORIGIN` is unset
+ * (Cloudflare Pages Workers do not expose a fixed outbound IP).
+ * Decision propia de AutaMedica (Ref #1536); aceptacion por Farmalink en produccion
+ * sigue no probada hasta una emision real. Sobreescribible via `FARMALINK_IP_ORIGIN`.
+ */
+export const FARMALINK_DEFAULT_IP_ORIGIN = '127.0.0.1';
 
 type RuntimeEnvRecord = Record<string, unknown> | null | undefined;
 
@@ -170,6 +178,23 @@ export function resolveFarmalinkConfig(runtimeEnv?: RuntimeEnvRecord): Farmalink
   return { ...config, missing };
 }
 
+/**
+ * Resolves particular (sin cobertura) Farmalink runtime configuration.
+ *
+ * Decision operativa de Eduardo (2026-12-31 00:05 -03, Ref #1536):
+ * - Se autoriza usar `codEntidad=7110` en produccion particulares mediante
+ *   `FARMALINK_PARTICULAR_COD_ENTIDAD` (o `FARMALINK_COD_ENTIDAD` /
+ *   `FARMALINK_HOMOLOGATION_COD_ENTIDAD`), asumiendo el riesgo advertido de que
+ *   Farmalink lo entrego el 03/11/2026 como Entidad de Prueba. La aceptacion de
+ *   `7110` por parte de Farmalink en produccion sigue NO PROBADA hasta una emision real.
+ * - El PAN particular se deriva por paciente (formato CUIL 11 digitos desde DNI + sexo)
+ *   cuando el paciente no tiene credencial explicita; `FARMALINK_PARTICULAR_PAN` deja de
+ *   ser requisito y nunca se comparte un PAN fijo de homologacion entre pacientes en
+ *   produccion.
+ * - `FARMALINK_ORG_ID` toma default `'182'` (unico ID valido asignado a AutaMedica).
+ * - `FARMALINK_IP_ORIGIN` toma default propio no vacio `'127.0.0.1'` (aceptacion por
+ *   Farmalink en produccion no probada hasta una emision real).
+ */
 export function resolveFarmalinkParticularConfig(
   runtimeEnv?: RuntimeEnvRecord,
 ): FarmalinkParticularConfig {
@@ -189,15 +214,22 @@ export function resolveFarmalinkParticularConfig(
     isFarmalinkProductionBaseUrl(baseUrl)
     || (isProductionRuntime && !isExplicitTestEndpoint);
 
-  const organizationId = readEnv(runtimeEnv, 'FARMALINK_ORG_ID')?.trim() || undefined;
+  const organizationId =
+    readEnv(runtimeEnv, 'FARMALINK_ORG_ID', FARMALINK_DEFAULT_ORG_ID)?.trim()
+    || FARMALINK_DEFAULT_ORG_ID;
   const organizationType = readEnv(runtimeEnv, 'FARMALINK_ORG_TYPE', 'NMD')?.trim() || 'NMD';
-  const ipOrigin = readEnv(runtimeEnv, 'FARMALINK_IP_ORIGIN')?.trim() || undefined;
+  const ipOrigin =
+    readEnv(runtimeEnv, 'FARMALINK_IP_ORIGIN', FARMALINK_DEFAULT_IP_ORIGIN)?.trim()
+    || FARMALINK_DEFAULT_IP_ORIGIN;
   const browserInfo = readEnv(runtimeEnv, 'FARMALINK_BROWSER_INFO', 'AutaMedica')?.trim() || 'AutaMedica';
 
+  // Barrera de codEntidad TEST en produccion retirada por orden de Eduardo
+  // (2026-12-31 00:05 -03, Ref #1536). Farmalink entrego 7110 como Entidad de Prueba
+  // el 03/11/2026; su aceptacion productiva sigue no probada hasta una emision real.
   const rawCodEntidad =
     readEnv(runtimeEnv, 'FARMALINK_PARTICULAR_COD_ENTIDAD')
     ?? readEnv(runtimeEnv, 'FARMALINK_COD_ENTIDAD')
-    ?? (isProductionEndpoint ? undefined : readEnv(runtimeEnv, 'FARMALINK_HOMOLOGATION_COD_ENTIDAD'));
+    ?? readEnv(runtimeEnv, 'FARMALINK_HOMOLOGATION_COD_ENTIDAD');
   const trimmedCodEntidad = rawCodEntidad?.trim();
   const parsedCodEntidad =
     trimmedCodEntidad && /^\d+$/.test(trimmedCodEntidad) ? Number(trimmedCodEntidad) : undefined;
@@ -206,11 +238,13 @@ export function resolveFarmalinkParticularConfig(
       ? parsedCodEntidad
       : undefined;
 
-  const rawPan =
-    readEnv(runtimeEnv, 'FARMALINK_PARTICULAR_PAN')
-    ?? readEnv(runtimeEnv, 'FARMALINK_PARTICULAR_CREDENCIAL')
-    ?? readEnv(runtimeEnv, 'FARMALINK_CREDENCIAL')
-    ?? (isProductionEndpoint ? undefined : readEnv(runtimeEnv, 'FARMALINK_HOMOLOGATION_CREDENCIAL'));
+  // Sin variable PAN fija compartida entre pacientes: FARMALINK_PARTICULAR_PAN deja de ser
+  // requisito para particulares. El PAN se deriva por paciente (DNI + sexo) cuando no hay
+  // credencial explicita del paciente. Solo se conserva FARMALINK_HOMOLOGATION_CREDENCIAL
+  // en endpoints no productivos (TEST) para fixtures controlados de homologacion.
+  const rawPan = isProductionEndpoint
+    ? undefined
+    : readEnv(runtimeEnv, 'FARMALINK_HOMOLOGATION_CREDENCIAL');
   const trimmedPan = rawPan?.trim();
   const normalizedPan =
     trimmedPan && /^[0-9][0-9.\s-]*$/.test(trimmedPan)
@@ -221,21 +255,15 @@ export function resolveFarmalinkParticularConfig(
   const rawPlan =
     readEnv(runtimeEnv, 'FARMALINK_PARTICULAR_PLAN')
     ?? readEnv(runtimeEnv, 'FARMALINK_PLAN')
-    ?? (isProductionEndpoint ? undefined : readEnv(runtimeEnv, 'FARMALINK_HOMOLOGATION_PLAN'));
+    ?? readEnv(runtimeEnv, 'FARMALINK_HOMOLOGATION_PLAN');
   const plan = rawPlan?.trim() || 'NO POSEE';
 
   const missing: string[] = [];
-  if (organizationId !== '182') {
+  if (organizationId !== FARMALINK_DEFAULT_ORG_ID) {
     missing.push('FARMALINK_ORG_ID');
-  }
-  if (!ipOrigin) {
-    missing.push('FARMALINK_IP_ORIGIN');
   }
   if (!codEntidad) {
     missing.push('FARMALINK_PARTICULAR_COD_ENTIDAD');
-  }
-  if (!pan) {
-    missing.push('FARMALINK_PARTICULAR_PAN');
   }
   if (plan !== 'NO POSEE' && plan !== 'No Posee') {
     missing.push('FARMALINK_PARTICULAR_PLAN');

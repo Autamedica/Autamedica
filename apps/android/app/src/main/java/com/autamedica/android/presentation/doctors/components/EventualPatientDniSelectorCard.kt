@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.EventualPatientRenaperPreview
 import com.autamedica.android.domain.model.PatientSearchNormalizer
 import com.autamedica.android.domain.model.PatientSelectorErrorKind
 import com.autamedica.android.domain.model.PrescriptionPatientItem
@@ -138,12 +139,43 @@ fun EventualPatientDniSelectorCard(
     onRetrySearch: () -> Unit = {},
     isBrazil: Boolean = false,
     compactSecondaryEventualMode: Boolean = false,
+    renaperPreview: EventualPatientRenaperPreview? = null,
+    isLookingUpRenaper: Boolean = false,
+    onPreviewRenaper: ((dni: String, gender: String) -> Unit)? = null,
+    onClearRenaperPreview: (() -> Unit)? = null,
+    onConfirmEventualPatientWithDetails: ((
+        dni: String,
+        gender: String,
+        contact: String,
+        manualName: String?,
+        birthDate: String?,
+        addressOptional: String?,
+        manualFallback: Boolean,
+    ) -> Unit)? = null,
 ) {
     var showDniQuickForm by remember { mutableStateOf(false) }
     var dniInput by remember { mutableStateOf("") }
     var genderInput by remember { mutableStateOf("F") }
     var contactInput by remember { mutableStateOf("") }
     var manualNameInput by remember { mutableStateOf("") }
+    var manualBirthDateInput by remember { mutableStateOf("") }
+    var manualAddressInput by remember { mutableStateOf("") }
+    var manualOverride by remember { mutableStateOf(false) }
+    var lastAutoLookupKey by remember { mutableStateOf("") }
+
+    // Auto-trigger server-side RENAPER preview in AR when DNI (7-8 digits) + sex are ready.
+    val dniDigits = remember(dniInput) { dniInput.filter(Char::isDigit) }
+    LaunchedEffect(showDniQuickForm, isBrazil, dniDigits, genderInput, onPreviewRenaper) {
+        if (!showDniQuickForm || isBrazil || onPreviewRenaper == null) return@LaunchedEffect
+        if (dniDigits.length in 7..8 && genderInput.isNotBlank()) {
+            val key = "$dniDigits:$genderInput"
+            if (lastAutoLookupKey != key) {
+                lastAutoLookupKey = key
+                manualOverride = false
+                onPreviewRenaper(dniDigits, genderInput)
+            }
+        }
+    }
 
     // Close the quick-add panel automatically when a patient gets linked/selected.
     LaunchedEffect(selectedPatient?.patientId) {
@@ -539,6 +571,11 @@ fun EventualPatientDniSelectorCard(
                             value = dniInput,
                             onValueChange = {
                                 dniInput = it.filter { ch -> ch.isDigit() || ch == '.' || ch == '-' }
+                                if (!isBrazil) {
+                                    manualOverride = false
+                                    lastAutoLookupKey = ""
+                                    onClearRenaperPreview?.invoke()
+                                }
                             },
                             label = { Text(stringResource(R.string.doctor_dni_field_document)) },
                             placeholder = { Text(stringResource(R.string.doctor_dni_placeholder_document)) },
@@ -588,7 +625,14 @@ fun EventualPatientDniSelectorCard(
                                     val selected = genderInput == code
                                     AuFilterChip(
                                         selected = selected,
-                                        onClick = { genderInput = code },
+                                        onClick = {
+                                            genderInput = code
+                                            if (!isBrazil) {
+                                                manualOverride = false
+                                                lastAutoLookupKey = ""
+                                                onClearRenaperPreview?.invoke()
+                                            }
+                                        },
                                         accent = AuFilterChipAccent.SKY_SOLID,
                                         leadingIcon = if (selected) {
                                             {
@@ -613,6 +657,147 @@ fun EventualPatientDniSelectorCard(
                                         modifier = Modifier
                                             .weight(1f),
                                     )
+                                }
+                            }
+                        }
+
+                        if (!isBrazil && onPreviewRenaper != null) {
+                            if (isLookingUpRenaper) {
+                                Surface(
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                                    color = PrimaryContainer,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                                    ) {
+                                        AuSpinner(
+                                            size = 18.dp,
+                                            color = PrimaryDark,
+                                            strokeWidth = 2.dp,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.renaper_eventual_looking_up),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = PrimaryDark,
+                                        )
+                                    }
+                                }
+                            }
+
+                            val matchedPreview = renaperPreview?.takeIf { it.matched && !manualOverride }
+                            if (matchedPreview != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                                    color = PrimaryContainer,
+                                    border = BorderStroke(1.5.dp, PrimaryDark),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { liveRegion = LiveRegionMode.Polite },
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.renaper_eventual_verified_badge),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = PrimaryDark,
+                                        )
+                                        Text(
+                                            text = matchedPreview.officialFullName.orEmpty(),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = AuTextPrimary,
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.renaper_eventual_dni_sex_summary,
+                                                matchedPreview.maskedDni.orEmpty(),
+                                                matchedPreview.sex ?: genderInput,
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = AuTextSecondary,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                        matchedPreview.birthDate?.let { birth ->
+                                            Text(
+                                                text = stringResource(R.string.renaper_birth_date, birth),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = AuTextSecondary,
+                                            )
+                                        }
+                                        matchedPreview.maskedCuil?.let { cuil ->
+                                            Text(
+                                                text = stringResource(R.string.renaper_cuil, cuil),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = AuTextSecondary,
+                                            )
+                                        }
+                                        Text(
+                                            text = matchedPreview.maskedAddress?.let {
+                                                stringResource(R.string.renaper_eventual_masked_address_fmt, it)
+                                            } ?: stringResource(R.string.renaper_eventual_masked_address_empty),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = AuTextPrimary,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                        matchedPreview.coverageName?.let { cov ->
+                                            Text(
+                                                text = stringResource(R.string.renaper_coverage, cov),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = AuTextSecondary,
+                                            )
+                                        }
+                                        OutlinedButton(
+                                            onClick = { manualOverride = true },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .minimumInteractiveComponentSize()
+                                                .heightIn(min = 48.dp),
+                                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                                            border = BorderStroke(1.dp, AuInputBorder),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.renaper_eventual_switch_manual_btn),
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = AuTextPrimary,
+                                            )
+                                        }
+                                    }
+                                }
+                            } else if (renaperPreview?.fallbackToManual == true || manualOverride) {
+                                val fallbackMsgRes = when (renaperPreview?.reason) {
+                                    "rate_limited" -> R.string.renaper_eventual_fallback_rate_limited
+                                    "not_found" -> R.string.renaper_eventual_fallback_not_found
+                                    else -> R.string.renaper_eventual_fallback_unavailable
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                                    color = AutamedicaTokens.Colors.Surface,
+                                    border = BorderStroke(1.dp, AuInputBorder),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.renaper_eventual_unverified_badge),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = AuDangerText,
+                                        )
+                                        Text(
+                                            text = stringResource(fallbackMsgRes),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = AuTextSecondary,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -651,7 +836,11 @@ fun EventualPatientDniSelectorCard(
                             ),
                         )
 
-                        if (isBrazil || needsManualName) {
+                        val showManualFields = isBrazil ||
+                            needsManualName ||
+                            manualOverride ||
+                            renaperPreview?.fallbackToManual == true
+                        if (showManualFields) {
                             OutlinedTextField(
                                 value = manualNameInput,
                                 onValueChange = { manualNameInput = it },
@@ -670,6 +859,44 @@ fun EventualPatientDniSelectorCard(
                                     unfocusedContainerColor = AuSurface,
                                 ),
                             )
+                            if (!isBrazil) {
+                                OutlinedTextField(
+                                    value = manualBirthDateInput,
+                                    onValueChange = { manualBirthDateInput = it },
+                                    label = { Text(stringResource(R.string.renaper_eventual_manual_birth_label)) },
+                                    placeholder = { Text(stringResource(R.string.renaper_eventual_manual_birth_placeholder)) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = PrimaryDark,
+                                        unfocusedBorderColor = AuInputBorder,
+                                        focusedLabelColor = PrimaryDark,
+                                        unfocusedLabelColor = AuTextSecondary,
+                                        unfocusedPlaceholderColor = AuTextSecondary,
+                                        focusedContainerColor = AuSurface,
+                                        unfocusedContainerColor = AuSurface,
+                                    ),
+                                )
+                                OutlinedTextField(
+                                    value = manualAddressInput,
+                                    onValueChange = { manualAddressInput = it },
+                                    label = { Text(stringResource(R.string.renaper_eventual_manual_address_label)) },
+                                    placeholder = { Text(stringResource(R.string.renaper_eventual_manual_address_placeholder)) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = PrimaryDark,
+                                        unfocusedBorderColor = AuInputBorder,
+                                        focusedLabelColor = PrimaryDark,
+                                        unfocusedLabelColor = AuTextSecondary,
+                                        unfocusedPlaceholderColor = AuTextSecondary,
+                                        focusedContainerColor = AuSurface,
+                                        unfocusedContainerColor = AuSurface,
+                                    ),
+                                )
+                            }
                         }
 
                         dniLookupError?.takeIf { it.isNotBlank() }?.let { err ->
@@ -691,21 +918,51 @@ fun EventualPatientDniSelectorCard(
                             }
                         }
 
+                        val isRenaperMatchActive = !isBrazil && renaperPreview?.matched == true && !manualOverride
+                        val isManualFallbackMode = !isBrazil && (manualOverride || renaperPreview?.fallbackToManual == true)
                         Button(
                             onClick = {
-                                onLookupByDni(
-                                    dniInput,
-                                    genderInput,
-                                    contactInput,
-                                    manualNameInput.trim().takeIf { it.isNotBlank() },
-                                )
+                                if (onConfirmEventualPatientWithDetails != null) {
+                                    onConfirmEventualPatientWithDetails(
+                                        dniInput,
+                                        genderInput,
+                                        contactInput,
+                                        if (isRenaperMatchActive) {
+                                            renaperPreview?.officialFullName
+                                        } else {
+                                            manualNameInput.trim().takeIf { it.isNotBlank() }
+                                        },
+                                        if (isRenaperMatchActive) {
+                                            renaperPreview?.birthDate
+                                        } else {
+                                            manualBirthDateInput.trim().takeIf { it.isNotBlank() }
+                                        },
+                                        if (isManualFallbackMode) {
+                                            manualAddressInput.trim().takeIf { it.isNotBlank() }
+                                        } else {
+                                            null
+                                        },
+                                        isManualFallbackMode,
+                                    )
+                                } else {
+                                    onLookupByDni(
+                                        dniInput,
+                                        genderInput,
+                                        contactInput,
+                                        manualNameInput.trim().takeIf { it.isNotBlank() },
+                                    )
+                                }
                             },
                             enabled = canSubmitEventualPatientQuickForm(
                                 dniInput = dniInput,
                                 contactInput = contactInput,
-                                manualNameInput = manualNameInput,
+                                manualNameInput = if (isRenaperMatchActive) {
+                                    renaperPreview?.officialFullName.orEmpty()
+                                } else {
+                                    manualNameInput
+                                },
                                 isBrazil = isBrazil,
-                                isRegisteringDni = isRegisteringDni,
+                                isRegisteringDni = isRegisteringDni || isLookingUpRenaper,
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -726,9 +983,19 @@ fun EventualPatientDniSelectorCard(
                                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(stringResource(R.string.doctor_dni_searching_btn), fontWeight = FontWeight.Bold)
                             } else {
-                                Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    if (isRenaperMatchActive) Icons.Rounded.Check else Icons.Outlined.Search,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
                                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                                Text(stringResource(R.string.doctor_dni_submit_btn), fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = stringResource(
+                                        if (isRenaperMatchActive) R.string.renaper_eventual_confirm_btn
+                                        else R.string.doctor_dni_submit_btn,
+                                    ),
+                                    fontWeight = FontWeight.Bold,
+                                )
                             }
                         }
                     }

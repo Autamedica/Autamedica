@@ -23,6 +23,7 @@ import {
   renderPatientCareGuidePage,
   resolvePrescriptionPalette,
 } from './pdf-prescription-care-guide';
+import { validateFarmalinkReturnedCuir } from './farmalink-cuir';
 import {
   PDF_DS,
   PDF_DS_HEADER_HEIGHT,
@@ -82,6 +83,8 @@ export interface PrescriptionPdfInput {
   externalPrescription?: {
     provider: 'farmalink' | string;
     number: string;
+    /** CUIR returned by Farmalink (`altaRecetaElectRs.recElectronica.cuir`), kept distinct from internal 0268 CUIR. */
+    cuir?: string;
     barcodeTitle?: string;
     displayLabel?: string;
     legend?: string;
@@ -99,6 +102,7 @@ export interface PrescriptionPdfInput {
 
 export interface PrescriptionArtifacts {
   cuir: string;
+  farmalinkCuir?: string;
   rctaRegistrationId?: string;
   pdfBuffer: Uint8Array;
   pdfFilename: string;
@@ -249,6 +253,18 @@ export async function generatePrescriptionPdf(
     throw new Error('farmalink_receipt_number_invalid');
   }
 
+  let farmalinkCuir: string | undefined;
+  const rawFarmalinkCuir = originalInput.externalPrescription?.cuir;
+  if (isFarmalinkPdf && rawFarmalinkCuir !== undefined) {
+    const validation = validateFarmalinkReturnedCuir(rawFarmalinkCuir, {
+      receiptNumber: input.externalPrescription?.number,
+    });
+    if (!validation.valid) {
+      throw new Error(`farmalink_cuir_format_invalid:${validation.reason}`);
+    }
+    farmalinkCuir = validation.normalized;
+  }
+
   let rctaRegistrationId: string | undefined;
   let cuir = input.existingCuir?.trim() ?? '';
   if (!isHomologationTest && input.existingCuir === undefined) {
@@ -280,6 +296,7 @@ export async function generatePrescriptionPdf(
     qrContent = qrTarget.qrContent;
   }
 
+  const hasCoexistingFarmalinkCuir = Boolean(farmalinkCuir && cuir && farmalinkCuir !== cuir);
   const expiresAt = input.expiresAt || calculateExpiry(input.issuedAt, input.medication.genericName);
   const barcodeValue = input.externalPrescription?.number || cuir;
   const barcodeTitle = input.externalPrescription?.barcodeTitle || 'CÓDIGO DE BARRAS';
@@ -313,17 +330,37 @@ export async function generatePrescriptionPdf(
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...palette.headerSubText);
-  doc.text('Sistema Nacional de Trazabilidad de Actos (RCTA)', marginLeft, 25, { maxWidth: 124 });
-  doc.setTextColor(...palette.headerAccent);
-  doc.setFont('helvetica', 'bold');
-  doc.text(`CUIR: ${cuir || '-'}`, marginLeft, 32, { maxWidth: 124 });
+  if (hasCoexistingFarmalinkCuir && farmalinkCuir) {
+    doc.setFontSize(8.5);
+    doc.setTextColor(...palette.headerSubText);
+    doc.text('Sistema Nacional de Trazabilidad de Actos (RCTA)', marginLeft, 23, { maxWidth: 124 });
+    doc.setTextColor(...palette.headerAccent);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`CUIR Farmalink: ${farmalinkCuir}`, marginLeft, 28.8, { maxWidth: 126 });
+    doc.setTextColor(...palette.headerText);
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`CUIR interno 0268: ${cuir}`, marginLeft, 34, { maxWidth: 126 });
+    doc.setFontSize(8.5);
+    doc.text(`Emitida: ${formatClinicalDate(input.issuedAt)}  |  Vence: ${formatClinicalDate(expiresAt)}`, marginLeft, 40, {
+      maxWidth: 126,
+    });
+  } else {
+    doc.setTextColor(...palette.headerSubText);
+    doc.text('Sistema Nacional de Trazabilidad de Actos (RCTA)', marginLeft, 25, { maxWidth: 124 });
+    doc.setTextColor(...palette.headerAccent);
+    doc.setFont('helvetica', 'bold');
+    const singleHeaderCuirLabel =
+      farmalinkCuir && !cuir ? `CUIR Farmalink: ${farmalinkCuir}` : `CUIR: ${cuir || '-'}`;
+    doc.text(singleHeaderCuirLabel, marginLeft, 32, { maxWidth: 124 });
 
-  doc.setTextColor(...palette.headerText);
-  doc.setFont('helvetica', 'normal');
-  doc.text(`Emitida: ${formatClinicalDate(input.issuedAt)}  |  Vence: ${formatClinicalDate(expiresAt)}`, marginLeft, 39, {
-    maxWidth: 126,
-  });
+    doc.setTextColor(...palette.headerText);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Emitida: ${formatClinicalDate(input.issuedAt)}  |  Vence: ${formatClinicalDate(expiresAt)}`, marginLeft, 39, {
+      maxWidth: 126,
+    });
+  }
 
   const pagesWithQr = new Set<number>();
   if (qrContent) {
@@ -667,7 +704,9 @@ export async function generatePrescriptionPdf(
       input.prescriber.name,
       `Matrícula: ${input.prescriber.license} (${input.prescriber.licenseJurisdiction || 'MN'})`,
       safeRefeps ? `REFEPS: ${safeRefeps}` : 'Firma electrónica verificable',
-      `CUIR: ${cuir || '-'}`,
+      ...(hasCoexistingFarmalinkCuir && farmalinkCuir
+        ? [`CUIR Farmalink: ${farmalinkCuir}`, `CUIR: ${cuir}`]
+        : [farmalinkCuir && !cuir ? `CUIR Farmalink: ${farmalinkCuir}` : `CUIR: ${cuir || '-'}`]),
     ],
     accentColor: palette.accent,
     blockBgColor: palette.cardBg,
@@ -730,5 +769,13 @@ export async function generatePrescriptionPdf(
       ? `farmalink-${input.externalPrescription.number}.pdf`
       : `receta-ar-${cuir}.pdf`;
 
-  return { cuir, rctaRegistrationId, pdfBuffer, pdfFilename, qrDataUrl, qrContent };
+  return {
+    cuir,
+    ...(farmalinkCuir ? { farmalinkCuir } : {}),
+    rctaRegistrationId,
+    pdfBuffer,
+    pdfFilename,
+    qrDataUrl,
+    qrContent,
+  };
 }

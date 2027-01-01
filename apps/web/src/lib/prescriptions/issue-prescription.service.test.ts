@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { primeRuntimeEnv, resetRuntimeEnvCache } from '@/lib/runtime-env';
 import { FarmalinkClient } from './farmalink.client';
 import {
+  FARMALINK_DEFAULT_IP_ORIGIN,
   buildFarmalinkAltaRecetaRequest,
   buildFarmalinkParticularAltaRecetaRequest,
 } from './farmalink.mapper';
@@ -197,7 +198,7 @@ describe('issuePrescription Farmalink wiring', () => {
     expect(serviceSource).not.toContain('memed_birth_date');
   });
 
-  it('resolves particular sin cobertura credentials from runtimeEnv and normalizes CABA jurisdiction', () => {
+  it('resolves particular sin cobertura credentials in production with codEntidad 7110, derived per-patient PAN, org 182 and default ipOrigin without FARMALINK_PARTICULAR_PAN', () => {
     const mapInput = __testables.buildFarmalinkPrescriptionMapInput({
       clinicalData: { diagnosis: 'Control particular' },
       doctor: {
@@ -219,10 +220,7 @@ describe('issuePrescription Farmalink wiring', () => {
       expiresAt: '2027-01-27T12:00:00.000Z',
       runtimeEnv: {
         FARMALINK_BASE_URL: 'https://servicios.farmalink.com.ar',
-        FARMALINK_ORG_ID: '182',
-        FARMALINK_IP_ORIGIN: '198.51.100.10',
-        FARMALINK_PARTICULAR_COD_ENTIDAD: '9901',
-        FARMALINK_PARTICULAR_PAN: '99001234567',
+        FARMALINK_PARTICULAR_COD_ENTIDAD: '7110',
         FARMALINK_PARTICULAR_PLAN: 'No Posee',
       },
     });
@@ -230,12 +228,18 @@ describe('issuePrescription Farmalink wiring', () => {
     expect(mapInput.affiliate.coverageMode).toBe('particular');
     const request = buildFarmalinkParticularAltaRecetaRequest(mapInput);
     expect(Object.prototype.hasOwnProperty.call(request.altaRecetaElectRq, 'puntoEmisor')).toBe(false);
-    expect(request.altaRecetaElectRq.infoCabeceraRq.idOrganizacion).toBe('182');
+    expect(request.altaRecetaElectRq.infoCabeceraRq).toEqual({
+      idOrganizacion: '182',
+      tipoOrganizacion: 'NMD',
+      ipOrigen: FARMALINK_DEFAULT_IP_ORIGIN,
+      infoBrowser: 'AutaMedica',
+    });
     expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
-      codEntidad: 9901,
-      pan: '99001234567',
+      codEntidad: 7110,
+      pan: '27301234568',
       plan: 'No Posee',
     });
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.cuil).toBe(27301234568);
     expect(request.altaRecetaElectRq.recElectronica.medico.matricula).toMatchObject({
       tipo: 'MN',
       provincia: 'C',
@@ -243,7 +247,134 @@ describe('issuePrescription Farmalink wiring', () => {
     });
   });
 
-  it('does not inherit homologation codEntidad/PAN on production host and fails closed before RPC or fetch', async () => {
+  it('prioritizes explicit patient credential over derived PAN in particular production mode', () => {
+    const mapInput = __testables.buildFarmalinkPrescriptionMapInput({
+      clinicalData: { diagnosis: 'Control particular' },
+      doctor: {
+        ...doctor,
+        license_type: 'MN',
+        enrollment_jurisdiction: 'CABA',
+        dni: '22333444',
+        official_birth_date: '1980-01-01',
+      },
+      doctorName: 'Dr. Eduardo Marques',
+      item,
+      patient: {
+        ...patient,
+        insurance_info: { provider: 'Particular', credentialNumber: '20999888777' },
+      },
+      patientName: 'Maria Gonzalez',
+      now: '2026-12-31T12:00:00.000Z',
+      expiresAt: '2027-01-30T12:00:00.000Z',
+      runtimeEnv: {
+        FARMALINK_BASE_URL: 'https://servicios.farmalink.com.ar',
+        FARMALINK_PARTICULAR_COD_ENTIDAD: '7110',
+      },
+    });
+
+    const request = buildFarmalinkParticularAltaRecetaRequest(mapInput);
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
+      codEntidad: 7110,
+      pan: '20999888777',
+      plan: 'NO POSEE',
+    });
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.cuil).toBe(27301234568);
+  });
+
+  it('allows codEntidad 7110 from homologation env in production while deriving per-patient PAN instead of sharing homologation credential', () => {
+    const mapInput = __testables.buildFarmalinkPrescriptionMapInput({
+      clinicalData: { diagnosis: 'Control particular' },
+      doctor: {
+        ...doctor,
+        license_type: 'MN',
+        enrollment_jurisdiction: 'CABA',
+        dni: '22333444',
+        official_birth_date: '1980-01-01',
+      },
+      doctorName: 'Dr. Eduardo Marques',
+      item,
+      patient: {
+        ...patient,
+        dni: '30123456',
+        gender: 'male',
+        cuil: '20-30123456-3',
+      },
+      patientName: 'Juan Gonzalez',
+      now: '2026-12-31T12:00:00.000Z',
+      expiresAt: '2027-01-30T12:00:00.000Z',
+      runtimeEnv: {
+        FARMALINK_ENABLED: 'true',
+        FARMALINK_BASE_URL: 'https://servicios.farmalink.com.ar',
+        FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
+        FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
+      },
+    });
+
+    const request = buildFarmalinkParticularAltaRecetaRequest(mapInput);
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
+      codEntidad: 7110,
+      pan: '20301234563',
+      plan: 'NO POSEE',
+    });
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial.pan).not.toBe('20123456786');
+  });
+
+  it('fails closed before RPC or fetch with actionable patient error when particular patient lacks credential and valid sex', async () => {
+    const rpc = vi.fn();
+    const altaReceta = vi.fn();
+    vi.spyOn(FarmalinkClient, 'fromEnv').mockReturnValue({ altaReceta } as unknown as FarmalinkClient);
+
+    const result = await __testables.registerFarmalinkIfEnabled({
+      enabled: true,
+      supabase: { rpc } as unknown as SupabaseClient,
+      prescriptionId: 'rx-particular-missing-sex',
+      actorUserId: 'user-1',
+      clinicalData: { diagnosis: 'Control particular' },
+      doctor: {
+        ...doctor,
+        license_type: 'MN',
+        enrollment_jurisdiction: 'CABA',
+        dni: '22333444',
+        official_birth_date: '1980-01-01',
+      },
+      doctorName: 'Dr. Eduardo Marques',
+      item,
+      patient: {
+        ...patient,
+        gender: null,
+      },
+      patientName: 'Maria Gonzalez',
+      now: '2026-12-31T12:00:00.000Z',
+      expiresAt: '2027-01-30T12:00:00.000Z',
+      runtimeEnv: {
+        FARMALINK_ENABLED: 'true',
+        FARMALINK_BASE_URL: 'https://servicios.farmalink.com.ar',
+        FARMALINK_PARTICULAR_COD_ENTIDAD: '7110',
+      },
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: 'farmalink_mapping_failed',
+        missingFields: ['affiliate.credential.pan'],
+      },
+    });
+    if (!('error' in result)) {
+      throw new Error('Expected Farmalink mapping failure');
+    }
+    const mappingError = result.error;
+    if (!('message' in mappingError)) {
+      throw new Error(`Expected farmalink_mapping_failed with message, got ${mappingError.code}`);
+    }
+    expect(mappingError.message).toContain('sexo registral (M o F)');
+    expect(mappingError.message).toContain('credencial explícita');
+    expect(mappingError.message).not.toContain('FARMALINK_PARTICULAR_PAN');
+    expect(rpc).not.toHaveBeenCalled();
+    expect(altaReceta).not.toHaveBeenCalled();
+  });
+
+  it('fails closed before RPC or fetch when no particular codEntidad is configured in production', async () => {
     const rpc = vi.fn();
     const altaReceta = vi.fn();
     vi.spyOn(FarmalinkClient, 'fromEnv').mockReturnValue({ altaReceta } as unknown as FarmalinkClient);
@@ -265,15 +396,11 @@ describe('issuePrescription Farmalink wiring', () => {
       item,
       patient,
       patientName: 'Maria Gonzalez',
-      now: '2026-12-28T12:00:00.000Z',
-      expiresAt: '2027-01-27T12:00:00.000Z',
+      now: '2026-12-31T12:00:00.000Z',
+      expiresAt: '2027-01-30T12:00:00.000Z',
       runtimeEnv: {
         FARMALINK_ENABLED: 'true',
         FARMALINK_BASE_URL: 'https://servicios.farmalink.com.ar',
-        FARMALINK_ORG_ID: '182',
-        FARMALINK_IP_ORIGIN: '198.51.100.10',
-        FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
-        FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
       },
     });
 
@@ -281,7 +408,7 @@ describe('issuePrescription Farmalink wiring', () => {
       ok: false,
       error: {
         code: 'farmalink_mapping_failed',
-        missingFields: ['affiliate.credential.codEntidad', 'affiliate.credential.pan'],
+        missingFields: ['affiliate.credential.codEntidad'],
       },
     });
     expect(rpc).not.toHaveBeenCalled();

@@ -156,9 +156,15 @@ const FORBIDDEN: Record<string, [number, number, number]> = {
   tealBg: [240, 253, 250],
 };
 
+/**
+ * jsPDF writes colours with 2 decimals (value / 255), so rounding can move a channel by up to 1.275
+ * on the 0-255 scale. 1.3 absorbs that; no FORBIDDEN colour is within 1.3 of any palette colour.
+ */
+const COLOR_TOLERANCE = 1.3;
+
 function isAllowed(color: [number, number, number]): boolean {
   return ALLOWED_PALETTE.some(
-    (allowed) => allowed.every((channel, index) => Math.abs(channel - (color[index] ?? -999)) <= 0.6),
+    (allowed) => allowed.every((channel, index) => Math.abs(channel - (color[index] ?? -999)) <= COLOR_TOLERANCE),
   );
 }
 
@@ -168,7 +174,7 @@ function expectOnlyDesignSystemColors(pdfText: string): void {
   const offenders = colors.filter((color) => !isAllowed(color)).map((c) => c.map((v) => Math.round(v)).join(','));
   expect([...new Set(offenders)]).toEqual([]);
   for (const [name, forbidden] of Object.entries(FORBIDDEN)) {
-    const hit = colors.some((color) => forbidden.every((channel, i) => Math.abs(channel - (color[i] ?? -1)) <= 0.6));
+    const hit = colors.some((color) => forbidden.every((channel, i) => Math.abs(channel - (color[i] ?? -1)) <= COLOR_TOLERANCE));
     expect(hit, `forbidden colour ${name}`).toBe(false);
   }
 }

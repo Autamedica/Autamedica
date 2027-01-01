@@ -16,6 +16,8 @@ vi.mock('@/lib/api-helpers', () => ({
   badRequest: (code: string) => new Response(JSON.stringify({ code }), { status: 400 }),
   forbidden: (code: string) => new Response(JSON.stringify({ code }), { status: 403 }),
   internalError: (code = 'internal_error') => new Response(JSON.stringify({ code }), { status: 500 }),
+  jsonFail: (code: string, message: string, status = 400) =>
+    new Response(JSON.stringify({ success: false, error: { code, message } }), { status }),
   jsonOk: (data: unknown, status = 200) =>
     new Response(JSON.stringify({ success: true, data }), {
       status,
@@ -29,6 +31,7 @@ vi.mock('@/lib/interoperability/non-fhir.service', () => ({
 
 import { createAstroAdminClient } from '@/lib/supabase';
 import { withAuthRole } from '@/lib/api-auth';
+import { fetchOfficialIdentity } from '@/lib/interoperability/non-fhir.service';
 
 const base = {
   fullName: 'María Demo Paciente',
@@ -316,5 +319,353 @@ describe('/api/doctors/patients/eventual RBAC gate', () => {
         p_document_number: '52998224725',
       }),
     );
+  });
+});
+
+describe('/api/doctors/patients/eventual AR RENAPER persistence, deduplication, redaction & fallback', () => {
+  const syntheticPerson = {
+    idtramiteprincipal: 123456,
+    idtramitetarjetareimpresa: null,
+    ejemplar: 'A',
+    vencimiento: '2035-01-01',
+    emision: '2020-01-01',
+    apellido: 'TEST PACIENTE',
+    nombres: 'SOFIA SYNTHETIC',
+    fechaNacimiento: '1992-08-20',
+    cuil: '27312345679',
+    calle: 'CALLE PRIVADA SECRETA',
+    numero: '4321',
+    piso: '2',
+    departamento: 'C',
+    cpostal: '1425',
+    barrio: 'PALERMO',
+    monoblock: null,
+    ciudad: 'CABA',
+    municipio: 'COMUNA 14',
+    provincia: 'CIUDAD AUTONOMA DE BUENOS AIRES',
+    pais: 'ARGENTINA',
+    mensaf: null,
+    origenf: null,
+    fechaf: null,
+    foto: 'SYNTHETIC_BASE64_PHOTO_DO_NOT_LEAK',
+    sexo: 'F',
+    numeroDocumento: '31234567',
+    fechaConsulta: '2026-12-30',
+    idciudadano: 'SYN-AR-1',
+    descripcionError: null,
+    codigoError: null,
+  };
+
+  function buildArAdminMock(options?: {
+    doctorId?: string;
+    existingPatient?: Record<string, unknown> | null;
+    rpcPatientId?: string;
+    rpcReused?: boolean;
+    failOfficialAddressColumn?: boolean;
+  }) {
+    const doctorId = options?.doctorId ?? 'doc-ar-1531';
+    const patientId = options?.rpcPatientId ?? '44444444-4444-4444-8444-444444444444';
+    const patientUpdates: Array<Record<string, unknown>> = [];
+    const careTeamUpserts: Array<Record<string, unknown>> = [];
+    const auditInserts: Array<Record<string, unknown>> = [];
+
+    const rpc = vi.fn().mockImplementation((fnName: string) => {
+      if (fnName === 'admin_is_dispatch_doctor_approved') {
+        return Promise.resolve({ data: true, error: null });
+      }
+      if (fnName === 'create_doctor_eventual_patient') {
+        return Promise.resolve({
+          data: { patient_id: patientId, reused: options?.rpcReused ?? false },
+          error: null,
+        });
+      }
+      if (fnName === 'persist_renaper_identity_result') {
+        return Promise.resolve({ data: true, error: null });
+      }
+      return Promise.resolve({ data: null, error: null });
+    });
+
+    const from = vi.fn().mockImplementation((table: string) => {
+      if (table === 'doctors') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: { id: doctorId, user_id: `u-${doctorId}`, active: true, care_country: 'AR' },
+                error: null,
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === 'patient_private_identities') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === 'patients') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                limit: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data: options?.existingPatient ?? null,
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          }),
+          update: vi.fn().mockImplementation((values: Record<string, unknown>) => {
+            patientUpdates.push(values);
+            return {
+              eq: vi.fn().mockImplementation(() => {
+                if (options?.failOfficialAddressColumn && 'official_address' in values) {
+                  return Promise.resolve({
+                    error: { code: '42703', message: 'column "official_address" does not exist' },
+                  });
+                }
+                return Promise.resolve({ error: null });
+              }),
+            };
+          }),
+        };
+      }
+      if (table === 'patient_care_team') {
+        return {
+          upsert: vi.fn().mockImplementation((values: Record<string, unknown>) => {
+            careTeamUpserts.push(values);
+            return Promise.resolve({ error: null });
+          }),
+        };
+      }
+      if (table === 'audit_logs') {
+        return {
+          insert: vi.fn().mockImplementation((values: Record<string, unknown>) => {
+            auditInserts.push(values);
+            return Promise.resolve({ error: null });
+          }),
+        };
+      }
+      return {};
+    });
+
+    return { admin: { from, rpc }, patientUpdates, careTeamUpserts, auditInserts };
+  }
+
+  it('persists verified_renaper official name, CUIL, birthDate, structured address, and hides raw PII from client response and audit logs', async () => {
+    const { admin, patientUpdates, auditInserts } = buildArAdminMock({
+      doctorId: 'doc-ar-persist-1',
+    });
+    vi.mocked(createAstroAdminClient).mockReturnValueOnce(admin as never);
+    vi.mocked(withAuthRole).mockResolvedValueOnce({ user: { id: 'u-doc-ar-persist-1' }, supabase: {} } as never);
+    vi.mocked(fetchOfficialIdentity).mockResolvedValueOnce({
+      person: syntheticPerson,
+      coverages: [{ cobertura: 'SWISS MEDICAL', rnos: '123456', servicio: 'PUCO', fechaConsulta: '2026-12-30' }],
+    });
+
+    const resp = await POST({
+      request: new Request('https://portal.localhost/api/doctors/patients/eventual', {
+        method: 'POST',
+        body: JSON.stringify({
+          documentNumber: '31234567',
+          gender: 'female',
+          contact: 'paciente.synthetic@example.invalid',
+          consentAccepted: true,
+          careCountryConfirmed: true,
+        }),
+      }),
+      locals: {},
+    } as never);
+
+    expect(resp.status).toBe(201);
+    const rawText = await resp.text();
+    const json = JSON.parse(rawText) as {
+      data: {
+        patientId: string;
+        fullName: string;
+        identityStatus: string;
+        identitySource: string;
+        maskedCuil: string;
+        maskedAddress: string;
+        contact: string;
+        photoAvailable: boolean;
+      };
+    };
+
+    expect(json.data.fullName).toBe('SOFIA SYNTHETIC TEST PACIENTE');
+    expect(json.data.identityStatus).toBe('verified_renaper');
+    expect(json.data.identitySource).toBe('msal_bus_renaper');
+    expect(json.data.maskedCuil).toBe('27-******-9');
+    expect(json.data.maskedAddress).toContain('CABA');
+    expect(json.data.contact).toBe('paciente.synthetic@example.invalid');
+    expect(json.data.photoAvailable).toBe(true);
+
+    // Client response MUST NEVER contain raw CUIL, raw street/number, or raw photo bytes.
+    expect(rawText).not.toContain('27312345679');
+    expect(rawText).not.toContain('CALLE PRIVADA SECRETA');
+    expect(rawText).not.toContain('4321');
+    expect(rawText).not.toContain('SYNTHETIC_BASE64_PHOTO');
+
+    // Server persisted official identity + structured address.
+    expect(admin.rpc).toHaveBeenCalledWith(
+      'persist_renaper_identity_result',
+      expect.objectContaining({
+        p_patient_id: '44444444-4444-4444-8444-444444444444',
+        p_identity_status: 'verified_renaper',
+        p_official_full_name: 'SOFIA SYNTHETIC TEST PACIENTE',
+        p_official_cuil: '27312345679',
+        p_official_birth_date: '1992-08-20',
+        p_official_gender: 'F',
+      }),
+    );
+    expect(patientUpdates).toHaveLength(1);
+    expect(patientUpdates[0].address).toContain('CALLE PRIVADA SECRETA 4321');
+    expect(patientUpdates[0].official_address).toMatchObject({
+      street: 'CALLE PRIVADA SECRETA',
+      number: '4321',
+      city: 'CABA',
+    });
+
+    // Audit log is zero-PII.
+    expect(auditInserts).toHaveLength(1);
+    const auditSerialized = JSON.stringify(auditInserts[0]);
+    expect(auditSerialized).not.toContain('27312345679');
+    expect(auditSerialized).not.toContain('CALLE PRIVADA SECRETA');
+    expect(auditSerialized).not.toContain('4321');
+    expect(auditSerialized).not.toContain('31234567');
+  });
+
+  it('degrades gracefully when official_address column is not yet migrated (42703) and still persists address', async () => {
+    const { admin, patientUpdates } = buildArAdminMock({
+      doctorId: 'doc-ar-pre-mig',
+      failOfficialAddressColumn: true,
+    });
+    vi.mocked(createAstroAdminClient).mockReturnValueOnce(admin as never);
+    vi.mocked(withAuthRole).mockResolvedValueOnce({ user: { id: 'u-doc-ar-pre-mig' }, supabase: {} } as never);
+    vi.mocked(fetchOfficialIdentity).mockResolvedValueOnce({
+      person: syntheticPerson,
+      coverages: [],
+    });
+
+    const resp = await POST({
+      request: new Request('https://portal.localhost/api/doctors/patients/eventual', {
+        method: 'POST',
+        body: JSON.stringify({
+          documentNumber: '31234567',
+          gender: 'female',
+          contact: '+5491155550000',
+          consentAccepted: true,
+          careCountryConfirmed: true,
+        }),
+      }),
+      locals: {},
+    } as never);
+
+    expect(resp.status).toBe(201);
+    expect(patientUpdates).toHaveLength(2);
+    expect(patientUpdates[1]).toEqual({ address: expect.stringContaining('CALLE PRIVADA SECRETA 4321') });
+  });
+
+  it('reuses existing active patient by DNI without duplicating rows', async () => {
+    const existingPatientId = '55555555-5555-4555-8555-555555555555';
+    const { admin, careTeamUpserts } = buildArAdminMock({
+      doctorId: 'doc-ar-reuse-1',
+      existingPatient: {
+        id: existingPatientId,
+        user_id: null,
+        care_country: 'AR',
+        birth_date: '1992-08-20',
+        gender: 'female',
+        official_full_name: 'SOFIA SYNTHETIC TEST PACIENTE',
+        official_cuil: '27312345679',
+        puco_coverage_name: 'OSDE',
+        address: 'CALLE PRIVADA SECRETA 4321, CABA',
+        identity_status: 'verified_renaper',
+        identity_verified_at: '2026-12-30T10:00:00Z',
+        identity_source: 'msal_bus_renaper',
+      },
+      rpcPatientId: existingPatientId,
+      rpcReused: true,
+    });
+    vi.mocked(createAstroAdminClient).mockReturnValueOnce(admin as never);
+    vi.mocked(withAuthRole).mockResolvedValueOnce({ user: { id: 'u-doc-ar-reuse-1' }, supabase: {} } as never);
+
+    const resp = await POST({
+      request: new Request('https://portal.localhost/api/doctors/patients/eventual', {
+        method: 'POST',
+        body: JSON.stringify({
+          documentNumber: '31234567',
+          gender: 'female',
+          contact: 'contacto.nuevo@example.invalid',
+          consentAccepted: true,
+          careCountryConfirmed: true,
+        }),
+      }),
+      locals: {},
+    } as never);
+
+    expect(resp.status).toBe(200);
+    const json = (await resp.json()) as { data: { patientId: string; reused: boolean; identityStatus: string } };
+    expect(json.data.patientId).toBe(existingPatientId);
+    expect(json.data.reused).toBe(true);
+    expect(json.data.identityStatus).toBe('verified_renaper');
+    expect(careTeamUpserts).toHaveLength(1);
+    expect(careTeamUpserts[0].patient_id).toBe(existingPatientId);
+  });
+
+  it('supports manual fallback with unverified status and optional empty address when RENAPER is unavailable', async () => {
+    const { admin } = buildArAdminMock({
+      doctorId: 'doc-ar-fallback-1',
+      rpcPatientId: '66666666-6666-4666-8666-666666666666',
+    });
+    vi.mocked(createAstroAdminClient).mockReturnValueOnce(admin as never);
+    vi.mocked(withAuthRole).mockResolvedValueOnce({ user: { id: 'u-doc-ar-fallback-1' }, supabase: {} } as never);
+    vi.mocked(fetchOfficialIdentity).mockRejectedValueOnce(new Error('renaper_down'));
+
+    const resp = await POST({
+      request: new Request('https://portal.localhost/api/doctors/patients/eventual', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName: 'Carlos Manual Demo',
+          documentNumber: '32444555',
+          birthDate: '1988-03-10',
+          gender: 'male',
+          contact: '+5491144443333',
+          manualFallback: true,
+          consentAccepted: true,
+          careCountryConfirmed: true,
+        }),
+      }),
+      locals: {},
+    } as never);
+
+    expect(resp.status).toBe(201);
+    const json = (await resp.json()) as {
+      data: {
+        patientId: string;
+        fullName: string;
+        identityStatus: string;
+        identitySource: string;
+        hasAddress: boolean;
+      };
+    };
+    expect(json.data.patientId).toBe('66666666-6666-4666-8666-666666666666');
+    expect(json.data.fullName).toBe('Carlos Manual Demo');
+    expect(json.data.identityStatus).toBe('unverified');
+    expect(json.data.identitySource).toBe('manual_declared');
+    expect(json.data.hasAddress).toBe(false);
+    expect(admin.rpc).not.toHaveBeenCalledWith('persist_renaper_identity_result', expect.anything());
   });
 });

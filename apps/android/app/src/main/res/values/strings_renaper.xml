@@ -58,4 +58,20 @@
     <string name="renaper_photo_hidden">Fotografía oficial disponible: vista previa restringida</string>
     <string name="renaper_photo_unavailable">Fotografía oficial no disponible: RENAPER no proporcionó imagen.</string>
     <string name="renaper_photo_preview_note">La fotografía oficial existe en el registro, pero su vista previa está restringida y no se descarga en el dispositivo.</string>
+    <string name="renaper_eventual_lookup_btn">Consultar RENAPER</string>
+    <string name="renaper_eventual_looking_up">Consultando identidad oficial en RENAPER…</string>
+    <string name="renaper_eventual_verified_badge">Identidad verificada · RENAPER</string>
+    <string name="renaper_eventual_unverified_badge">Identidad no verificada · Carga manual</string>
+    <string name="renaper_eventual_masked_address_fmt">Domicilio protegido: %1$s</string>
+    <string name="renaper_eventual_masked_address_empty">Domicilio no informado por RENAPER (no bloquea emisión)</string>
+    <string name="renaper_eventual_confirm_btn">Confirmar paciente y continuar</string>
+    <string name="renaper_eventual_switch_manual_btn">Cargar manualmente</string>
+    <string name="renaper_eventual_fallback_not_found">RENAPER no encontró coincidencias. Completá el nombre manualmente para continuar.</string>
+    <string name="renaper_eventual_fallback_unavailable">RENAPER no está disponible ahora. Completá los datos manualmente; el domicilio es opcional.</string>
+    <string name="renaper_eventual_fallback_rate_limited">Límite temporal de consultas RENAPER alcanzado. Podés cargar el paciente manualmente.</string>
+    <string name="renaper_eventual_manual_birth_label">Fecha de nacimiento (AAAA-MM-DD)</string>
+    <string name="renaper_eventual_manual_birth_placeholder">1985-04-12</string>
+    <string name="renaper_eventual_manual_address_label">Domicilio (opcional)</string>
+    <string name="renaper_eventual_manual_address_placeholder">Calle, localidad (no bloquea la emisión)</string>
+    <string name="renaper_eventual_dni_sex_summary">DNI %1$s · Sexo %2$s</string>
 </resources>

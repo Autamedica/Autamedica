@@ -63,6 +63,48 @@ class PrescriptionInlineIdentityPolicyTest {
     }
 
     @Test
+    fun `resolves Farmalink sex and document type for doctor and patient inline`() {
+        fun farmalink(field: String) = EdgeFunctionException(
+            400,
+            "farmalink_mapping_failed",
+            "Faltan datos requeridos para Farmalink ($field).",
+        )
+
+        val doctorSex = PrescriptionInlineIdentityPolicy.resolve(farmalink("prescriber.sex"))
+        assertThat(doctorSex?.target).isEqualTo("doctor")
+        assertThat(doctorSex?.fieldKey).isEqualTo("sex")
+
+        val patientSex = PrescriptionInlineIdentityPolicy.resolve(farmalink("affiliate.sex"))
+        assertThat(patientSex?.target).isEqualTo("patient")
+        assertThat(patientSex?.fieldKey).isEqualTo("sex")
+
+        val doctorDocType = PrescriptionInlineIdentityPolicy.resolve(farmalink("prescriber.documentType"))
+        assertThat(doctorDocType?.target).isEqualTo("doctor")
+        assertThat(doctorDocType?.fieldKey).isEqualTo("document_type")
+
+        val patientDocType = PrescriptionInlineIdentityPolicy.resolve(farmalink("affiliate.documentType"))
+        assertThat(patientDocType?.target).isEqualTo("patient")
+        assertThat(patientDocType?.fieldKey).isEqualTo("document_type")
+    }
+
+    @Test
+    fun `normalizes sex and document type inline values`() {
+        val sexPrompt = PrescriptionInlineIdentityPolicy.resolve(
+            EdgeFunctionException(400, "farmalink_mapping_failed", "Faltan datos (prescriber.sex)."),
+        )!!
+        assertThat(PrescriptionInlineIdentityPolicy.normalizeAndValidate(sexPrompt, " femenino ")).isEqualTo("F")
+        assertThat(PrescriptionInlineIdentityPolicy.normalizeAndValidate(sexPrompt, "m")).isEqualTo("M")
+        assertThat(PrescriptionInlineIdentityPolicy.normalizeAndValidate(sexPrompt, "zzz")).isNull()
+
+        val docPrompt = PrescriptionInlineIdentityPolicy.resolve(
+            EdgeFunctionException(400, "farmalink_mapping_failed", "Faltan datos (prescriber.documentType)."),
+        )!!
+        assertThat(PrescriptionInlineIdentityPolicy.normalizeAndValidate(docPrompt, "dni")).isEqualTo("DNI")
+        assertThat(PrescriptionInlineIdentityPolicy.normalizeAndValidate(docPrompt, "Pasaporte")).isEqualTo("PAS")
+        assertThat(PrescriptionInlineIdentityPolicy.normalizeAndValidate(docPrompt, "carnet")).isNull()
+    }
+
+    @Test
     fun `never prompts for missing patient address as a blocking gate`() {
         val prompt = PrescriptionInlineIdentityPolicy.resolve(
             EdgeFunctionException(422, "missing_patient_address", "missing patient address"),

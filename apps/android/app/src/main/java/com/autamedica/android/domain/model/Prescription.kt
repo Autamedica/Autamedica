@@ -220,6 +220,8 @@ data class PrescriptionPatientItem(
     val avatarUrl: String? = null,
     val contact: String? = null,
     val coverageName: String? = null,
+    val identityStatus: String? = null,
+    val maskedAddress: String? = null,
 )
 
 /** Verified local copy of a prescription PDF downloaded through the authenticated API. */

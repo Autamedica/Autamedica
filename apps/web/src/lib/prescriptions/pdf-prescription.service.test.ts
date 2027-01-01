@@ -451,5 +451,78 @@ describe('generatePrescriptionPdf', () => {
     expect(pdfText).toContain('Domicilio: No declarado');
   });
 
+  it('accepts and prints an anonymized Farmalink-returned CUIR in offline reconstruction without format rejection', async () => {
+    const farmalinkCuir = '0182-2026-00009600000421228';
+    const registerSpy = vi.spyOn(rctaService, 'registerPrescription');
+    const artifacts = await generatePrescriptionPdf({
+      prescriptionId: 'rx-farmalink-offline-cuir',
+      homologationTest: true,
+      homologationMode: 'S',
+      externalPrescription: {
+        provider: 'farmalink',
+        number: '9600000421228',
+        cuir: farmalinkCuir,
+        displayLabel: 'RECETA FARMALINK',
+        legend: 'Número de receta para validación en farmacia',
+      },
+      issuedAt: '2026-12-31',
+      diagnosis: 'Faringitis aguda sintetica',
+      medication: {
+        genericName: 'AMOXICILINA',
+        dosage: '500mg',
+        instructions: 'Tomar 1 cada 8 horas',
+        presentation: 'Comprimidos',
+        quantity: 1,
+      },
+      patient: {
+        name: 'Paciente Sintetico',
+        dni: '30123456',
+        affiliateCredential: '20123456786',
+        insuranceEntityCode: 7110,
+        insurancePlan: 'NO POSEE',
+      },
+      prescriber: {
+        name: 'Dr. Medico Sintetico',
+        license: 'MN 123456',
+      },
+    });
+
+    const pdfText = Buffer.from(artifacts.pdfBuffer).toString('latin1');
+    expect(registerSpy).not.toHaveBeenCalled();
+    expect(artifacts.farmalinkCuir).toBe(farmalinkCuir);
+    // Offline reconstruction has no internal CUIR: the QR only ever encodes AutaMedica's verify URL,
+    // never the external Farmalink CUIR.
+    expect(artifacts.qrContent).toBe('');
+    expect(pdfText).toContain(`CUIR Farmalink: ${farmalinkCuir}`);
+    expect(pdfText).toContain('RECETA FARMALINK: 9600000421228');
+    expect(pdfText).toContain('PAN: 20123456786');
+    expect(pdfText).not.toContain('CUIR: -');
+  });
+
+  it('rejects a malformed Farmalink CUIR with an explicit error and never returns an incomplete PDF', async () => {
+    await expect(
+      generatePrescriptionPdf({
+        prescriptionId: 'rx-farmalink-bad-cuir',
+        existingCuir: '02680042020102000000000000000000000015401',
+        externalPrescription: {
+          provider: 'farmalink',
+          number: '9600000421228',
+          cuir: 'CUIR INVALIDO CON ESPACIOS',
+        },
+        issuedAt: '2026-12-31',
+        diagnosis: 'Control',
+        medication: {
+          genericName: 'AMOXICILINA',
+          dosage: '500mg',
+          instructions: 'Tomar 1 cada 8 horas',
+          presentation: 'Comprimidos',
+          quantity: 1,
+        },
+        patient: { name: 'Paciente Sintetico', dni: '30123456' },
+        prescriber: { name: 'Dr. Medico Sintetico', license: 'MN 123456' },
+      }),
+    ).rejects.toThrow('farmalink_cuir_format_invalid:invalid_characters');
+  });
+
 });
 

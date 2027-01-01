@@ -239,6 +239,37 @@ describe('Farmalink ambiguous issuance failure contract', () => {
     });
   });
 
+  it('returns structured 409 details when Farmalink returns an invalid CUIR format without leaking raw values', async () => {
+    mocks.issue.mockResolvedValue({
+      ok: false,
+      error: {
+        code: 'farmalink_cuir_format_invalid',
+        details: 'el CUIR devuelto por Farmalink contiene caracteres o espacios no permitidos',
+      },
+    });
+
+    const response = await run();
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: {
+        message:
+          'Farmalink devolvió un CUIR con formato inesperado. No se generó el PDF para evitar una receta incompleta; verifica el estado antes de reintentar. Detalle: el CUIR devuelto por Farmalink contiene caracteres o espacios no permitidos.',
+        details: {
+          errorCode: 'farmalink_cuir_format_invalid',
+          detail: 'el CUIR devuelto por Farmalink contiene caracteres o espacios no permitidos',
+        },
+      },
+    });
+    expect(mocks.auditInsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          error_code: 'farmalink_cuir_format_invalid',
+          provider: 'farmalink',
+        }),
+      }),
+    );
+  });
+
   it('returns structured 409 details when Farmalink rejects the prescription', async () => {
     mocks.issue.mockResolvedValue({
       ok: false,
