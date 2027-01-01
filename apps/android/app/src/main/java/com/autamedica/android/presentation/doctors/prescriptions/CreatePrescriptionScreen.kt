@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,6 +22,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Refresh
@@ -30,24 +30,27 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -79,13 +82,13 @@ import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
 import com.autamedica.android.presentation.doctors.common.DoctorEmissionTopBar
-import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.components.EventualPatientDniSelectorCard
 import com.autamedica.android.presentation.doctors.components.MemedPrescriberWebView
 import com.autamedica.android.presentation.doctors.components.ShareDocumentToPatientButton
 import com.autamedica.android.presentation.theme.*
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Locale
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -440,7 +443,7 @@ fun CreatePrescriptionScreen(
                             focusPosologyForItem(searchIndex, false)
                         }
                     },
-                    onSelectFrequentDrug = { drug ->
+                    onSelectShortcut = { drug ->
                         viewModel.onSelectFrequentDoctorDrug(drug, index = searchIndex)
                     },
                     onUseFreeTextDrug = { rawName ->
@@ -1089,18 +1092,9 @@ private fun PrescriptionErrorBanner(
     }
 }
 
-private enum class DrugFirstSearchPanelState {
-    IDLE,
-    MIN_CHARS,
-    LOADING,
-    ERROR,
-    RESULTS,
-    NO_RESULTS,
-}
-
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-private fun RxDrugFirstSearchCard(
+internal fun RxDrugFirstSearchCard(
     uiState: DoctorPrescriptionsUiState,
     displayLocale: Locale,
     isArgentina: Boolean,
@@ -1112,24 +1106,41 @@ private fun RxDrugFirstSearchCard(
     onRetrySearch: () -> Unit,
     onSelectArPresentation: (ArPresentationOption) -> Unit,
     onSelectSuggestion: (VademecumIngredientSuggestion) -> Unit,
-    onSelectFrequentDrug: (FrequentDoctorDrug) -> Unit,
+    onSelectShortcut: (FrequentDoctorDrug) -> Unit,
     onUseFreeTextDrug: (String) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val trimmedQuery = uiState.drugSearchQuery.trim()
-    val isSearching = if (isArgentina) uiState.isSearchingArPresentations else uiState.isSearchingDrugs
-    val hasSearchError = if (isArgentina) uiState.arPresentationSearchError else uiState.drugSearchError
-    val hasResults = if (isArgentina) uiState.arPresentationResults.isNotEmpty() else uiState.drugSearchResults.isNotEmpty()
-    val lastQuery = if (isArgentina) uiState.arPresentationLastQuery else uiState.drugSearchLastQuery
-    val panelState = when {
-        trimmedQuery.isEmpty() -> DrugFirstSearchPanelState.IDLE
-        trimmedQuery.length == 1 -> DrugFirstSearchPanelState.MIN_CHARS
-        isSearching -> DrugFirstSearchPanelState.LOADING
-        hasSearchError -> DrugFirstSearchPanelState.ERROR
-        hasResults -> DrugFirstSearchPanelState.RESULTS
-        lastQuery.equals(trimmedQuery, ignoreCase = true) -> DrugFirstSearchPanelState.NO_RESULTS
-        else -> DrugFirstSearchPanelState.IDLE
+    val panelState = uiState.drugSearchPanelState(isArgentina)
+    var historyTab by rememberSaveable { mutableStateOf(DrugHistoryTab.FREQUENT) }
+    var searchFocused by remember { mutableStateOf(false) }
+    val imeVisible = WindowInsets.isImeVisible
+    val firstChoice = remember { BringIntoViewRequester() }
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+
+    // Results can arrive while the IME is still opening. Follow the padded viewport, not the list height.
+    LaunchedEffect(searchFocused, panelState, trimmedQuery, ime, density) {
+        if (!searchFocused) return@LaunchedEffect
+        val target = when (panelState) {
+            DrugFirstSearchPanelState.RESULTS,
+            DrugFirstSearchPanelState.NO_RESULTS,
+            DrugFirstSearchPanelState.ERROR -> firstChoice
+            else -> searchBringIntoViewRequester
+        }
+        snapshotFlow { ime.getBottom(density) }.collectLatest { bottom ->
+            if (bottom > 0) {
+                withFrameNanos { }
+                target.bringIntoView()
+            }
+        }
+    }
+
+    fun select(action: () -> Unit) {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+        action()
     }
 
     AuCard(
@@ -1137,68 +1148,47 @@ private fun RxDrugFirstSearchCard(
         shape = AutamedicaTokens.Shapes.Card,
         borderColor = if (isSearchError) AutamedicaTokens.Colors.DangerVivid else DrugSelectorPalette.SkyBorder,
         shadowElevation = AutamedicaTokens.Elevation.None,
-        modifier = Modifier.bringIntoViewRequester(searchBringIntoViewRequester),
+        contentPadding = PaddingValues(AutamedicaTokens.Spacing.Sm),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-            ) {
-                VividFunctionIconBadge(
-                    icon = Icons.Outlined.Medication,
-                    containerColor = DrugSelectorPalette.SkyBlue,
-                    size = 32.dp,
-                    iconSize = 18.dp,
-                    cornerRadius = AutamedicaTokens.Radius.Sm,
-                )
+            AuExpandableContent(visible = !searchFocused || !imeVisible, label = "DrugSearchHeading") {
                 Text(
                     text = stringResource(R.string.rx_flow_drug_search_title),
-                    style = AutamedicaTokens.Typography.Section,
-                    color = AutamedicaTokens.Colors.TextPrimary,
-                    modifier = Modifier.weight(1f),
+                    style = AutamedicaTokens.Typography.Title,
+                    color = DrugSelectorPalette.SkyText,
+                    modifier = Modifier.semantics { heading() },
                 )
             }
-
             AuTextField(
                 value = uiState.drugSearchQuery,
                 onValueChange = onQueryChanged,
                 placeholder = stringResource(
-                    if (isArgentina) R.string.rx_ar_search_placeholder else R.string.rx_flow_drug_search_placeholder,
+                    if (isArgentina) R.string.rx_flow_ar_search_hint else R.string.rx_flow_drug_search_placeholder,
                 ),
                 isError = isSearchError,
-                errorText = if (isSearchError) {
-                    stringResource(R.string.doctor_create_rx_med_name_error_supporting)
-                } else {
-                    null
-                },
-                singleLine = true,
+                errorText = if (isSearchError) stringResource(R.string.doctor_create_rx_med_name_error_supporting) else null,
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Search,
                         contentDescription = null,
-                        tint = if (isSearchError) AutamedicaTokens.Colors.DangerVivid else DrugSelectorPalette.SkyBlue,
-                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                        tint = if (isSearchError) AutamedicaTokens.Colors.DangerVivid else DrugSelectorPalette.SkyBlueDark,
+                        modifier = Modifier.size(32.dp),
                     )
                 },
-                trailingIcon = {
-                    when {
-                        isSearching -> AuSpinner(
-                            size = 18.dp,
-                            strokeWidth = 2.dp,
-                            color = DrugSelectorPalette.SkyBlue,
-                        )
-                        uiState.drugSearchQuery.isNotEmpty() -> IconButton(
+                trailingIcon = if (uiState.drugSearchQuery.isEmpty()) null else {
+                    {
+                        IconButton(
                             onClick = onClearQuery,
-                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.MinTouchTarget),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.rx_vademecum_clear_cd),
                                 tint = AutamedicaTokens.Colors.TextSecondary,
-                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                                modifier = Modifier.size(28.dp),
                             )
                         }
                     }
@@ -1206,138 +1196,103 @@ private fun RxDrugFirstSearchCard(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
-                        if (isArgentina) {
-                            val topAr = uiState.arPresentationResults.firstOrNull()
-                            if (topAr != null) {
-                                onSelectArPresentation(topAr)
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
-                            } else if (
-                                panelState == DrugFirstSearchPanelState.NO_RESULTS &&
-                                trimmedQuery.length >= 2
-                            ) {
-                                onUseFreeTextDrug(trimmedQuery)
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
+                        when (panelState) {
+                            DrugFirstSearchPanelState.RESULTS -> select {
+                                if (isArgentina) onSelectArPresentation(uiState.arPresentationResults.first())
+                                else onSelectSuggestion(uiState.drugSearchResults.first())
                             }
-                        } else {
-                            val top = uiState.drugSearchResults.firstOrNull()
-                            if (top != null) {
-                                onSelectSuggestion(top)
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
-                            } else if (
-                                panelState == DrugFirstSearchPanelState.NO_RESULTS &&
-                                trimmedQuery.length >= 2
-                            ) {
-                                onUseFreeTextDrug(trimmedQuery)
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
-                            }
+                            DrugFirstSearchPanelState.NO_RESULTS -> select { onUseFreeTextDrug(trimmedQuery) }
+                            else -> Unit
                         }
                     },
                 ),
                 fieldModifier = Modifier
+                    .heightIn(min = 60.dp)
+                    .bringIntoViewRequester(searchBringIntoViewRequester)
                     .focusRequester(searchFocusRequester)
-                    .then(rememberBringIntoViewOnFocusModifier()),
+                    .onFocusChanged { searchFocused = it.isFocused },
             )
 
-            // 1-tap Frequent / Recent doctor drugs right below search when no active search query
-            AuExpandableContent(
-                visible = uiState.frequentDrugs.isNotEmpty() && trimmedQuery.isEmpty(),
-                label = "RxFrequentDrugsShortcuts",
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
-                    Text(
-                        text = stringResource(R.string.rx_flow_frequent_drugs_label),
-                        style = AutamedicaTokens.Typography.Caption,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DrugSelectorPalette.SkyText,
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        uiState.frequentDrugs.forEach { drug ->
-                            AuFilterChip(
-                                label = drug.chipLabel,
-                                selected = false,
-                                onClick = {
-                                    onSelectFrequentDrug(drug)
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-                                },
-                                selectedContainerColor = DrugSelectorPalette.SkySurfaceActive,
-                                selectedContentColor = DrugSelectorPalette.SkyText,
-                                selectedBorderColor = DrugSelectorPalette.SkyBlue,
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Motion-governed fuzzy search results
-            AuStateTransition(
-                targetState = panelState,
-                label = "DrugFirstSearchPanel",
-            ) { state ->
+            AuStateTransition(targetState = panelState, label = "DrugFirstSearchPanel") { state ->
+                // Outgoing choices must not remain tappable when the query changes.
+                if (state != panelState) return@AuStateTransition
                 when (state) {
-                    DrugFirstSearchPanelState.IDLE -> Unit
+                    DrugFirstSearchPanelState.IDLE -> DrugHistory(
+                        frequent = uiState.frequentDrugs,
+                        recent = uiState.recentDrugs,
+                        active = historyTab,
+                        onTabChange = {
+                            historyTab = it
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                        },
+                        onSelect = { drug -> select { onSelectShortcut(drug) } },
+                    )
 
-                    DrugFirstSearchPanelState.MIN_CHARS -> {
+                    DrugFirstSearchPanelState.MIN_CHARS -> Text(
+                        text = stringResource(R.string.rx_comed_min_chars_hint),
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
+
+                    DrugFirstSearchPanelState.LOADING -> Row(
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    ) {
+                        if (LocalReducedMotion.current) {
+                            Icon(Icons.Rounded.Search, null, Modifier.size(28.dp), tint = DrugSelectorPalette.SkyBlueDark)
+                        } else {
+                            AuSpinner(size = 28.dp, color = DrugSelectorPalette.SkyBlueDark)
+                        }
                         Text(
-                            text = stringResource(R.string.rx_comed_min_chars_hint),
-                            style = AutamedicaTokens.Typography.Caption,
-                            color = AutamedicaTokens.Colors.TextMuted,
+                            text = stringResource(R.string.rx_comed_searching),
+                            style = AutamedicaTokens.Typography.Body,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
 
-                    DrugFirstSearchPanelState.LOADING -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            modifier = Modifier.padding(vertical = AutamedicaTokens.Spacing.Xxs),
-                        ) {
-                            AuSpinner(
-                                size = 16.dp,
-                                strokeWidth = 2.dp,
-                                color = DrugSelectorPalette.SkyBlue,
-                            )
-                            Text(
-                                text = stringResource(R.string.rx_comed_searching),
-                                style = AutamedicaTokens.Typography.Caption,
-                                color = AutamedicaTokens.Colors.TextSecondary,
+                    DrugFirstSearchPanelState.ERROR,
+                    DrugFirstSearchPanelState.NO_RESULTS -> {
+                        val error = state == DrugFirstSearchPanelState.ERROR
+                        val message = if (error) {
+                            stringResource(if (isArgentina) R.string.rx_ar_search_error else R.string.rx_flow_drug_search_error)
+                        } else {
+                            stringResource(
+                                if (isArgentina) R.string.rx_ar_search_no_results else R.string.rx_flow_drug_no_results,
+                                trimmedQuery,
                             )
                         }
-                    }
-
-                    DrugFirstSearchPanelState.ERROR -> {
-                        Surface(
-                            shape = AutamedicaTokens.Shapes.Card,
-                            color = AutamedicaTokens.Colors.DangerTint,
-                            border = BorderStroke(
-                                AutamedicaTokens.Sizing.BorderHairline,
-                                AutamedicaTokens.Colors.DangerBorder,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
+                        val ink = if (error) AutamedicaTokens.Colors.DangerText else DrugSelectorPalette.SkyText
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(firstChoice)
+                                .background(
+                                    if (error) AutamedicaTokens.Colors.DangerTint else DrugSelectorPalette.SkySurface,
+                                    AutamedicaTokens.Shapes.Card,
+                                )
+                                .padding(AutamedicaTokens.Spacing.Sm),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
-                            Column(
-                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                            Row(
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = if (error) Icons.Rounded.ErrorOutline else Icons.Rounded.Search,
+                                    contentDescription = null,
+                                    tint = ink,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                                Text(message, style = AutamedicaTokens.Typography.BodyStrong, color = ink)
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                                 verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
-                                Text(
-                                    text = stringResource(
-                                        if (isArgentina) R.string.rx_ar_search_error else R.string.rx_flow_drug_search_error,
-                                    ),
-                                    style = AutamedicaTokens.Typography.Caption,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = AutamedicaTokens.Colors.DangerText,
-                                )
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                                ) {
+                                if (error) {
                                     AuButton(
                                         text = stringResource(R.string.rx_comed_search_retry),
                                         onClick = onRetrySearch,
@@ -1345,303 +1300,99 @@ private fun RxDrugFirstSearchCard(
                                         leadingIcon = Icons.Rounded.Refresh,
                                         shape = AutamedicaTokens.Shapes.Pill,
                                     )
-                                    if (trimmedQuery.length >= 2) {
-                                        AuButton(
-                                            text = stringResource(R.string.rx_flow_add_drug_free_text, trimmedQuery),
-                                            onClick = {
-                                                onUseFreeTextDrug(trimmedQuery)
-                                                focusManager.clearFocus()
-                                                keyboardController?.hide()
-                                            },
-                                            variant = AuButtonVariant.SECONDARY,
-                                            leadingIcon = Icons.Rounded.Add,
-                                            shape = AutamedicaTokens.Shapes.Pill,
-                                        )
-                                    }
                                 }
-                            }
-                        }
-                    }
-
-                    DrugFirstSearchPanelState.RESULTS -> {
-                        if (isArgentina) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            ) {
-                                uiState.arPresentationCorrectedQuery?.let { corrected ->
-                                    Text(
-                                        text = stringResource(R.string.rx_vademecum_typo_hint, corrected),
-                                        style = AutamedicaTokens.Typography.Caption,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = DrugSelectorPalette.SkyText,
-                                    )
-                                }
-
-                                Surface(
-                                    shape = AutamedicaTokens.Shapes.Card,
-                                    color = DrugSelectorPalette.White,
-                                    border = BorderStroke(
-                                        AutamedicaTokens.Sizing.BorderHairline,
-                                        DrugSelectorPalette.SkyBorder,
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column {
-                                        uiState.arPresentationResults.take(8).forEachIndexed { idx, option ->
-                                            if (idx > 0) {
-                                                HorizontalDivider(color = AutamedicaTokens.Colors.Border)
-                                            }
-                                            val formattedPvp = remember(option.pvpReferenceArs) {
-                                                formatArPvpReference(option.pvpReferenceArs)
-                                            }
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .minimumInteractiveComponentSize()
-                                                    .heightIn(min = 60.dp)
-                                                    .clickable {
-                                                        onSelectArPresentation(option)
-                                                        focusManager.clearFocus()
-                                                        keyboardController?.hide()
-                                                    }
-                                                    .padding(
-                                                        horizontal = AutamedicaTokens.Spacing.Sm,
-                                                        vertical = AutamedicaTokens.Spacing.Xs,
-                                                    ),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier.weight(1f),
-                                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                                ) {
-                                                    Text(
-                                                        text = option.displayTitle,
-                                                        style = AutamedicaTokens.Typography.BodyStrong,
-                                                        color = AutamedicaTokens.Colors.TextPrimary,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
-                                                    if (option.hasDistinctBrand) {
-                                                        Text(
-                                                            text = option.principioActivo,
-                                                            style = AutamedicaTokens.Typography.Caption,
-                                                            fontWeight = FontWeight.Medium,
-                                                            color = DrugSelectorPalette.SkyText,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                    }
-                                                    Text(
-                                                        text = listOfNotNull(
-                                                            option.presentacion.takeIf { it.isNotBlank() },
-                                                            option.laboratorio?.takeIf { it.isNotBlank() },
-                                                        ).joinToString(" · "),
-                                                        style = AutamedicaTokens.Typography.Caption,
-                                                        color = AutamedicaTokens.Colors.TextSecondary,
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
-                                                    if (formattedPvp != null) {
-                                                        Text(
-                                                            text = stringResource(
-                                                                R.string.rx_ar_pvp_reference_line,
-                                                                formattedPvp,
-                                                            ),
-                                                            style = AutamedicaTokens.Typography.Caption,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            color = DrugSelectorPalette.SkyText,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                        Text(
-                                                            text = stringResource(R.string.rx_ar_pvp_legend),
-                                                            style = AutamedicaTokens.Typography.Badge,
-                                                            color = AutamedicaTokens.Colors.TextMuted,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                    }
-                                                }
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(30.dp)
-                                                        .clip(CircleShape)
-                                                        .background(DrugSelectorPalette.SkySurface),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Add,
-                                                        contentDescription = stringResource(R.string.rx_vademecum_add_to_rx_cd),
-                                                        tint = DrugSelectorPalette.SkyBlue,
-                                                        modifier = Modifier.size(18.dp),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            ) {
-                                val resolvedBrand = uiState.drugSearchResolvedBrand
-                                val corrected = uiState.drugSearchCorrectedQuery
-                                if (resolvedBrand != null && corrected != null) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.rx_vademecum_brand_resolved_hint,
-                                            resolvedBrand,
-                                            corrected,
-                                        ),
-                                        style = AutamedicaTokens.Typography.Caption,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = DrugSelectorPalette.SkyText,
-                                    )
-                                } else if (corrected != null) {
-                                    Text(
-                                        text = stringResource(R.string.rx_vademecum_typo_hint, corrected),
-                                        style = AutamedicaTokens.Typography.Caption,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = DrugSelectorPalette.SkyText,
-                                    )
-                                }
-
-                                Surface(
-                                    shape = AutamedicaTokens.Shapes.Card,
-                                    color = DrugSelectorPalette.White,
-                                    border = BorderStroke(
-                                        AutamedicaTokens.Sizing.BorderHairline,
-                                        DrugSelectorPalette.SkyBorder,
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column {
-                                        uiState.drugSearchResults.take(6).forEachIndexed { idx, sug ->
-                                            if (idx > 0) {
-                                                HorizontalDivider(color = AutamedicaTokens.Colors.Border)
-                                            }
-                                            val drugName = VademecumGuardiaLocalizer.drugName(
-                                                innEs = sug.innEs,
-                                                dcbPt = sug.dcbPt,
-                                                locale = displayLocale,
-                                            )
-                                            val drugClass = VademecumGuardiaLocalizer.pharmacologicalClass(
-                                                rawCategory = sug.category,
-                                                locale = displayLocale,
-                                            )
-                                            val prefill = remember(sug.id, sug.guardiaAdultDosing, displayLocale) {
-                                                parseVademecumAdultDosing(
-                                                    rawGuardiaAdultDosing = sug.guardiaAdultDosing,
-                                                    isValidatedMonograph = sug.isValidatedMonograph,
-                                                    locale = displayLocale,
-                                                )
-                                            }
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .minimumInteractiveComponentSize()
-                                                    .heightIn(min = 52.dp)
-                                                    .clickable {
-                                                        onSelectSuggestion(sug)
-                                                        focusManager.clearFocus()
-                                                        keyboardController?.hide()
-                                                    }
-                                                    .padding(
-                                                        horizontal = AutamedicaTokens.Spacing.Sm,
-                                                        vertical = AutamedicaTokens.Spacing.Xs,
-                                                    ),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier.weight(1f),
-                                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                                ) {
-                                                    Text(
-                                                        text = drugName,
-                                                        style = AutamedicaTokens.Typography.BodyStrong,
-                                                        color = AutamedicaTokens.Colors.TextPrimary,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
-                                                    val meta = listOfNotNull(
-                                                        prefill.dosage.takeIf { it.isNotBlank() },
-                                                        prefill.frequency.takeIf { it.isNotBlank() },
-                                                        drugClass.takeIf { it.isNotBlank() },
-                                                    ).joinToString(" · ")
-                                                    if (meta.isNotBlank()) {
-                                                        Text(
-                                                            text = meta,
-                                                            style = AutamedicaTokens.Typography.Caption,
-                                                            color = AutamedicaTokens.Colors.TextSecondary,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                    }
-                                                }
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(30.dp)
-                                                        .clip(CircleShape)
-                                                        .background(DrugSelectorPalette.SkySurface),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Add,
-                                                        contentDescription = stringResource(R.string.rx_vademecum_add_to_rx_cd),
-                                                        tint = DrugSelectorPalette.SkyBlue,
-                                                        modifier = Modifier.size(18.dp),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    DrugFirstSearchPanelState.NO_RESULTS -> {
-                        Surface(
-                            shape = AutamedicaTokens.Shapes.Card,
-                            color = AutamedicaTokens.Colors.SurfaceSubtle,
-                            border = BorderStroke(
-                                AutamedicaTokens.Sizing.BorderHairline,
-                                AutamedicaTokens.Colors.Border,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        if (isArgentina) R.string.rx_ar_search_no_results else R.string.rx_flow_drug_no_results,
-                                        trimmedQuery,
-                                    ),
-                                    style = AutamedicaTokens.Typography.Caption,
-                                    color = AutamedicaTokens.Colors.TextSecondary,
-                                )
                                 AuButton(
                                     text = stringResource(R.string.rx_flow_add_drug_free_text, trimmedQuery),
-                                    onClick = {
-                                        onUseFreeTextDrug(trimmedQuery)
-                                        focusManager.clearFocus()
-                                        keyboardController?.hide()
-                                    },
+                                    onClick = { select { onUseFreeTextDrug(trimmedQuery) } },
                                     variant = AuButtonVariant.SECONDARY,
                                     leadingIcon = Icons.Rounded.Add,
+                                    maxLines = Int.MAX_VALUE,
                                     shape = AutamedicaTokens.Shapes.Pill,
                                 )
                             }
                         }
                     }
+
+                    DrugFirstSearchPanelState.RESULTS -> DrugSearchResults(
+                        uiState = uiState,
+                        displayLocale = displayLocale,
+                        isArgentina = isArgentina,
+                        firstModifier = Modifier.bringIntoViewRequester(firstChoice),
+                        onSelectArPresentation = { option -> select { onSelectArPresentation(option) } },
+                        onSelectSuggestion = { suggestion -> select { onSelectSuggestion(suggestion) } },
+                    )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrugSearchResults(
+    uiState: DoctorPrescriptionsUiState,
+    displayLocale: Locale,
+    isArgentina: Boolean,
+    firstModifier: Modifier,
+    onSelectArPresentation: (ArPresentationOption) -> Unit,
+    onSelectSuggestion: (VademecumIngredientSuggestion) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
+        val corrected = if (isArgentina) uiState.arPresentationCorrectedQuery else uiState.drugSearchCorrectedQuery
+        val brand = if (isArgentina) null else uiState.drugSearchResolvedBrand
+        if (corrected != null) {
+            Text(
+                text = if (brand != null) {
+                    stringResource(R.string.rx_vademecum_brand_resolved_hint, brand, corrected)
+                } else {
+                    stringResource(R.string.rx_vademecum_typo_hint, corrected)
+                },
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = DrugSelectorPalette.SkyText,
+            )
+        }
+        if (isArgentina) {
+            uiState.arPresentationResults.take(8).forEachIndexed { index, option ->
+                DrugChoice(
+                    title = option.displayTitle,
+                    subtitle = if (option.hasDistinctBrand) option.principioActivo else "",
+                    presentation = option.presentacion,
+                    laboratory = option.laboratorio,
+                    showPresentationAction = true,
+                    modifier = if (index == 0) firstModifier else Modifier,
+                    onSelect = { onSelectArPresentation(option) },
+                ) {
+                    val pvp = remember(option.pvpReferenceArs) { formatArPvpReference(option.pvpReferenceArs) }
+                    if (pvp != null) {
+                        Text(
+                            text = stringResource(R.string.rx_ar_pvp_reference_line, pvp),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = DrugSelectorPalette.SkyText,
+                        )
+                        Text(
+                            text = stringResource(R.string.rx_ar_pvp_legend),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
+                        )
+                    }
+                }
+            }
+        } else {
+            uiState.drugSearchResults.take(6).forEachIndexed { index, suggestion ->
+                val prefill = remember(suggestion, displayLocale) {
+                    parseVademecumAdultDosing(
+                        rawGuardiaAdultDosing = suggestion.guardiaAdultDosing,
+                        isValidatedMonograph = suggestion.isValidatedMonograph,
+                        locale = displayLocale,
+                    )
+                }
+                val drugClass = VademecumGuardiaLocalizer.pharmacologicalClass(suggestion.category, displayLocale)
+                DrugChoice(
+                    title = VademecumGuardiaLocalizer.drugName(suggestion.innEs, suggestion.dcbPt, displayLocale),
+                    subtitle = listOf(prefill.dosage, prefill.frequency, drugClass)
+                        .filter { it.isNotBlank() }.joinToString(" · "),
+                    modifier = if (index == 0) firstModifier else Modifier,
+                    onSelect = { onSelectSuggestion(suggestion) },
+                )
             }
         }
     }
@@ -1724,61 +1475,81 @@ private fun MedicationItemFormCard(
                 border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, DrugSelectorPalette.SkyBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
-                    modifier = Modifier.padding(
-                        start = AutamedicaTokens.Spacing.Sm,
-                        end = AutamedicaTokens.Spacing.Xxs,
-                        top = AutamedicaTokens.Spacing.Xs,
-                        bottom = AutamedicaTokens.Spacing.Xs,
-                    ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = resolvedMedicationDisplay.ifBlank {
-                                stringResource(R.string.doctor_create_rx_medication_item_title, itemNumber)
+                Column(Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = AutamedicaTokens.Spacing.Xs)
+                            .semantics(mergeDescendants = true) {
+                                selected = resolvedMedicationDisplay.isNotBlank()
+                                liveRegion = LiveRegionMode.Polite
                             },
-                            style = RxPostSelectionTypeScale.DrugHeroStyle,
-                            color = DrugSelectorPalette.SkyText,
-                        )
-                        val genericSubtitle = itemState.genericName.trim()
-                            .takeIf { it.isNotEmpty() && !it.equals(resolvedMedicationDisplay, ignoreCase = true) }
-                        if (genericSubtitle != null) {
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    ) {
+                        if (resolvedMedicationDisplay.isNotBlank()) DrugFormBadge(form, selected = true)
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = genericSubtitle,
-                                style = RxPostSelectionTypeScale.SecondaryMetaStyle,
+                                text = resolvedMedicationDisplay.ifBlank {
+                                    stringResource(R.string.doctor_create_rx_medication_item_title, itemNumber)
+                                },
+                                style = RxPostSelectionTypeScale.DrugHeroStyle,
+                                color = DrugSelectorPalette.SkyText,
+                            )
+                            listOfNotNull(itemState.commercialName, itemState.genericName)
+                                .map { it.trim() }
+                                .filterNot { it.isEmpty() || it.equals(resolvedMedicationDisplay, ignoreCase = true) }
+                                .distinct()
+                                .forEach { name ->
+                                    Text(
+                                        text = name,
+                                        style = AutamedicaTokens.Typography.Body,
+                                        color = DrugSelectorPalette.SkyText,
+                                    )
+                                }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (resolvedMedicationDisplay.isNotBlank()) {
+                            Icon(
+                                Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = DrugSelectorPalette.SkyText,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.prescriptions_state_selected),
+                                modifier = Modifier.weight(1f).padding(start = AutamedicaTokens.Spacing.Xxs),
+                                style = AutamedicaTokens.Typography.BodyStrong,
                                 color = DrugSelectorPalette.SkyText,
                             )
                         }
-                    }
-                    TextButton(
-                        onClick = onClearMedication,
-                        modifier = Modifier.minimumInteractiveComponentSize(),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.doctor_create_rx_med_change),
-                            style = AutamedicaTokens.Typography.Caption,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DrugSelectorPalette.SkyText,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                    if (canDelete) {
-                        IconButton(
-                            onClick = onDelete,
+                        TextButton(
+                            onClick = onClearMedication,
                             modifier = Modifier.minimumInteractiveComponentSize(),
                         ) {
-                            Icon(
-                                Icons.Rounded.Delete,
-                                contentDescription = stringResource(R.string.doctor_create_rx_delete_item_desc),
-                                tint = AutamedicaTokens.Colors.DangerVivid,
-                                modifier = Modifier.size(20.dp),
+                            Text(
+                                text = stringResource(R.string.doctor_create_rx_med_change),
+                                style = AutamedicaTokens.Typography.LabelButton,
+                                color = DrugSelectorPalette.SkyText,
                             )
+                        }
+                        if (canDelete) {
+                            IconButton(
+                                onClick = onDelete,
+                                modifier = Modifier.minimumInteractiveComponentSize(),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Delete,
+                                    contentDescription = stringResource(R.string.doctor_create_rx_delete_item_desc),
+                                    tint = AutamedicaTokens.Colors.DangerVivid,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
                         }
                     }
                 }

@@ -214,6 +214,7 @@ data class DoctorPrescriptionsUiState(
 
     // Three-tap drug-first search & doctor frequent shortcuts (Issue #1474)
     val frequentDrugs: List<FrequentDoctorDrug> = emptyList(),
+    val recentDrugs: List<FrequentDoctorDrug> = emptyList(),
     val drugSearchQuery: String = "",
     val drugSearchResults: List<VademecumIngredientSuggestion> = emptyList(),
     val isSearchingDrugs: Boolean = false,
@@ -285,6 +286,7 @@ class DoctorPrescriptionsViewModel private constructor(
             _uiState.update { it.copy(isLoading = true, cancellationError = null) }
             prescriptionRepository.getDoctorPrescriptions()
                 .onSuccess { list ->
+                    val shortcuts = deriveDoctorDrugShortcuts(list)
                     val buckets = list.groupingBy(::classifyPrescriptionStatus).eachCount()
                     val total = list.size
                     val active = buckets[PrescriptionStatusBucket.ACTIVE] ?: 0
@@ -300,7 +302,8 @@ class DoctorPrescriptionsViewModel private constructor(
                             isLoading = false,
                             prescriptions = list,
                             filteredPrescriptions = filtered,
-                            frequentDrugs = deriveFrequentDoctorDrugs(list),
+                            frequentDrugs = shortcuts.frequent,
+                            recentDrugs = shortcuts.recent,
                             totalCount = total,
                             activeCount = active,
                             draftCount = draft,

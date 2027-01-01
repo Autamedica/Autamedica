@@ -1,6 +1,7 @@
 package com.autamedica.android.presentation.doctors.prescriptions
 
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.ArPresentationOption
 import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
@@ -212,7 +213,7 @@ class PrescriptionThreeTapFlowTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `deriveFrequentDoctorDrugs orders by frequency then recency and deduplicates`() {
+    fun `doctor shortcuts order by frequency or recency and deduplicate before limiting`() {
         val prescriptions = listOf(
             sampleRx("rx-1", "Losartán", "DRG-LOSARTAN", "50 mg", "Cada 24 horas", "Por 30 días"),
             sampleRx("rx-2", "Amoxicilina", "DRG-AMOX", "500 mg", "Cada 8 horas", "Por 7 días"),
@@ -220,11 +221,80 @@ class PrescriptionThreeTapFlowTest {
             sampleRx("rx-4", "Ibuprofeno", "DRG-IBU", "400 mg", "Cada 8 horas", "Por 5 días"),
         )
 
-        val frequent = deriveFrequentDoctorDrugs(prescriptions, limit = 5)
+        val frequent = deriveDoctorDrugShortcuts(prescriptions).frequent
         assertThat(frequent.map { it.medicationName }).containsExactly("Amoxicilina", "Losartán", "Ibuprofeno").inOrder()
         assertThat(frequent.first().usageCount).isEqualTo(2)
         assertThat(frequent.first().chipLabel).isEqualTo("Amoxicilina 500 mg")
-        assertThat(deriveFrequentDoctorDrugs(emptyList())).isEmpty()
+        val shortcuts = deriveDoctorDrugShortcuts(prescriptions, limit = 1)
+        assertThat(shortcuts.frequent.single().medicationName).isEqualTo("Amoxicilina")
+        assertThat(shortcuts.recent.single().medicationName).isEqualTo("Losartán")
+        assertThat(deriveDoctorDrugShortcuts(prescriptions).recent.map { it.medicationName })
+            .containsExactly("Losartán", "Amoxicilina", "Ibuprofeno").inOrder()
+        assertThat(deriveDoctorDrugShortcuts(emptyList())).isEqualTo(DoctorDrugShortcuts())
+        assertThat(deriveDoctorDrugShortcuts(prescriptions, limit = 0)).isEqualTo(DoctorDrugShortcuts())
+    }
+
+    @Test
+    fun `recents distinguish presentations and retain only the newest regimen for each product`() {
+        val rx = sampleRx("rx-1", "Marca", "DRG-1", "1 gota", "Cada 12 horas", "Por 7 días")
+        val drops = rx.items.single().copy(
+            genericName = "Principio activo",
+            presentation = "0.5% sol.oft.x 10 ml",
+            laboratory = "Laboratorio",
+            farmalinkCodProducto = "001",
+        )
+        val otherPack = drops.copy(presentation = "0.5% sol.oft.x 5 ml", farmalinkCodProducto = "002")
+        val shortcuts = deriveDoctorDrugShortcuts(
+            listOf(
+                rx.copy(items = listOf(drops, otherPack)),
+                rx.copy(id = "rx-2", items = listOf(drops.copy(dosage = "2 gotas"))),
+            ),
+        )
+        assertThat(shortcuts.recent.map { it.farmalinkCodProducto }).containsExactly("001", "002").inOrder()
+        assertThat(shortcuts.recent.first()).isEqualTo(shortcuts.frequent.first())
+        assertThat(shortcuts.recent.first().dosage).isEqualTo("1 gota")
+        assertThat(shortcuts.recent.first().presentation).isEqualTo(drops.presentation)
+        assertThat(shortcuts.recent.first().laboratory).isEqualTo(drops.laboratory)
+    }
+
+    @Test
+    fun `search only exposes choices from the current query and jurisdiction`() {
+        val initial = DoctorPrescriptionsUiState()
+        assertThat(initial.drugSearchPanelState(true)).isEqualTo(DrugFirstSearchPanelState.IDLE)
+        assertThat(initial.copy(drugSearchQuery = "a").drugSearchPanelState(true))
+            .isEqualTo(DrugFirstSearchPanelState.MIN_CHARS)
+        val empty = initial.copy(drugSearchQuery = " auc ", arPresentationLastQuery = "auc")
+        assertThat(empty.drugSearchPanelState(true)).isEqualTo(DrugFirstSearchPanelState.NO_RESULTS)
+        assertThat(empty.copy(arPresentationSearchError = true).drugSearchPanelState(true))
+            .isEqualTo(DrugFirstSearchPanelState.ERROR)
+        val result = empty.copy(
+            arPresentationResults = listOf(
+                ArPresentationOption("001", "Prueba", "AUCIC", "0.5% sol.oft.x 10 ml", catalogVersion = "test"),
+            ),
+        )
+        assertThat(result.drugSearchPanelState(true)).isEqualTo(DrugFirstSearchPanelState.RESULTS)
+        assertThat(result.copy(isSearchingArPresentations = true).drugSearchPanelState(true))
+            .isEqualTo(DrugFirstSearchPanelState.LOADING)
+        assertThat(result.copy(drugSearchQuery = "nuevo").drugSearchPanelState(true))
+            .isEqualTo(DrugFirstSearchPanelState.LOADING)
+        assertThat(result.copy(drugSearchLastQuery = "auc").drugSearchPanelState(false))
+            .isEqualTo(DrugFirstSearchPanelState.NO_RESULTS)
+    }
+
+    @Test
+    fun `six presentation icons follow the existing form classifier without guessing from volume`() {
+        val examples = mapOf(
+            "10 mg comp. x 30" to R.drawable.ic_rx_tablet,
+            "0.5% sol.oft.x 10 ml" to R.drawable.ic_rx_drops,
+            "Crema 1% x 30 g" to R.drawable.ic_rx_cream,
+            "Inhalador x 120 dosis" to R.drawable.ic_rx_inhaler,
+            "Sol. iny. IM" to R.drawable.ic_rx_injection,
+            "Jarabe x 100 mL" to R.drawable.ic_rx_syrup,
+        )
+        examples.forEach { (presentation, drawable) ->
+            assertThat(doseForm(presentation).selectorIcon()?.drawable).isEqualTo(drawable)
+        }
+        assertThat(doseForm("10 ml").selectorIcon()).isNull()
     }
 
     // -------------------------------------------------------------------------
@@ -375,6 +445,7 @@ class PrescriptionThreeTapFlowTest {
         // Frequent drug available immediately from doctor's history
         val frequent = vm.uiState.value.frequentDrugs
         assertThat(frequent).hasSize(1)
+        assertThat(vm.uiState.value.recentDrugs).containsExactlyElementsIn(frequent)
         assertThat(frequent.first().medicationName).isEqualTo("Losartana")
 
         // Tap 1: frequent drug fills drug + dose + frequency + duration and evaluates immediately
@@ -390,6 +461,7 @@ class PrescriptionThreeTapFlowTest {
         // Fuzzy drug search + selection with vademecum adult dosing prefill
         vm.onDrugSearchQueryChanged("amox", ptLocale)
         assertThat(vm.uiState.value.drugSearchResults.map { it.id }).containsExactly("DRG-AMOXICILINA")
+        assertThat(vm.uiState.value.drugSearchPanelState(false)).isEqualTo(DrugFirstSearchPanelState.RESULTS)
 
         vm.onSelectVademecumIngredient(0, vm.uiState.value.drugSearchResults.first(), ptLocale)
         val afterVademecumSelect = vm.uiState.value
