@@ -332,6 +332,12 @@
     <string name="rx_inline_field_doctor_specialty_placeholder">Ej.: Clínica Médica</string>
     <string name="rx_inline_field_doctor_province_label">Provincia / jurisdicción de matrícula</string>
     <string name="rx_inline_field_doctor_province_placeholder">Ej.: CABA o Buenos Aires</string>
+    <string name="rx_inline_field_patient_sex_label">Sexo del paciente (M, F o X)</string>
+    <string name="rx_inline_field_doctor_sex_label">Tu sexo registral (M, F o X)</string>
+    <string name="rx_inline_field_sex_placeholder">Ej.: F</string>
+    <string name="rx_inline_field_patient_document_type_label">Tipo de documento del paciente (DNI, LE, LC, CI o PAS)</string>
+    <string name="rx_inline_field_doctor_document_type_label">Tu tipo de documento (DNI, LE, LC, CI o PAS)</string>
+    <string name="rx_inline_field_document_type_placeholder">Ej.: DNI</string>
     <string name="clinical_err_farmalink_pending_reconciliation">Farmalink no confirmó el resultado; tu borrador se conserva. No reemitas hasta verificar su estado.</string>
     <string name="clinical_err_farmalink_credentials_pending">El envío a Farmalink producción está pendiente de credenciales. Reintentá o revisá el estado de la receta.</string>
     <string name="clinical_err_farmalink_rejected_or_mapping">Farmalink rechazó o requirió datos adicionales para esta receta. Revisá los datos y reintentá.</string>
