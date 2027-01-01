@@ -270,8 +270,8 @@ private fun AppDestinations(
                 onNavigateToDoctorMedicalOrders = {
                     navController.navigate(Route.DoctorMedicalOrders)
                 },
-                onNavigateToDoctorAgenda = {
-                    navController.navigate(Route.DoctorAgenda())
+                onNavigateToDoctorAgenda = { appointmentId ->
+                    navController.navigate(Route.DoctorAgenda(appointmentId = appointmentId))
                 },
                 onNavigateToCreatePrescription = {
                     navController.navigate(Route.CreatePrescription(""))

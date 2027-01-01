@@ -148,6 +148,7 @@
     <string name="doctor_paid_notice_view_cta">Ver consulta</string>
     <string name="doctor_paid_notice_dismiss_cta">Marcar lido</string>
     <string name="doctor_live_status_waiting_doctor">Paciente aguardando</string>
+    <string name="doctor_live_status_waiting_patient">Aguardando o paciente</string>
     <string name="doctor_live_status_in_attendance">Em atendimento</string>
     <string name="doctor_live_status_ready_waiting">Em espera</string>
 </resources>

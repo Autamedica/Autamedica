@@ -21,6 +21,7 @@ import com.autamedica.android.domain.model.DispatchClaimResult
 import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
 import com.autamedica.android.domain.model.DoctorPresenceConfirmation
+import com.autamedica.android.domain.model.parsePresenceInstantOrNull
 import com.autamedica.android.domain.model.PatientDocumentKind
 import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
@@ -62,6 +63,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -391,24 +393,35 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         SecureLog.error("[PharmacyDispatch] Failed sending doctor heartbeat", it)
     }
 
-    override suspend fun sendDoctorPresenceHeartbeat(): Result<Unit> =
-        reconfirmDoctorPresence().map { Unit }
+    private val agendaConfirmation = MutableStateFlow<Pair<String, String>?>(null)
 
-    override suspend fun reconfirmDoctorPresence(): Result<DoctorPresenceConfirmation> = runCatching {
-        check(supabaseClient.currentAuthenticatedUserIdOrNull() != null) {
-            "Authenticated doctor session required for online presence"
-        }
+    override fun observeAgendaConfirmation(userId: String): Flow<String?> =
+        agendaConfirmation.map { it?.takeIf { (owner, _) -> owner == userId }?.second }
+
+    override suspend fun sendDoctorPresenceHeartbeat(): Result<Unit> =
+        renewOnlinePresence(manual = false).map { Unit }
+
+    override suspend fun reconfirmDoctorPresence(): Result<DoctorPresenceConfirmation> =
+        renewOnlinePresence(manual = true)
+
+    // The authenticated RPC writes last_seen_at, one of #1429's qualifying signals.
+    private suspend fun renewOnlinePresence(manual: Boolean): Result<DoctorPresenceConfirmation> = runCatching {
+        val userId = checkNotNull(supabaseClient.currentAuthenticatedUserIdOrNull())
         val confirmation = supabaseClient.postgrest
             .rpc("heartbeat_my_doctor_presence")
             .decodeAs<DoctorOnlinePresenceHeartbeatRpcDto>()
         check(confirmation.online) {
             "Doctor online presence heartbeat was not accepted by the server"
         }
-        DoctorPresenceConfirmation(
-            online = confirmation.online,
-            lastSeenAt = confirmation.lastSeenAt?.trim()?.takeIf { it.isNotEmpty() },
-        )
+        val timestamp = confirmation.lastSeenAt?.trim()
+        if (manual) {
+            check(supabaseClient.currentAuthenticatedUserIdOrNull() == userId)
+            check(timestamp != null && parsePresenceInstantOrNull(timestamp) != null)
+            agendaConfirmation.value = userId to timestamp
+        }
+        DoctorPresenceConfirmation(online = true, lastSeenAt = timestamp)
     }.onFailure {
+        if (it is CancellationException) throw it
         SecureLog.error("[DoctorPresence] Failed renewing authenticated online presence", it)
     }
 

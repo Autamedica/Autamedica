@@ -243,7 +243,7 @@ class DoctorDashboardViewModel @Inject constructor(
                 )
             }
             observeChatSummary()
-            observePaidAppointmentNotices()
+            observeAgendaUpdates(user.id)
             observeIncomingOffers()
             loadPharmacyDuty(profile.id)
             val canonicalProfile = withTimeoutOrNull(5_000L) {
@@ -314,7 +314,6 @@ class DoctorDashboardViewModel @Inject constructor(
                 "${p.firstName} ${p.lastName}".trim()
             }
             val joinableResult = resolveJoinableAppointmentIds(allAppointments)
-            val liveAttendanceStates = resolveLiveAttendanceStates(allAppointments)
             ensureActive()
 
             _uiState.update { state ->
@@ -323,7 +322,7 @@ class DoctorDashboardViewModel @Inject constructor(
                     statsAvailable = stats.isSuccess,
                     todayAppointments = prioritizeToday(allAppointments),
                     joinableAppointmentIds = joinableResult.first,
-                    liveAttendanceStates = liveAttendanceStates,
+                    liveAttendanceStates = emptyMap(),
                     recentPatients = patientsList.take(5),
                     patientNames = patientNamesMap,
                     patientsMap = allPatientsMap,
@@ -333,6 +332,7 @@ class DoctorDashboardViewModel @Inject constructor(
                     telemedicineError = joinableResult.second,
                 )
             }
+            refreshLiveAttendance()
         }
     }
 
@@ -923,26 +923,31 @@ class DoctorDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             pharmacyDispatchRepository.reconfirmDoctorPresence()
                 .onSuccess { confirmation ->
+                    if (_uiState.value.userId != state.userId) return@onSuccess
+                    _uiState.update { current ->
+                        current.copy(
+                            isReconfirmingPresence = false,
+                            presenceLastConfirmedAt = confirmation.lastSeenAt,
+                            presenceError = null,
+                        )
+                    }
                     if (_isOnDuty.value) {
                         runCatching { pharmacyDispatchRepository.sendDoctorHeartbeat(state.doctorId) }
                             .onFailure { error ->
                                 SecureLog.warn("[DoctorDashboard] Duty heartbeat refresh after presence confirm failed: ${error.message}")
                             }
                     }
-                    _uiState.update { current ->
-                        current.copy(
-                            isReconfirmingPresence = false,
-                            presenceLastConfirmedAt = confirmation.lastSeenAt ?: OffsetDateTime.now().toString(),
-                            presenceError = null,
-                        )
-                    }
                 }
-                .onFailure { error ->
-                    SecureLog.warn("[DoctorDashboard] Manual presence reconfirmation failed: ${error.message}")
+                .onFailure {
+                    if (_uiState.value.userId != state.userId) return@onFailure
                     _uiState.update { current ->
                         current.copy(
                             isReconfirmingPresence = false,
-                            presenceError = UiErrorMapper.map(error, "No se pudo reconfirmar tu presencia"),
+                            presenceError = if (state.doctorProfile?.countryCode == "BR") {
+                                "Não foi possível reconfirmar sua presença"
+                            } else {
+                                "No se pudo reconfirmar tu presencia"
+                            },
                         )
                     }
                 }
@@ -961,10 +966,15 @@ class DoctorDashboardViewModel @Inject constructor(
         }
     }
 
-    private fun observePaidAppointmentNotices() {
-        val repo = notificationRepository ?: return
+    private fun observeAgendaUpdates(userId: String) {
         notificationsJob?.cancel()
         notificationsJob = viewModelScope.launch {
+            launch {
+                pharmacyDispatchRepository.observeAgendaConfirmation(userId).collect { timestamp ->
+                    _uiState.update { it.copy(presenceLastConfirmedAt = timestamp) }
+                }
+            }
+            val repo = notificationRepository ?: return@launch
             launch {
                 runCatching { repo.getNotifications() }
             }
@@ -975,22 +985,25 @@ class DoctorDashboardViewModel @Inject constructor(
                 .collect { notifications ->
                     _uiState.update { state ->
                         state.copy(
-                            paidAppointmentNotices = selectUnreadPaidAppointmentNotices(notifications),
+                            paidAppointmentNotices = selectUnreadPaidAppointmentNotices(notifications, userId),
                         )
                     }
                 }
         }
     }
 
-    private suspend fun resolveLiveAttendanceStates(
-        appointments: List<Appointment>,
-    ): Map<String, LiveAttendanceState> {
-        val candidates = appointments.filter {
-            it.isTelemedicineJoinCandidate() || it.status == AppointmentStatus.IN_PROGRESS
-        }
-        if (candidates.isEmpty()) return emptyMap()
-        return telemedicineRepository.getLiveAttendanceStates(candidates)
+    suspend fun refreshLiveAttendance() {
+        val snapshot = _uiState.value
+        if (!snapshot.access.canPractice || snapshot.todayAppointments.isEmpty()) return
+        val states = telemedicineRepository.getLiveAttendanceStates(snapshot.todayAppointments)
             .getOrDefault(emptyMap())
+        _uiState.update { current ->
+            if (current.doctorId != snapshot.doctorId || current.todayAppointments !== snapshot.todayAppointments) {
+                current
+            } else {
+                current.copy(liveAttendanceStates = states)
+            }
+        }
     }
 
     override fun onCleared() {

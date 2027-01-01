@@ -429,6 +429,9 @@ class NotificationRouteResolverTest {
     @Test
     fun `doctor appointment deep links extract exact appointment id from path or query`() {
         assertThat(
+            NotificationRouteResolver.parseDeepLink("/doctors/appointments?appointmentId=paid-visit"),
+        ).isEqualTo(Route.DoctorAgenda(appointmentId = "paid-visit"))
+        assertThat(
             NotificationRouteResolver.parseDeepLink("https://doctor.autamedica.com/doctors/appointments/appt-path-1"),
         ).isEqualTo(Route.DoctorAgenda(appointmentId = "appt-path-1"))
         assertThat(

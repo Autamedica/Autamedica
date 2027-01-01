@@ -29,6 +29,8 @@ class DoctorPresenceAndAttendancePolicyTest {
     fun `isDoctorPresenceRecent accepts timestamps within 14 days and rejects stale or blank`() {
         assertThat(isDoctorPresenceRecent("2026-12-29T18:00:00Z", now = fixedNow)).isTrue()
         assertThat(isDoctorPresenceRecent("2026-12-16T12:00:00Z", now = fixedNow)).isTrue()
+        assertThat(isDoctorPresenceRecent("2026-12-16T11:59:59Z", now = fixedNow)).isFalse()
+        assertThat(isDoctorPresenceRecent("2026-12-30T12:05:01Z", now = fixedNow)).isFalse()
         assertThat(isDoctorPresenceRecent("2026-12-15T11:59:59Z", now = fixedNow)).isFalse()
         assertThat(isDoctorPresenceRecent(null, now = fixedNow)).isFalse()
         assertThat(isDoctorPresenceRecent("   ", now = fixedNow)).isFalse()
@@ -57,7 +59,7 @@ class DoctorPresenceAndAttendancePolicyTest {
     }
 
     @Test
-    fun `filterDoctorsByRecentPresencePolicy preserves legacy directory without presence metadata`() {
+    fun `legacy directory without evidence cannot offer new bookings`() {
         val legacyDoctors = listOf(
             doctor("legacy-a"),
             doctor("legacy-b"),
@@ -65,11 +67,11 @@ class DoctorPresenceAndAttendancePolicyTest {
 
         val (reachable, summary) = filterDoctorsByRecentPresencePolicy(legacyDoctors, now = fixedNow)
 
-        assertThat(reachable.map { it.id }).containsExactly("legacy-a", "legacy-b").inOrder()
+        assertThat(reachable).isEmpty()
         assertThat(summary.totalDirectoryDoctors).isEqualTo(2)
-        assertThat(summary.reachableDoctors).isEqualTo(2)
+        assertThat(summary.reachableDoctors).isEqualTo(0)
         assertThat(summary.withRecentPresence).isEqualTo(0)
-        assertThat(summary.pausedOrStaleDoctors).isEqualTo(0)
+        assertThat(summary.pausedOrStaleDoctors).isEqualTo(2)
     }
 
     @Test
@@ -104,7 +106,13 @@ class DoctorPresenceAndAttendancePolicyTest {
             ),
         )
 
-        val filtered = selectUnreadPaidAppointmentNotices(notices)
+        val filtered = selectUnreadPaidAppointmentNotices(
+            notices + listOf(
+                notices.first().copy(id = "other-account", userId = "u-2"),
+                notices.first().copy(id = "other-audience", audience = "patient"),
+            ),
+            doctorUserId = "u-1",
+        )
 
         assertThat(filtered.map { it.id }).containsExactly("n-paid-unread")
     }

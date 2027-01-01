@@ -3,7 +3,6 @@ package com.autamedica.android.data.repository
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.data.remote.invokeEdgeFunctionJson
 import com.autamedica.android.domain.model.Appointment
-import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
 import com.autamedica.android.domain.repository.IceServerInfo
@@ -13,6 +12,10 @@ import com.autamedica.android.logging.SecureLog
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -29,6 +32,7 @@ import javax.inject.Singleton
 @Singleton
 class TelemedicineRepositoryImpl @Inject constructor(
     private val supabaseClient: SupabaseClient,
+    private val doctorAgendaApi: DoctorAgendaApi,
 ) : TelemedicineRepository {
 
     companion object {
@@ -254,23 +258,25 @@ class TelemedicineRepositoryImpl @Inject constructor(
 
     override suspend fun getLiveAttendanceStates(
         appointments: List<Appointment>,
-    ): Result<Map<String, LiveAttendanceState>> = runCatching {
-        val candidateAppointments = appointments
-            .filter { it.isTelemedicineJoinCandidate() || it.status == AppointmentStatus.IN_PROGRESS }
-            .distinctBy { it.id }
-
-        if (candidateAppointments.isEmpty()) {
-            return@runCatching emptyMap()
+    ): Result<Map<String, LiveAttendanceState>> = coroutineScope {
+        // #1430 authorizes each visit separately. A failed read must not hide another
+        // visit or turn a stale in_progress row into evidence of attendance.
+        val states = liveAttendanceCandidates(appointments).chunked(3).flatMap { batch ->
+            batch.map { appointment ->
+                async {
+                    val state = try {
+                        doctorAgendaApi.attendance(appointment.id)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        SecureLog.warn("[Telemedicine] Attendance unavailable")
+                        LiveAttendanceState.NONE
+                    }
+                    if (state == LiveAttendanceState.NONE) null else appointment.id to state
+                }
+            }.awaitAll().filterNotNull()
         }
-
-        val (liveSessions, legacyCalls) = fetchLiveSessionAndCallReferences(candidateAppointments)
-        deriveLiveAttendanceStates(
-            appointments = candidateAppointments,
-            legacyCalls = legacyCalls,
-            liveSessions = liveSessions,
-        )
-    }.onFailure {
-        SecureLog.error("[Telemedicine] Failed resolving live attendance states", it)
+        Result.success(states.toMap())
     }
 
     private suspend fun fetchLiveSessionAndCallReferences(

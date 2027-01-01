@@ -15,6 +15,7 @@ import com.autamedica.android.domain.model.DEFAULT_APPOINTMENT_BOOKING_DURATION_
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.SchedulingConflictException
 import com.autamedica.android.domain.model.filterDoctorsByRecentPresencePolicy
+import com.autamedica.android.domain.model.hasBookableAgenda
 import com.autamedica.android.domain.model.sortDoctorBookingInfos
 import com.autamedica.android.domain.repository.AppointmentPaymentExecution
 import com.autamedica.android.domain.repository.AppointmentRepository
@@ -361,18 +362,25 @@ class AppointmentRepositoryImpl @Inject constructor(
         check(confirmed == country) { "care_country_persist_confirmation_failed" }
     }
 
-    override suspend fun getAvailableDoctors(specialty: String?): Result<List<DoctorBookingInfo>> = runCatching {
+    private suspend fun patientDoctorDirectory(): List<DoctorBookingRowDto> =
+        supabaseClient.postgrest.rpc("get_patient_doctor_directory").decodeList<DoctorBookingRowDto>()
+
+    // Re-read the country-scoped directory when a selection may have outlived its presence window.
+    private suspend fun isAgendaBookable(doctorId: String): Boolean {
+        val row = patientDoctorDirectory().firstOrNull { it.id == doctorId } ?: return false
+        return hasBookableAgenda(row.agendaPaused == true, row.hasRecentPresence, row.activityAt)
+    }
+
+    private suspend fun loadDoctorDirectory(): List<DoctorBookingInfo> {
         val country = getCareCountry().getOrThrow()
         check(country == "AR" || country == "BR") {
             "Seleccioná tu país de atención en Agenda / Selecione seu país de atendimento em Agenda"
         }
         // Do not fall back to unfiltered/inactive doctors if the active-only
         // query fails: this must surface as Result.failure.
-        val doctors = supabaseClient.postgrest
-            .rpc("get_patient_doctor_directory")
-            .decodeList<DoctorBookingRowDto>()
+        val doctors = patientDoctorDirectory()
         check(doctors.all { it.careCountry == country }) { "País de atención inconsistente" }
-        if (doctors.isEmpty()) return@runCatching emptyList()
+        if (doctors.isEmpty()) return emptyList()
         val profilesMap = doctors.associate { doctor ->
             doctor.userId to DoctorProfileBookingDto(
                 userId = doctor.userId,
@@ -428,7 +436,7 @@ class AppointmentRepositoryImpl @Inject constructor(
             }
         } else emptyMap()
 
-        val doctorList = doctors.map { doc ->
+        return doctors.map { doc ->
             val profile = profilesMap[doc.userId]
             val firstName = profile?.firstName?.trim().orEmpty()
             val lastName = profile?.lastName?.trim().orEmpty()
@@ -475,18 +483,20 @@ class AppointmentRepositoryImpl @Inject constructor(
                 vademecumValidationsCount = doc.vademecumValidationsCount ?: 0,
                 isVademecumValidator = doc.isVademecumValidator == true ||
                     (doc.vademecumValidationsCount ?: 0) > 0,
-                lastSeenAt = doc.presenceLastSeenAt ?: doc.lastSeenAt,
+                lastSeenAt = doc.activityAt,
                 hasRecentPresence = doc.hasRecentPresence,
                 agendaPaused = doc.agendaPaused == true,
             )
-        }.let { mappedDoctors ->
-            val (reachableDoctors, reachability) = filterDoctorsByRecentPresencePolicy(mappedDoctors)
-            SecureLog.info(
-                "[AgendaPresence] Reachable doctors: ${reachability.reachableDoctors}/${reachability.totalDirectoryDoctors} " +
-                    "(recent=${reachability.withRecentPresence}, excluded=${reachability.pausedOrStaleDoctors}, window=${reachability.policyWindowDays}d)",
-            )
-            sortDoctorBookingInfos(reachableDoctors)
         }
+    }
+
+    override suspend fun getAvailableDoctors(specialty: String?): Result<List<DoctorBookingInfo>> = runCatching {
+        val (reachableDoctors, reachability) = filterDoctorsByRecentPresencePolicy(loadDoctorDirectory())
+        SecureLog.info(
+            "[AgendaPresence] Reachable doctors: ${reachability.reachableDoctors}/${reachability.totalDirectoryDoctors} " +
+                "(recent=${reachability.withRecentPresence}, excluded=${reachability.pausedOrStaleDoctors}, window=${reachability.policyWindowDays}d)",
+        )
+        val doctorList = sortDoctorBookingInfos(reachableDoctors)
 
         if (!specialty.isNullOrBlank() && !specialty.equals("todas", ignoreCase = true) && !specialty.equals("all", ignoreCase = true)) {
             doctorList.filter { it.specialty.contains(specialty, ignoreCase = true) }
@@ -505,6 +515,7 @@ class AppointmentRepositoryImpl @Inject constructor(
         reason: String?,
         paymentRequired: Boolean,
     ): Result<Appointment> = runCatching {
+        check(isAgendaBookable(doctorId)) { "appointments_error_booking" }
         val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
             ?.takeIf { it.isNotBlank() }
             ?: supabaseClient.awaitAuthenticatedUserIdOrNull()
@@ -684,6 +695,7 @@ class AppointmentRepositoryImpl @Inject constructor(
         doctorId: String,
         date: String,
     ): Result<List<String>> = runCatching {
+        if (!isAgendaBookable(doctorId)) return@runCatching emptyList()
         val targetDate = LocalDate.parse(date)
         val dayOfWeekInt = when (targetDate.dayOfWeek) {
             DayOfWeek.SUNDAY -> 0
@@ -813,8 +825,8 @@ class AppointmentRepositoryImpl @Inject constructor(
 
     private suspend fun enrichWithDoctorInfo(appointments: List<Appointment>): List<Appointment> {
         if (appointments.isEmpty()) return emptyList()
-        // Only the credential-checked directory may supply a patient-facing doctor.
-        val doctors = getAvailableDoctors().getOrThrow().associateBy { it.id }
+        // Keep the credential and country checks, but a pause must never hide existing appointments.
+        val doctors = loadDoctorDirectory().associateBy { it.id }
         return appointments.mapNotNull { appointment ->
             val doctor = appointment.doctorId?.let { doctors[it] } ?: return@mapNotNull null
             appointment.copy(
@@ -1097,7 +1109,10 @@ private data class DoctorBookingRowDto(
     @SerialName("presence_last_seen_at") val presenceLastSeenAt: String? = null,
     @SerialName("has_recent_presence") val hasRecentPresence: Boolean? = null,
     @SerialName("agenda_paused") val agendaPaused: Boolean? = null,
-)
+) {
+    // #1429 returns the latest qualifying activity in last_seen_at, including explicit reconfirmation.
+    val activityAt: String? get() = lastSeenAt ?: presenceLastSeenAt
+}
 
 @Serializable
 private data class DoctorProfileBookingDto(

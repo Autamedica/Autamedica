@@ -2,6 +2,7 @@ package com.autamedica.android.data.repository
 
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.domain.model.DoctorDutyStatus
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AuthRepository
@@ -498,11 +499,12 @@ class PharmacyDispatchRepositoryImplTest {
     fun `online presence heartbeat without an authenticated Supabase session never uses anon credentials`() = runTest {
         val result = repository.sendDoctorPresenceHeartbeat()
         assertThat(result.isFailure).isTrue()
+        assertThat(repository.reconfirmDoctorPresence().isFailure).isTrue()
         assertThat(mockWebServer.requestCount).isEqualTo(0)
     }
 
     @Test
-    fun `reconfirmDoctorPresence decodes online and last_seen_at from heartbeat_my_doctor_presence RPC`() = runTest {
+    fun `automatic presence heartbeat never posts an explicit reconfirmation`() = runTest {
         authenticateDoctor("doc-user-presence-1")
         mockWebServer.enqueue(
             MockResponse()
@@ -511,14 +513,76 @@ class PharmacyDispatchRepositoryImplTest {
                 .setBody("""{"online":true,"last_seen_at":"2026-12-30T14:22:00Z"}"""),
         )
 
-        val result = repository.reconfirmDoctorPresence()
-
-        assertThat(result.isSuccess).isTrue()
-        val confirmation = result.getOrThrow()
-        assertThat(confirmation.online).isTrue()
-        assertThat(confirmation.lastSeenAt).isEqualTo("2026-12-30T14:22:00Z")
+        assertThat(repository.sendDoctorPresenceHeartbeat().isSuccess).isTrue()
+        assertThat(repository.observeAgendaConfirmation("doc-user-presence-1").first()).isNull()
         val request = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
         assertThat(request?.path).contains("rpc/heartbeat_my_doctor_presence")
+        assertThat(mockWebServer.requestCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `one tap shares only the authenticated doctor server timestamp across screens`() = runTest {
+        authenticateDoctor("doc-presence")
+        mockWebServer.enqueue(
+            MockResponse().setHeader("Content-Type", "application/json")
+                .setBody("""{"online":true,"last_seen_at":"2026-12-30T14:22:00Z"}"""),
+        )
+        val confirmation = repository.reconfirmDoctorPresence().getOrThrow()
+        assertThat(confirmation.online).isTrue()
+        assertThat(confirmation.lastSeenAt).isEqualTo("2026-12-30T14:22:00Z")
+        assertThat(repository.observeAgendaConfirmation("doc-presence").first()).isEqualTo(confirmation.lastSeenAt)
+        assertThat(repository.observeAgendaConfirmation("other").first()).isNull()
+        val request = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+        assertThat(request?.path).isEqualTo("/rest/v1/rpc/heartbeat_my_doctor_presence")
+        assertThat(request?.getHeader("Authorization")).isEqualTo("Bearer ${syntheticAuthenticatedJwt("doc-presence")}")
+        assertThat(mockWebServer.requestCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `manual presence never invents a timestamp on missing data or rejection`() = runTest {
+        authenticateDoctor("doc-presence")
+        for (body in listOf("""{"online":true}""", """{"online":true,"last_seen_at":"invalid"}""", """{"online":false}""")) {
+            mockWebServer.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(body))
+            assertThat(repository.reconfirmDoctorPresence().isFailure).isTrue()
+        }
+        assertThat(repository.observeAgendaConfirmation("doc-presence").first()).isNull()
+    }
+
+    @Test
+    fun `attendance follows the authorized appointment including both waits and final state`() = runTest {
+        authenticateDoctor("doc-attendance")
+        val agendaApi = DoctorAgendaApi(
+            supabaseClient, OkHttpClient(), Json { ignoreUnknownKeys = true }, Dispatchers.IO,
+        ).apply {
+            origin = mockWebServer.url("/").toString().trimEnd('/')
+        }
+        val id = "11111111-1111-4111-8111-111111111111"
+        val states = listOf(
+            Triple("WAITING_DOCTOR", "esperando_medico", LiveAttendanceState.WAITING_DOCTOR),
+            Triple("READY_WAITING", "esperando_paciente", LiveAttendanceState.WAITING_PATIENT),
+            Triple("READY_WAITING", "sin_presencia", LiveAttendanceState.READY_WAITING),
+            Triple("IN_ATTENDANCE", "en_atencion", LiveAttendanceState.IN_ATTENDANCE),
+            Triple("NONE", "esperando_paciente", LiveAttendanceState.NONE),
+        )
+        for ((android, live, expected) in states) {
+            mockWebServer.enqueue(MockResponse().setBody(
+                """{"success":true,"data":{"appointmentId":"$id","androidLiveState":"$android",
+                    "liveState":"$live","finalState":null,"isPaid":true}}""",
+            ))
+            assertThat(agendaApi.attendance(id)).isEqualTo(expected)
+            val request = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+            assertThat(request?.method).isEqualTo("GET")
+            assertThat(request?.path).isEqualTo("/api/calls/attendance?appointmentId=$id")
+            assertThat(request?.getHeader("Authorization")).isEqualTo("Bearer ${syntheticAuthenticatedJwt("doc-attendance")}")
+        }
+        mockWebServer.enqueue(MockResponse().setBody(
+            """{"success":true,"data":{"appointmentId":"$id","androidLiveState":"IN_ATTENDANCE","finalState":"atendida"}}""",
+        ))
+        assertThat(agendaApi.attendance(id)).isEqualTo(LiveAttendanceState.NONE)
+        mockWebServer.enqueue(MockResponse().setBody(
+            """{"success":true,"data":{"appointmentId":"other","androidLiveState":"IN_ATTENDANCE"}}""",
+        ))
+        assertThat(runCatching { agendaApi.attendance(id) }.isFailure).isTrue()
     }
 
     @Test

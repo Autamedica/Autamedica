@@ -72,6 +72,7 @@ import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
 import com.autamedica.android.presentation.doctors.common.DoctorPaidAppointmentNoticeBanner
 import com.autamedica.android.presentation.doctors.common.DoctorPresenceReconfirmStrip
+import com.autamedica.android.presentation.doctors.common.RefreshLiveAttendance
 import com.autamedica.android.presentation.doctors.common.RefreshDoctorOnReturn
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuStateTransition
@@ -103,6 +104,7 @@ fun DoctorAgendaScreen(
     viewModel: DoctorAgendaViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    RefreshLiveAttendance(uiState.doctorId, viewModel::refreshLiveAttendance)
     LaunchedEffect(initialAppointmentId) {
         if (initialAppointmentId.isNotBlank()) {
             viewModel.focusAppointment(initialAppointmentId)
@@ -305,9 +307,13 @@ private fun DoctorAgendaContent(
                                 item {
                                     DoctorPaidAppointmentNoticeBanner(
                                         notices = uiState.paidAppointmentNotices,
-                                        onOpenAgenda = { notice ->
+                                        onOpenAgenda = { notice, appointmentId ->
                                             viewModel.markPaidAppointmentNoticeRead(notice.id)
-                                            viewModel.selectDate(LocalDate.now())
+                                            if (appointmentId.isNotBlank()) {
+                                                viewModel.focusAppointment(appointmentId)
+                                            } else {
+                                                viewModel.selectDate(LocalDate.now())
+                                            }
                                         },
                                         onDismiss = { notice ->
                                             viewModel.markPaidAppointmentNoticeRead(notice.id)
@@ -529,6 +535,7 @@ private fun DoctorAgendaContent(
         val selectedAppt = uiState.selectedAppointment!!
         AppointmentDetailsBottomSheet(
             appointment = selectedAppt,
+            liveAttendanceState = uiState.liveAttendanceStates[selectedAppt.id] ?: LiveAttendanceState.NONE,
             patientName = resolvePatientName(selectedAppt),
             patientContext = selectedAppt.patientId?.let { uiState.patientContexts[it] },
             isContextLoading = uiState.isContextLoading,

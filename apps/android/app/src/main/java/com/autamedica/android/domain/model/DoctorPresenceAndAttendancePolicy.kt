@@ -26,13 +26,15 @@ data class DoctorPresenceConfirmation(
 
 /**
  * Live attendance surface aligned with #1430:
- * - [WAITING_DOCTOR]: patient waiting / call ringing, clinician not connected yet (`esperando_medico`).
- * - [IN_ATTENDANCE]: active teleconsultation or in-progress appointment (`en_atencion`).
- * - [READY_WAITING]: confirmed/scheduled joinable appointment inside window (`sin_presencia`).
+ * - [WAITING_DOCTOR]: patient waiting for the doctor (`esperando_medico`).
+ * - [WAITING_PATIENT]: doctor waiting for the patient (`esperando_paciente`).
+ * - [IN_ATTENDANCE]: active teleconsultation (`en_atencion`).
+ * - [READY_WAITING]: inside the window without presence (`sin_presencia`).
  * - [NONE]: outside live attendance window or terminal status.
  */
 enum class LiveAttendanceState {
     WAITING_DOCTOR,
+    WAITING_PATIENT,
     IN_ATTENDANCE,
     READY_WAITING,
     NONE,
@@ -69,58 +71,30 @@ fun isDoctorPresenceRecent(
 }
 
 /**
- * Applies policy #1429 to the bookable doctor directory without mutating stored
- * doctor availability, public profiles, or already-confirmed appointments.
- *
- * - A doctor explicitly marked `agendaPaused` or `hasRecentPresence == false` is
- *   always excluded from new bookings.
- * - A doctor with a `lastSeenAt` timestamp is bookable only if it falls within
- *   [maxAgeDays].
- * - When the directory payload includes presence signals for at least one doctor,
- *   doctors with missing presence signals are treated as stale and excluded.
- * - When the directory comes from a legacy RPC response that omits presence fields
- *   entirely, existing doctors remain bookable until the backend migration lands
- *   so payments and reservations never break.
+ * #1429 aggregates presence, reconfirmation, duty and availability edits on the server.
+ * Only new bookings need this evidence. Missing signals never prove availability.
  */
+internal fun hasBookableAgenda(
+    agendaPaused: Boolean,
+    hasRecentPresence: Boolean?,
+    lastSeenAt: String?,
+    now: Instant = Instant.now(),
+    maxAgeDays: Long = AGENDA_RECENT_PRESENCE_DAYS,
+): Boolean = !agendaPaused && (hasRecentPresence ?: isDoctorPresenceRecent(lastSeenAt, now, maxAgeDays))
+
 fun filterDoctorsByRecentPresencePolicy(
     doctors: List<DoctorBookingInfo>,
     now: Instant = Instant.now(),
     maxAgeDays: Long = AGENDA_RECENT_PRESENCE_DAYS,
 ): Pair<List<DoctorBookingInfo>, AgendaReachabilitySummary> {
-    val directoryCarriesPresenceSignals = doctors.any {
-        it.hasRecentPresence != null || !it.lastSeenAt.isNullOrBlank() || it.agendaPaused
-    }
-
-    var withRecentPresence = 0
-    val bookable = mutableListOf<DoctorBookingInfo>()
-
-    for (doctor in doctors) {
-        val recentByTimestamp = isDoctorPresenceRecent(doctor.lastSeenAt, now, maxAgeDays)
-        val hasVerifiedRecentPresence = !doctor.agendaPaused && when {
-            doctor.hasRecentPresence != null -> doctor.hasRecentPresence
-            !doctor.lastSeenAt.isNullOrBlank() -> recentByTimestamp
-            else -> false
-        }
-        if (hasVerifiedRecentPresence) {
-            withRecentPresence += 1
-        }
-
-        val isReachable = when {
-            doctor.agendaPaused -> false
-            doctor.hasRecentPresence != null -> doctor.hasRecentPresence
-            !doctor.lastSeenAt.isNullOrBlank() -> recentByTimestamp
-            directoryCarriesPresenceSignals -> false
-            else -> true
-        }
-        if (isReachable) {
-            bookable += doctor
-        }
+    val bookable = doctors.filter { doctor ->
+        hasBookableAgenda(doctor.agendaPaused, doctor.hasRecentPresence, doctor.lastSeenAt, now, maxAgeDays)
     }
 
     val summary = AgendaReachabilitySummary(
         totalDirectoryDoctors = doctors.size,
         reachableDoctors = bookable.size,
-        withRecentPresence = withRecentPresence,
+        withRecentPresence = bookable.size,
         pausedOrStaleDoctors = (doctors.size - bookable.size).coerceAtLeast(0),
         policyWindowDays = maxAgeDays,
     )
@@ -129,7 +103,9 @@ fun filterDoctorsByRecentPresencePolicy(
 
 fun selectUnreadPaidAppointmentNotices(
     notifications: List<PortalNotification>,
+    doctorUserId: String,
 ): List<PortalNotification> = notifications.filter { notification ->
-    !notification.isRead &&
+    doctorUserId.isNotBlank() && notification.userId == doctorUserId &&
+        notification.audience == "doctor" && !notification.isRead &&
         notification.type?.trim()?.lowercase(Locale.ROOT) in PAID_APPOINTMENT_NOTIFICATION_TYPES
 }
