@@ -5,6 +5,7 @@ import { isDemoCredentialValue } from '../doctors/services/clinical-pdf-pipeline
 import { verifyPrescriptionPdf, type PrescriptionEvidence } from './prescription-integrity';
 import { hasEligibleProfessionalPadesCertificate } from './prescription-issuance-gate';
 import { verifyPrescriptionSignature } from './prescription-signature';
+import { validateFarmalinkReturnedCuir } from './farmalink-cuir';
 
 type Admin = ReturnType<typeof createAstroAdminClient>;
 interface PublicCandidate extends PrescriptionEvidence {
@@ -196,6 +197,12 @@ export async function verifyPublicPrescription(db: Admin, rx: PublicCandidate, c
   if (proof.error || proof.data !== true || Date.now() >= expires) return null;
 
   if (isFarmalink) {
+    const rawFarmalinkCuir =
+      typeof signature.farmalink_cuir === 'string' ? signature.farmalink_cuir : undefined;
+    const validatedFarmalinkCuir = rawFarmalinkCuir
+      ? validateFarmalinkReturnedCuir(rawFarmalinkCuir, { receiptNumber: rx.vendor_id })
+      : null;
+
     return {
       integrity: 'verified' as const,
       countryCode: rx.country_code,
@@ -203,6 +210,7 @@ export async function verifyPublicPrescription(db: Admin, rx: PublicCandidate, c
       prescriberLicense: rx.pdf_author_license,
       vendorName: 'farmalink' as const,
       verificationState: 'vigente' as const,
+      ...(validatedFarmalinkCuir?.valid ? { farmalinkCuir: validatedFarmalinkCuir.normalized } : {}),
     };
   }
 

@@ -4,6 +4,7 @@ import { buildCanonicalVerifyUrl, loadDoctorVisualAssets } from '../doctors/serv
 import { finalizePrescriptionPdf, prescriptionPdfUrl, sha256BytesHex } from './prescription-integrity';
 import { getRuntimeEnvValue } from '@/lib/runtime-env';
 import { generatePrescriptionPdf, type PrescriptionPdfInput } from './pdf-prescription.service';
+import { extractFarmalinkCuirInvalidReason, validateFarmalinkReturnedCuir } from './farmalink-cuir';
 import type { IssuanceResult } from './issue-prescription.service';
 import { hasEligibleProfessionalPadesCertificate } from './prescription-issuance-gate';
 import { getActiveCertificate, loadSigningCredentials } from '../doctors/services/certificate-query.service';
@@ -63,12 +64,27 @@ export async function recoverFarmalinkPrescription(
     }
     const snapshot = parseFarmalinkSnapshot(data.snapshot, prescriptionId, actorUserId);
     if (!snapshot) return { ok: false, error: 'farmalink_recovery_snapshot_unavailable' };
+    const rawFarmalinkCuir =
+      typeof data.farmalink_cuir === 'string'
+        ? data.farmalink_cuir
+        : snapshot.pdfInput.externalPrescription?.cuir;
+    let validatedFarmalinkCuir: string | undefined;
+    if (rawFarmalinkCuir !== undefined) {
+      const cuirValidation = validateFarmalinkReturnedCuir(rawFarmalinkCuir, {
+        receiptNumber: data.vendor_id,
+      });
+      if (!cuirValidation.valid) {
+        return { ok: false, error: 'farmalink_cuir_format_invalid' };
+      }
+      validatedFarmalinkCuir = cuirValidation.normalized;
+    }
     const result: RecoveryResult = {
       ok: true,
       data: {
         id: prescriptionId,
         status: 'active',
         cuir: snapshot.pdfInput.existingCuir,
+        ...(validatedFarmalinkCuir ? { farmalinkCuir: validatedFarmalinkCuir } : {}),
         qrContent: buildCanonicalVerifyUrl(snapshot.pdfInput.existingCuir),
         signedPdfUrl: prescriptionPdfUrl(prescriptionId),
         issuedAt: snapshot.pdfInput.issuedAt,
@@ -114,6 +130,7 @@ export async function recoverFarmalinkPrescription(
       externalPrescription: {
         provider: 'farmalink',
         number: data.vendor_id,
+        ...(validatedFarmalinkCuir ? { cuir: validatedFarmalinkCuir } : {}),
         displayLabel: 'RECETA FARMALINK',
         legend: 'Número de receta para validación online en farmacia',
       },
@@ -134,6 +151,7 @@ export async function recoverFarmalinkPrescription(
       refeps_id: snapshot.pdfInput.prescriber.refeps ?? null,
       emission_mode: 'farmalink_provider_live',
       farmalink_dispatch_status: 'farmalink_confirmed',
+      ...(validatedFarmalinkCuir ? { farmalink_cuir: validatedFarmalinkCuir } : {}),
     };
 
     if (hasEligiblePades && cert) {
@@ -158,6 +176,7 @@ export async function recoverFarmalinkPrescription(
         refeps_id: snapshot.pdfInput.prescriber.refeps ?? null,
         emission_mode: 'farmalink_provider_live',
         farmalink_dispatch_status: 'farmalink_confirmed',
+        ...(validatedFarmalinkCuir ? { farmalink_cuir: validatedFarmalinkCuir } : {}),
       };
     }
 
@@ -191,7 +210,10 @@ export async function recoverFarmalinkPrescription(
         signatureMethod: method,
       },
     };
-  } catch {
+  } catch (error) {
+    if (extractFarmalinkCuirInvalidReason(error)) {
+      return { ok: false, error: 'farmalink_cuir_format_invalid' };
+    }
     return { ok: false, error: 'farmalink_recovery_failed' };
   }
 }

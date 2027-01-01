@@ -19,6 +19,7 @@ const farmalinkMessages = {
   farmalink_registration_required: 'Farmalink no confirmó el registro. Verifica el estado antes de reintentar.',
   farmalink_registration_failed: 'Falló el registro en Farmalink. Verifica el estado antes de reintentar.',
   farmalink_rejected: 'Farmalink rechazó la receta. Consulta con soporte antes de volver a emitirla.',
+  farmalink_cuir_format_invalid: 'Farmalink devolvió un CUIR con formato inesperado. No se generó el PDF para evitar una receta incompleta; verifica el estado antes de reintentar.',
   farmalink_pending_reconciliation: 'Farmalink no pudo confirmar la emisión. No vuelvas a emitirla hasta verificar su estado.',
   farmalink_idempotency_unavailable: 'No se pudo verificar si ya existe un alta en Farmalink. No vuelvas a emitirla hasta verificar su estado.',
   farmalink_governance_disabled: 'Farmalink está deshabilitado.',
@@ -148,6 +149,16 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
           {
             errorCode,
             ...(hasStructuredRejection && responseCode ? { responseCode } : {}),
+            ...(detailText ? { detail: detailText } : {}),
+          },
+        );
+      }
+      if (errorCode === 'farmalink_cuir_format_invalid') {
+        const detailText = details;
+        return conflict(
+          detailText ? `${fallbackMessage} Detalle: ${detailText}.` : fallbackMessage,
+          {
+            errorCode,
             ...(detailText ? { detail: detailText } : {}),
           },
         );

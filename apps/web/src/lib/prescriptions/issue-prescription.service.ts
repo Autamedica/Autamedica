@@ -47,6 +47,11 @@ import type {
   FarmalinkPrescriptionMapInput,
 } from './farmalink.types';
 import { generatePrescriptionPdf, type PrescriptionArtifacts, type PrescriptionPdfInput } from './pdf-prescription.service';
+import {
+  describeFarmalinkCuirError,
+  extractFarmalinkCuirInvalidReason,
+  validateFarmalinkReturnedCuir,
+} from './farmalink-cuir';
 import { generateBrazilPrescriptionPdf } from './brazil/brazil-pdf-prescription.service';
 import { rctaService } from './rcta.service';
 import { validCpf } from './brazil/memed-patient';
@@ -154,6 +159,7 @@ export interface IssuanceResult {
   id: string;
   status: 'active';
   cuir: string;
+  farmalinkCuir?: string;
   qrContent: string;
   signedPdfUrl: string | null;
   issuedAt: string;
@@ -222,6 +228,7 @@ export type IssuanceError =
   | { code: 'farmalink_mapping_failed'; details?: string; message?: string; missingFields?: string[] }
   | { code: 'farmalink_registration_failed'; details?: string }
   | { code: 'farmalink_rejected'; responseCode?: string; responseDescription?: string; details?: string }
+  | { code: 'farmalink_cuir_format_invalid'; details?: string }
   | { code: 'farmalink_pending_reconciliation' }
   | { code: 'farmalink_idempotency_unavailable' };
 
@@ -328,6 +335,7 @@ interface FarmalinkRegistration {
   vendorName: 'farmalink';
   genericMode: 'S' | 'N';
   vendorId: string;
+  farmalinkCuir?: string;
   // PAN, CUIL and plan must be taken from the exact accepted Farmalink request.
   affiliateCredential: { codEntidad: number; pan: string; plan: string };
   affiliateCuil: string;
@@ -960,6 +968,27 @@ async function registerFarmalinkIfEnabled(input: {
     );
     if (!persisted) return { ok: false, error: { code: 'farmalink_pending_reconciliation' } };
 
+    let validatedFarmalinkCuir: string | undefined;
+    if (result.cuir !== undefined) {
+      const cuirValidation = validateFarmalinkReturnedCuir(result.cuir, {
+        receiptNumber: result.nroRecElectronica,
+      });
+      if (!cuirValidation.valid) {
+        logger.error('[issuePrescription] Farmalink returned invalid CUIR format', {
+          prescriptionId: input.prescriptionId,
+          reason: cuirValidation.reason,
+        });
+        return {
+          ok: false,
+          error: {
+            code: 'farmalink_cuir_format_invalid',
+            details: describeFarmalinkCuirError(cuirValidation.reason),
+          },
+        };
+      }
+      validatedFarmalinkCuir = cuirValidation.normalized;
+    }
+
     return {
       ok: true,
       registration: {
@@ -967,12 +996,14 @@ async function registerFarmalinkIfEnabled(input: {
         vendorName: 'farmalink',
         genericMode: request.altaRecetaElectRq.recElectronica.detalleRecElectronica.item[0]?.generico ?? 'S',
         vendorId: result.nroRecElectronica,
+        ...(validatedFarmalinkCuir ? { farmalinkCuir: validatedFarmalinkCuir } : {}),
         affiliateCredential: request.altaRecetaElectRq.recElectronica.afiliado.credencial,
         affiliateCuil: String(request.altaRecetaElectRq.recElectronica.afiliado.cuil),
         result,
         externalPrescription: {
           provider: 'farmalink',
           number: result.nroRecElectronica,
+          ...(validatedFarmalinkCuir ? { cuir: validatedFarmalinkCuir } : {}),
           displayLabel: 'RECETA FARMALINK',
           legend: 'Número de receta para validación online en farmacia',
         },
@@ -1572,6 +1603,13 @@ export async function issuePrescription(
     logger.error('[issuePrescription] PDF generation failed', {
       errorName: error instanceof Error ? error.name : 'unknown',
     });
+    const invalidCuirReason = extractFarmalinkCuirInvalidReason(error);
+    if (invalidCuirReason) {
+      return fail({
+        code: 'farmalink_cuir_format_invalid',
+        details: describeFarmalinkCuirError(invalidCuirReason),
+      });
+    }
     if (externalRegistration?.attemptId) return fail({ code: 'farmalink_pending_reconciliation' });
     return fail({ code: 'pdf_generation_failed' });
   }
@@ -1659,6 +1697,9 @@ export async function issuePrescription(
       refeps_id: prescriptionCountry === 'AR' ? doctor.refeps_id : null,
       emission_mode: externalRegistration ? 'farmalink_provider_live' : vendorName,
       farmalink_dispatch_status: farmalinkDispatch.status,
+      ...(externalRegistration?.farmalinkCuir
+        ? { farmalink_cuir: externalRegistration.farmalinkCuir }
+        : {}),
       governance_source: 'cloudflare_pages_runtime_env',
       governance_flags: {
         FARMALINK_ENABLED: farmalinkEnabled,
@@ -1683,6 +1724,9 @@ export async function issuePrescription(
       id: prescriptionId,
       status: 'active',
       cuir: artifacts.cuir,
+      ...(externalRegistration?.farmalinkCuir
+        ? { farmalinkCuir: externalRegistration.farmalinkCuir }
+        : {}),
       qrContent: artifacts.qrContent,
       signedPdfUrl,
       issuedAt: now,
