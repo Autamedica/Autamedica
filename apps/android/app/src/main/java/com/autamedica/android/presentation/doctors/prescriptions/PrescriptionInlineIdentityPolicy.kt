@@ -121,6 +121,30 @@ object PrescriptionInlineIdentityPolicy {
             labelResId = R.string.rx_inline_field_doctor_birth_date_label,
             placeholderResId = R.string.rx_inline_field_birth_date_placeholder,
         )
+        "affiliate.sex" in message || "affiliate.gender" in message -> PrescriptionInlineIdentityPrompt(
+            target = "patient",
+            fieldKey = "sex",
+            labelResId = R.string.rx_inline_field_patient_sex_label,
+            placeholderResId = R.string.rx_inline_field_sex_placeholder,
+        )
+        "prescriber.sex" in message || "prescriber.gender" in message -> PrescriptionInlineIdentityPrompt(
+            target = "doctor",
+            fieldKey = "sex",
+            labelResId = R.string.rx_inline_field_doctor_sex_label,
+            placeholderResId = R.string.rx_inline_field_sex_placeholder,
+        )
+        "affiliate.documentType" in message -> PrescriptionInlineIdentityPrompt(
+            target = "patient",
+            fieldKey = "document_type",
+            labelResId = R.string.rx_inline_field_patient_document_type_label,
+            placeholderResId = R.string.rx_inline_field_document_type_placeholder,
+        )
+        "prescriber.documentType" in message -> PrescriptionInlineIdentityPrompt(
+            target = "doctor",
+            fieldKey = "document_type",
+            labelResId = R.string.rx_inline_field_doctor_document_type_label,
+            placeholderResId = R.string.rx_inline_field_document_type_placeholder,
+        )
         "prescriber.refeps" in message -> PrescriptionInlineIdentityPrompt(
             target = "doctor",
             fieldKey = "refeps_id",
@@ -143,6 +167,22 @@ object PrescriptionInlineIdentityPolicy {
         else -> null
     }
 
+    private fun normalizeSex(value: String): String? = when (value.trim().lowercase()) {
+        "m", "masculino", "male", "hombre", "varon", "varón" -> "M"
+        "f", "femenino", "female", "mujer" -> "F"
+        "x", "no binario", "no binarie", "otro" -> "X"
+        else -> null
+    }
+
+    private fun normalizeDocumentType(value: String): String? = when (value.trim().uppercase().replace(".", "")) {
+        "DNI" -> "DNI"
+        "LE" -> "LE"
+        "LC" -> "LC"
+        "CI" -> "CI"
+        "PAS", "PASAPORTE" -> "PAS"
+        else -> null
+    }
+
     fun normalizeAndValidate(
         prompt: PrescriptionInlineIdentityPrompt,
         rawValue: String,
@@ -160,6 +200,8 @@ object PrescriptionInlineIdentityPolicy {
                 ?.takeIf { it.length in 4..20 }
             "full_name" -> trimmed.replace(Regex("""\s+"""), " ")
                 .takeIf { it.length in 3..200 && it.split(" ").size >= 2 }
+            "sex" -> normalizeSex(trimmed)
+            "document_type" -> normalizeDocumentType(trimmed)
             "specialty" -> trimmed.takeIf { it.length in 2..120 }
             "enrollment_jurisdiction" -> trimmed.takeIf { it.length in 1..80 }
             else -> trimmed
