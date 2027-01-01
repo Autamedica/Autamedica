@@ -121,9 +121,14 @@ FARMALINK_BASIC_PASSWORD=
 FARMALINK_ORG_ID=182
 FARMALINK_ORG_TYPE=NMD
 # puntoEmisor se omite para AutaMedica.
+# Opcional: default propio 127.0.0.1 (aceptacion productiva por Farmalink no probada).
 FARMALINK_IP_ORIGIN=
 FARMALINK_BROWSER_INFO=AutaMedica
 FARMALINK_PRESCRIPTION_TYPE=
+# Particular produccion (decision Eduardo 2026-12-31 00:05 -03, Ref #1536; 7110 entregado como Entidad de Prueba el 03/11/2026, aceptacion productiva NO PROBADA)
+FARMALINK_PARTICULAR_COD_ENTIDAD=7110
+FARMALINK_PARTICULAR_PLAN=NO POSEE
+# Solo TEST/homologacion (FARMALINK_HOMOLOGATION_CREDENCIAL nunca se comparte entre pacientes en prod)
 FARMALINK_HOMOLOGATION_COD_ENTIDAD=
 FARMALINK_HOMOLOGATION_CREDENCIAL=
 FARMALINK_HOMOLOGATION_PLAN=NO POSEE
@@ -240,12 +245,20 @@ La falta de confirmación de homologación externa sigue siendo evidencia operat
 ## Alta de receta particular sin cobertura (JSON v3)
 
 - **Endpoint productivo objetivo:** `https://servicios.farmalink.com.ar/api/recetaElect/v3/altaReceta` (`FARMALINK_BASE_URL` + `FARMALINK_RECETA_BASE_PATH=/api/recetaElect/v3`). Mantener `FARMALINK_ENABLED=false` hasta validación operativa explícita; sin emisión productiva ni secretos reales en tests.
-- **Cabecera obligatoria (`infoCabeceraRq`):** `idOrganizacion="182"`, `tipoOrganizacion="NMD"`, `ipOrigen`, `infoBrowser`, omitiendo por completo `puntoEmisor`.
-- **Credencial particular sin cobertura (`afiliado.credencial`):**
-  - `codEntidad`: debe configurarse explícitamente vía `FARMALINK_PARTICULAR_COD_ENTIDAD` (o `FARMALINK_COD_ENTIDAD` / metadata clínica explícita). **No se inventan ni hardcodean valores productivos.**
-  - `pan`: debe configurarse explícitamente vía `FARMALINK_PARTICULAR_PAN` / `FARMALINK_PARTICULAR_CREDENCIAL` (o `FARMALINK_CREDENCIAL` / metadata clínica explícita). **No se inventan ni hardcodean valores productivos.**
-  - `plan`: según contrato, acepta únicamente `"NO POSEE"` o `"No Posee"` (`FARMALINK_PARTICULAR_PLAN`, predeterminado `"NO POSEE"`). Cualquier otro valor en modo particular falla en validación local antes de contactar a Farmalink.
-  - **Barrera de entorno (`resolveFarmalinkParticularConfig`):** cuando `FARMALINK_BASE_URL` apunta a `servicios.farmalink.com.ar`, `NODE_ENV=production` o `CF_PAGES_BRANCH=main` (salvo host explícito `test-*`), nunca se heredan `FARMALINK_HOMOLOGATION_COD_ENTIDAD` ni `FARMALINK_HOMOLOGATION_CREDENCIAL`. Si falta entidad, PAN o configuración, falla cerrado con diagnóstico explícito de variables/campos faltantes.
+- **Cabecera obligatoria (`infoCabeceraRq`):**
+  - `idOrganizacion`: default `'182'` cuando `FARMALINK_ORG_ID` no está definido (único valor válido confirmado por Farmalink para AutaMedica; valores obsoletos como `'100'` siguen rechazándose en validación local).
+  - `tipoOrganizacion`: `'NMD'` (`FARMALINK_ORG_TYPE`).
+  - `ipOrigen`: si `FARMALINK_IP_ORIGIN` no está configurado, se usa el fallback no vacío propio `'127.0.0.1'` (decisión de AutaMedica ante ausencia de IP fija de egreso en Cloudflare Pages; **aceptación por Farmalink en producción no probada hasta una emisión real**; sobreescribible vía `FARMALINK_IP_ORIGIN`).
+  - `infoBrowser`: `'AutaMedica'` (`FARMALINK_BROWSER_INFO`). Se omite por completo `puntoEmisor`.
+- **Credencial particular sin cobertura (`afiliado.credencial` — actualización 2026-12-31, Ref `#1536`):**
+  - **Decisión operativa de Eduardo (`2026-12-31 00:05 -03`):** se configura `codEntidad=7110` para producción particulares mediante `FARMALINK_PARTICULAR_COD_ENTIDAD` (o `FARMALINK_COD_ENTIDAD` / `FARMALINK_HOMOLOGATION_COD_ENTIDAD`), retirando la barrera local de `farmalink.client.ts` que impedía usar el código TEST en producción. Eduardo asumió explícitamente el riesgo advertido de que Farmalink entregó `7110` el `03/11/2026` como **Entidad de Prueba**. Nunca se intentó una emisión productiva (`farmalink_issue_attempts=0`), no hubo rechazo previo de Farmalink, y **la aceptación productiva de `7110` por parte de Farmalink sigue NO PROBADA hasta una emisión real**.
+  - **`pan` por paciente (sin variable compartida):**
+    - Si el paciente cuenta con una credencial explícita (`clinical_data.farmalink.credential.pan` o `patients.insurance_info`), ésta mantiene prioridad absoluta.
+    - Cuando no hay credencial explícita en modo particular, el mapper deriva el PAN de 11 dígitos en formato CUIL argentino a partir del DNI (7–8 dígitos) y sexo registral del paciente (`M` -> prefijo `20`, `F` -> prefijo `27`, dígito verificador módulo 11 AFIP/ANSES y regla de colisión `resto=1` -> prefijo `23` con DV `9` para `M` y `4` para `F`), consistente con el criterio aprobado por Farmalink en los PDFs del `25/11/2026`.
+    - `FARMALINK_PARTICULAR_PAN` **deja de ser requisito** y no se comparte ninguna credencial fija de entorno entre pacientes en producción (`FARMALINK_HOMOLOGATION_CREDENCIAL` permanece acotada a endpoints no productivos TEST).
+    - Si el paciente particular no tiene credencial explícita ni DNI (7–8 dígitos) y sexo (`M`/`F`) válidos, el mapper falla cerrado con un error accionable que indica exactamente el dato clínico faltante del paciente (no un error genérico de configuración).
+    - El CUIL real del paciente sigue viajando aparte en `afiliado.cuil` (11 dígitos) y nunca se sobreescribe con el PAN derivado.
+  - **`plan`:** según contrato, acepta únicamente `"NO POSEE"` o `"No Posee"` (`FARMALINK_PARTICULAR_PLAN`, predeterminado `"NO POSEE"`). Cualquier otro valor en modo particular falla en validación local antes de contactar a Farmalink.
 - **Validación y normalización (`afiliado`, `medico`, `items`):**
   - `medico.matricula`: normaliza `tipo` (`MN`/`MP`) y `provincia` a código ISO 3166-2:AR de 1 letra (por ejemplo `CABA` -> `C`, `Buenos Aires` -> `B`, `Córdoba` -> `X`), exigiendo `especialidad`.
   - `detalleRecElectronica.item[]`: exige `cantidad > 0`, `codProducto` y `codDroga` numéricos distintos de cero (padding a 5 dígitos) y `textoGenerico`.

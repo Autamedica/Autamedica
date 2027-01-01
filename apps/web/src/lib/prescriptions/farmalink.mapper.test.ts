@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FARMALINK_DEFAULT_IP_ORIGIN,
   FarmalinkMappingError,
   buildFarmalinkAltaRecetaRequest,
   buildFarmalinkBajaRecetaRequest,
   buildFarmalinkConsultaRecetaRequest,
   buildFarmalinkParticularAltaRecetaRequest,
+  deriveFarmalinkParticularPan,
   normalizeFarmalinkLicenseType,
   normalizeFarmalinkProvince,
   normalizeFarmalinkSex,
@@ -131,7 +133,22 @@ describe('Farmalink mapper', () => {
     });
   });
 
-  it('rejects the obsolete organization 100 before sending a request', () => {
+  it('defaults organization id to 182 and ipOrigin to non-empty fallback when omitted while rejecting obsolete 100', () => {
+    const withDefaults = buildFarmalinkAltaRecetaRequest({
+      ...baseInput,
+      organization: {
+        id: '',
+        type: 'NMD',
+        ipOrigin: '',
+      },
+    });
+    expect(withDefaults.altaRecetaElectRq.infoCabeceraRq).toEqual({
+      idOrganizacion: '182',
+      tipoOrganizacion: 'NMD',
+      ipOrigen: FARMALINK_DEFAULT_IP_ORIGIN,
+      infoBrowser: '',
+    });
+
     expect(() => buildFarmalinkAltaRecetaRequest({
       ...baseInput,
       organization: { ...baseInput.organization, id: '100' },
@@ -293,8 +310,33 @@ describe('Farmalink mapper', () => {
     })).toThrow(FarmalinkMappingError);
   });
 
-  it('builds a particular sin cobertura AltaReceta payload with idOrganizacion 182 and NO POSEE without puntoEmisor', () => {
-    const request = buildFarmalinkParticularAltaRecetaRequest(
+  it('derives 11-digit Argentine CUIL-format particular PAN for male and female patients with mod-11 check digit', () => {
+    expect(deriveFarmalinkParticularPan('12345678', 'M')).toBe('20123456786');
+    expect(deriveFarmalinkParticularPan('12345678', 'Masculino')).toBe('20123456786');
+    expect(deriveFarmalinkParticularPan('12345678', 'F')).toBe('27123456780');
+    expect(deriveFarmalinkParticularPan('12345678', 'Femenino')).toBe('27123456780');
+    expect(deriveFarmalinkParticularPan('30.123.456', 'female')).toBe('27301234568');
+    expect(deriveFarmalinkParticularPan('30.123.456', 'male')).toBe('20301234563');
+    // Remainder 1 collisions switch prefix to 23 with check digit 9 (M) or 4 (F).
+    expect(deriveFarmalinkParticularPan('30123427', 'M')).toBe('23301234279');
+    expect(deriveFarmalinkParticularPan('30223426', 'F')).toBe('23302234264');
+    // 7-digit DNI zero-padded to 8 digits.
+    expect(deriveFarmalinkParticularPan('8123456', 'M')).toBe('20081234567');
+
+    // Non-derivable inputs return undefined rather than guessing a prefix.
+    expect(deriveFarmalinkParticularPan('30123456', undefined)).toBeUndefined();
+    expect(deriveFarmalinkParticularPan('30123456', 'X')).toBeUndefined();
+    expect(deriveFarmalinkParticularPan('30123456', 'prefer_not_to_say')).toBeUndefined();
+    expect(deriveFarmalinkParticularPan('30123456', 'F', 'PA')).toBeUndefined();
+    expect(deriveFarmalinkParticularPan('12345', 'M')).toBeUndefined();
+    expect(deriveFarmalinkParticularPan('00000000', 'F')).toBeUndefined();
+    expect(deriveFarmalinkParticularPan('123456789', 'M')).toBeUndefined();
+    expect(deriveFarmalinkParticularPan('ABC12345', 'M')).toBeUndefined();
+    expect(deriveFarmalinkParticularPan(undefined, 'F')).toBeUndefined();
+  });
+
+  it('builds a particular sin cobertura AltaReceta payload with codEntidad 7110, derived per-patient PAN, default org 182 and non-empty ipOrigin without puntoEmisor', () => {
+    const femaleRequest = buildFarmalinkParticularAltaRecetaRequest(
       {
         validity: baseInput.validity,
         prescriptionType: baseInput.prescriptionType,
@@ -303,38 +345,59 @@ describe('Farmalink mapper', () => {
           fullName: baseInput.affiliate.fullName,
           sex: baseInput.affiliate.sex,
           birthDate: baseInput.affiliate.birthDate,
-          cuil: baseInput.affiliate.cuil,
+          // Keep CUIL distinct from derived PAN to verify both travel separately.
+          cuil: '23-30123456-4',
           documentNumber: baseInput.affiliate.documentNumber,
         },
         prescriber: baseInput.prescriber,
         items: baseInput.items,
       },
       {
-        organizationId: '182',
-        organizationType: 'NMD',
-        ipOrigin: '198.51.100.10',
-        browserInfo: 'AutaMedica',
-        codEntidad: 9901,
-        pan: '99001234567',
+        codEntidad: 7110,
         plan: 'NO POSEE',
       },
     );
 
-    expect(Object.prototype.hasOwnProperty.call(request.altaRecetaElectRq, 'puntoEmisor')).toBe(false);
-    expect(request.altaRecetaElectRq.infoCabeceraRq).toEqual({
+    expect(Object.prototype.hasOwnProperty.call(femaleRequest.altaRecetaElectRq, 'puntoEmisor')).toBe(false);
+    expect(femaleRequest.altaRecetaElectRq.infoCabeceraRq).toEqual({
       idOrganizacion: '182',
       tipoOrganizacion: 'NMD',
-      ipOrigen: '198.51.100.10',
+      ipOrigen: FARMALINK_DEFAULT_IP_ORIGIN,
       infoBrowser: 'AutaMedica',
     });
-    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
-      codEntidad: 9901,
-      pan: '99001234567',
+    expect(femaleRequest.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
+      codEntidad: 7110,
+      pan: '27301234568',
       plan: 'NO POSEE',
     });
+    expect(femaleRequest.altaRecetaElectRq.recElectronica.afiliado.cuil).toBe(23301234564);
+
+    const maleRequest = buildFarmalinkParticularAltaRecetaRequest(
+      {
+        validity: baseInput.validity,
+        affiliate: {
+          fullName: 'Juan Perez',
+          sex: 'Masculino',
+          birthDate: '1985-02-20',
+          cuil: '20-12345678-6',
+          documentNumber: '12345678',
+        },
+        prescriber: baseInput.prescriber,
+        items: baseInput.items,
+      },
+      {
+        codEntidad: 7110,
+      },
+    );
+    expect(maleRequest.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
+      codEntidad: 7110,
+      pan: '20123456786',
+      plan: 'NO POSEE',
+    });
+    expect(maleRequest.altaRecetaElectRq.recElectronica.afiliado.cuil).toBe(20123456786);
   });
 
-  it('preserves contract plan "No Posee" verbatim in particular sin cobertura mode', () => {
+  it('prioritizes explicit patient credential PAN over derived PAN in particular mode', () => {
     const request = buildFarmalinkParticularAltaRecetaRequest(
       {
         validity: baseInput.validity,
@@ -342,8 +405,9 @@ describe('Farmalink mapper', () => {
           fullName: baseInput.affiliate.fullName,
           sex: baseInput.affiliate.sex,
           birthDate: baseInput.affiliate.birthDate,
+          cuil: baseInput.affiliate.cuil,
           documentNumber: baseInput.affiliate.documentNumber,
-          credential: { codEntidad: 9901, pan: '99001234567', plan: 'No Posee' },
+          credential: { codEntidad: 7110, pan: '99001234567', plan: 'No Posee' },
         },
         prescriber: baseInput.prescriber,
         items: baseInput.items,
@@ -356,7 +420,11 @@ describe('Farmalink mapper', () => {
       },
     );
 
-    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial.plan).toBe('No Posee');
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
+      codEntidad: 7110,
+      pan: '99001234567',
+      plan: 'No Posee',
+    });
   });
 
   it('rejects a non-contract plan when mapping a particular sin cobertura prescription', () => {
@@ -370,7 +438,7 @@ describe('Farmalink mapper', () => {
             sex: baseInput.affiliate.sex,
             birthDate: baseInput.affiliate.birthDate,
             documentNumber: baseInput.affiliate.documentNumber,
-            credential: { codEntidad: 9901, pan: '99001234567', plan: 'OSDE 210' },
+            credential: { codEntidad: 7110, pan: '99001234567', plan: 'OSDE 210' },
           },
           prescriber: baseInput.prescriber,
           items: baseInput.items,
@@ -390,7 +458,7 @@ describe('Farmalink mapper', () => {
     expect((caught as FarmalinkMappingError).message).toContain('NO POSEE');
   });
 
-  it('fails closed with explicit config guidance when particular codEntidad and pan are missing', () => {
+  it('fails closed on missing particular codEntidad even when PAN is derived from patient DNI and sex', () => {
     let caught: unknown;
     try {
       buildFarmalinkParticularAltaRecetaRequest(
@@ -406,9 +474,6 @@ describe('Farmalink mapper', () => {
           items: baseInput.items,
         },
         {
-          organizationId: '182',
-          organizationType: 'NMD',
-          ipOrigin: '198.51.100.10',
           plan: 'NO POSEE',
         },
       );
@@ -418,12 +483,93 @@ describe('Farmalink mapper', () => {
 
     expect(caught).toBeInstanceOf(FarmalinkMappingError);
     const mappingError = caught as FarmalinkMappingError;
-    expect(mappingError.missingFields).toEqual([
-      'affiliate.credential.codEntidad',
-      'affiliate.credential.pan',
-    ]);
+    expect(mappingError.missingFields).toEqual(['affiliate.credential.codEntidad']);
     expect(mappingError.message).toContain('FARMALINK_PARTICULAR_COD_ENTIDAD');
-    expect(mappingError.message).toContain('FARMALINK_PARTICULAR_PAN');
+    expect(mappingError.message).not.toContain('FARMALINK_PARTICULAR_PAN');
+  });
+
+  it('returns an actionable patient error (not a generic PAN config error) when particular patient lacks credential and valid sex or DNI', () => {
+    let missingSexError: unknown;
+    try {
+      buildFarmalinkParticularAltaRecetaRequest(
+        {
+          validity: baseInput.validity,
+          affiliate: {
+            fullName: baseInput.affiliate.fullName,
+            sex: 'X',
+            birthDate: baseInput.affiliate.birthDate,
+            documentNumber: baseInput.affiliate.documentNumber,
+          },
+          prescriber: baseInput.prescriber,
+          items: baseInput.items,
+        },
+        { codEntidad: 7110 },
+      );
+    } catch (error) {
+      missingSexError = error;
+    }
+
+    expect(missingSexError).toBeInstanceOf(FarmalinkMappingError);
+    const sexErr = missingSexError as FarmalinkMappingError;
+    expect(sexErr.missingFields).toEqual(['affiliate.credential.pan']);
+    expect(sexErr.message).toContain('sexo registral (M o F)');
+    expect(sexErr.message).toContain('credencial explícita');
+    expect(sexErr.message).not.toContain('FARMALINK_PARTICULAR_PAN');
+
+    let invalidDniError: unknown;
+    try {
+      buildFarmalinkParticularAltaRecetaRequest(
+        {
+          validity: baseInput.validity,
+          affiliate: {
+            fullName: baseInput.affiliate.fullName,
+            sex: 'F',
+            birthDate: baseInput.affiliate.birthDate,
+            documentNumber: '12345',
+          },
+          prescriber: baseInput.prescriber,
+          items: baseInput.items,
+        },
+        { codEntidad: 7110 },
+      );
+    } catch (error) {
+      invalidDniError = error;
+    }
+
+    expect(invalidDniError).toBeInstanceOf(FarmalinkMappingError);
+    const dniErr = invalidDniError as FarmalinkMappingError;
+    expect(dniErr.missingFields).toEqual(['affiliate.credential.pan']);
+    expect(dniErr.message).toContain('DNI argentino (7 u 8 dígitos)');
+    expect(dniErr.message).toContain('credencial explícita');
+    expect(dniErr.message).not.toContain('FARMALINK_PARTICULAR_PAN');
+
+    let passportError: unknown;
+    try {
+      buildFarmalinkParticularAltaRecetaRequest(
+        {
+          validity: baseInput.validity,
+          affiliate: {
+            fullName: baseInput.affiliate.fullName,
+            sex: 'F',
+            birthDate: baseInput.affiliate.birthDate,
+            documentType: 'PA',
+            passportNumber: 'AA123456',
+          },
+          prescriber: baseInput.prescriber,
+          items: baseInput.items,
+        },
+        { codEntidad: 7110 },
+      );
+    } catch (error) {
+      passportError = error;
+    }
+
+    expect(passportError).toBeInstanceOf(FarmalinkMappingError);
+    const paErr = passportError as FarmalinkMappingError;
+    expect(paErr.missingFields).toEqual(['affiliate.credential.pan']);
+    expect(paErr.message).toContain('pasaporte (PA)');
+    expect(paErr.message).toContain('credencial explícita');
+    expect(paErr.message).not.toContain('FARMALINK_PARTICULAR_PAN');
   });
 
   it('rejects zero catalog codes and aggregates multiple missing fields cleanly', () => {

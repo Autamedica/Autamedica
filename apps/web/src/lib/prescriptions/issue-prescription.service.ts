@@ -31,10 +31,13 @@ import { finalizePrescriptionPdf, prescriptionPdfUrl, sha256BytesHex } from './p
 import { claimFarmalinkIssue, recordFarmalinkIssue } from './farmalink.issue-gate';
 import { resolvePrescriptionProviderRoute } from './prescription-provider-route';
 import {
+  FARMALINK_ASSIGNED_ORG_ID,
+  FARMALINK_DEFAULT_IP_ORIGIN,
   FARMALINK_DEFAULT_PARTICULAR_PLAN,
   FarmalinkMappingError,
   buildFarmalinkAltaRecetaRequest,
   buildFarmalinkParticularAltaRecetaRequest,
+  deriveFarmalinkParticularPan,
   isValidFarmalinkParticularPlan,
   normalizeFarmalinkLicenseType,
 } from './farmalink.mapper';
@@ -619,22 +622,25 @@ function buildFarmalinkPrescriptionMapInput(input: {
   const particularConfig = resolveFarmalinkParticularConfig(input.runtimeEnv);
   const explicitCodEntidad = readNumber(credentialSource, ['codEntidad', 'cod_entidad', 'entityCode', 'entity_code']);
   const explicitPan = readString(credentialSource, ['pan', 'credencial', 'credential', 'credentialNumber', 'credential_number']);
-  const hasExplicitCredentialFields = explicitCodEntidad !== undefined || Boolean(explicitPan);
   const explicitParticularRequest =
     readString(farmalink, ['coverageMode', 'coverage_mode'])?.toLowerCase() === 'particular'
     || readBoolean(farmalink, ['particular', 'sinCobertura', 'sin_cobertura']) === true;
   const isParticular = explicitParticularRequest
-    || (!hasExplicitCredentialFields && isParticularWithoutCoverage(farmalink, insurance));
+    || (explicitCodEntidad === undefined && isParticularWithoutCoverage(farmalink, insurance));
 
   const explicitFarmalinkPlan = firstText(
     readString(credential, ['plan', 'planName', 'plan_name']),
     readString(insuranceFarmalink, ['plan', 'planName', 'plan_name']),
   );
   const genericInsurancePlan = readString(insurance, ['plan', 'planName', 'plan_name']);
+  const nonProdHomologationPan = !particularConfig.isProductionEndpoint ? particularConfig.pan : undefined;
   const resolvedCredential = isParticular
     ? {
         codEntidad: explicitCodEntidad ?? particularConfig.codEntidad ?? Number.NaN,
-        pan: explicitPan ?? particularConfig.pan ?? '',
+        pan: explicitPan
+          ?? nonProdHomologationPan
+          ?? deriveFarmalinkParticularPan(input.patient.dni ?? undefined, input.patient.gender ?? undefined)
+          ?? '',
         plan: explicitFarmalinkPlan
           ?? (isValidFarmalinkParticularPlan(genericInsurancePlan) ? genericInsurancePlan : undefined)
           ?? particularConfig.plan
@@ -676,7 +682,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
     organization: {
       // The vendor-assigned organization must come from server-side runtime config,
       // not mutable prescription metadata (which may still contain the old demo ID 100).
-      id: particularConfig.organizationId ?? '',
+      id: particularConfig.organizationId ?? FARMALINK_ASSIGNED_ORG_ID,
       type: firstText(
         readString(organization, ['type', 'tipoOrganizacion', 'tipo_organizacion']),
         particularConfig.organizationType,
@@ -684,7 +690,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
       ipOrigin: firstText(
         readString(organization, ['ipOrigin', 'ip_origen', 'ipOrigen']),
         particularConfig.ipOrigin,
-      ) ?? '',
+      ) ?? FARMALINK_DEFAULT_IP_ORIGIN,
       browserInfo: firstText(
         readString(organization, ['browserInfo', 'infoBrowser', 'info_browser']),
         particularConfig.browserInfo,
