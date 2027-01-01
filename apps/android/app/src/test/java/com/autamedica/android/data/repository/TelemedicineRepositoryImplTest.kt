@@ -1,5 +1,9 @@
 package com.autamedica.android.data.repository
 
+import com.autamedica.android.domain.model.Appointment
+import com.autamedica.android.domain.model.AppointmentStatus
+import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.google.common.truth.Truth.assertThat
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
@@ -13,17 +17,35 @@ import org.junit.Test
 class TelemedicineRepositoryImplTest {
 
     private val supabaseClient = mockk<SupabaseClient>(relaxed = true)
+    private val agendaApi = mockk<DoctorAgendaApi>()
     private lateinit var repository: TelemedicineRepositoryImpl
 
     @Before
     fun setUp() {
         mockkStatic("io.github.jan.supabase.postgrest.PostgrestKt")
-        repository = TelemedicineRepositoryImpl(supabaseClient)
+        repository = TelemedicineRepositoryImpl(supabaseClient, agendaApi)
     }
 
     @After
     fun tearDown() {
         unmockkAll()
+    }
+
+    @Test
+    fun `live attendance isolates failed reads and does not infer attendance from in progress`() = runTest {
+        val appointment = Appointment(
+            id = "waiting", patientId = null, doctorId = "doc",
+            startTime = java.time.OffsetDateTime.now().toString(), endTime = null, durationMinutes = 30,
+            type = AppointmentType.TELEMEDICINE, status = AppointmentStatus.IN_PROGRESS,
+            notes = null, meetingUrl = null,
+        )
+        coEvery { agendaApi.attendance("waiting") } returns LiveAttendanceState.WAITING_DOCTOR
+        coEvery { agendaApi.attendance("closed") } returns LiveAttendanceState.NONE
+        coEvery { agendaApi.attendance("offline") } throws java.io.IOException()
+        val states = repository.getLiveAttendanceStates(
+            listOf(appointment, appointment.copy(id = "closed"), appointment.copy(id = "offline")),
+        ).getOrThrow()
+        assertThat(states).containsExactly("waiting", LiveAttendanceState.WAITING_DOCTOR)
     }
 
     @Test

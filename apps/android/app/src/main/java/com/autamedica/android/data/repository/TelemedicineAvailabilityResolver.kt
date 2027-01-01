@@ -2,8 +2,10 @@ package com.autamedica.android.data.repository
 
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
-import com.autamedica.android.domain.model.LiveAttendanceState
+import com.autamedica.android.domain.model.DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
+import com.autamedica.android.domain.model.parsePresenceInstantOrNull
+import java.time.OffsetDateTime
 
 internal data class LegacyCallReference(
     val id: String,
@@ -34,13 +36,6 @@ private val activeLiveSessionStatuses = setOf(
     "scheduled",
     "waiting",
     "in_progress",
-)
-
-private val nonLiveAppointmentStatuses = setOf(
-    AppointmentStatus.COMPLETED,
-    AppointmentStatus.CANCELLED,
-    AppointmentStatus.NO_SHOW,
-    AppointmentStatus.PAYMENT_PENDING,
 )
 
 internal fun extractMeetingIdentifier(meetingUrl: String?): String? {
@@ -84,59 +79,16 @@ internal fun deriveJoinableAppointmentIds(
         .toSet()
 }
 
-/**
- * Derives live clinician-facing attendance status (#1430 / #1493) from authoritative
- * appointment, `telemedicine_sessions`, and `calls` states.
- */
-internal fun deriveLiveAttendanceStates(
+/** Keep polling scoped to current visits, independently of permission to join a room. */
+internal fun liveAttendanceCandidates(
     appointments: List<Appointment>,
-    legacyCalls: List<LegacyCallReference>,
-    liveSessions: List<LiveSessionReference>,
-): Map<String, LiveAttendanceState> {
-    val sessionsByAppointment = liveSessions
-        .mapNotNull { session ->
-            val aptId = session.appointmentId?.trim()?.takeIf(String::isNotEmpty) ?: return@mapNotNull null
-            aptId to session.status.trim().lowercase()
-        }
-        .groupBy({ it.first }, { it.second })
-
-    val callsByKey = mutableMapOf<String, MutableList<String>>()
-    legacyCalls.forEach { call ->
-        val normalizedStatus = call.status.trim().lowercase()
-        listOfNotNull(call.id, call.roomId, call.appointmentId)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .forEach { key ->
-                callsByKey.getOrPut(key) { mutableListOf() }.add(normalizedStatus)
-            }
-    }
-
-    val result = linkedMapOf<String, LiveAttendanceState>()
-    for (appointment in appointments) {
-        if (appointment.status in nonLiveAppointmentStatuses) continue
-
-        val sessionStatuses = sessionsByAppointment[appointment.id].orEmpty()
-        val meetingIdentifier = extractMeetingIdentifier(appointment.meetingUrl)
-        val callStatuses = buildList {
-            addAll(callsByKey[appointment.id].orEmpty())
-            if (meetingIdentifier != null) {
-                addAll(callsByKey[meetingIdentifier].orEmpty())
-            }
-        }
-
-        val state = when {
-            appointment.status == AppointmentStatus.IN_PROGRESS ||
-                "in_progress" in sessionStatuses ||
-                callStatuses.any { it in connectedLegacyCallStatuses } -> LiveAttendanceState.IN_ATTENDANCE
-            "waiting" in sessionStatuses ||
-                callStatuses.any { it in waitingLegacyCallStatuses } -> LiveAttendanceState.WAITING_DOCTOR
-            appointment.isTelemedicineJoinCandidate() &&
-                "scheduled" in sessionStatuses -> LiveAttendanceState.READY_WAITING
-            else -> LiveAttendanceState.NONE
-        }
-        if (state != LiveAttendanceState.NONE) {
-            result[appointment.id] = state
-        }
-    }
-    return result
-}
+    now: OffsetDateTime = OffsetDateTime.now(),
+): List<Appointment> = appointments.filter { appointment ->
+    if (!appointment.isTelemedicineJoinCandidate(now)) return@filter false
+    if (appointment.status == AppointmentStatus.IN_PROGRESS) return@filter true
+    val end = parsePresenceInstantOrNull(appointment.endTime)
+        ?: parsePresenceInstantOrNull(appointment.startTime)?.plusSeconds(
+            (appointment.durationMinutes?.toLong() ?: DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES) * 60,
+        )
+    end != null && end.isAfter(now.toInstant())
+}.distinctBy { it.id }

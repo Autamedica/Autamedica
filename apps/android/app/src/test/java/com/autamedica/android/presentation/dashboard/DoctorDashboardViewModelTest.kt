@@ -604,13 +604,14 @@ class DoctorDashboardViewModelTest {
             override suspend fun getUpcomingAppointments(): Result<List<Appointment>> =
                 Result.success(listOf(liveAppointment))
         }
+        var liveStates = mapOf(liveAppointment.id to LiveAttendanceState.WAITING_DOCTOR)
         val telemedicineWithLive = object : TelemedicineRepository by telemedicineRepo {
             override suspend fun getJoinableAppointmentIds(appointments: List<Appointment>): Result<Set<String>> =
                 Result.success(setOf(liveAppointment.id))
             override suspend fun getLiveAttendanceStates(
                 appointments: List<Appointment>,
             ): Result<Map<String, LiveAttendanceState>> =
-                Result.success(mapOf(liveAppointment.id to LiveAttendanceState.WAITING_DOCTOR))
+                Result.success(liveStates)
         }
 
         val viewModel = DoctorDashboardViewModel(
@@ -632,6 +633,15 @@ class DoctorDashboardViewModelTest {
             .isEqualTo(LiveAttendanceState.WAITING_DOCTOR)
         assertThat(viewModel.uiState.value.paidAppointmentNotices.map { it.id })
             .containsExactly("notif-paid-1")
+
+        liveStates = mapOf(liveAppointment.id to LiveAttendanceState.IN_ATTENDANCE)
+        viewModel.refreshLiveAttendance()
+        assertThat(viewModel.uiState.value.liveAttendanceStates[liveAppointment.id])
+            .isEqualTo(LiveAttendanceState.IN_ATTENDANCE)
+        liveStates = emptyMap()
+        viewModel.refreshLiveAttendance()
+        assertThat(viewModel.uiState.value.liveAttendanceStates).isEmpty()
+        assertThat(viewModel.uiState.value.joinableAppointmentIds).containsExactly(liveAppointment.id)
 
         viewModel.reconfirmPresence()
         testScheduler.runCurrent()

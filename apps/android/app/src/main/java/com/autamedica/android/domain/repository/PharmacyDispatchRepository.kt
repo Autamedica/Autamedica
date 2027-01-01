@@ -10,6 +10,7 @@ import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.PharmacyQueueStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * On-Demand pharmacy dispatch ("Uber para médicos"): doctor duty status,
@@ -62,9 +63,12 @@ interface PharmacyDispatchRepository {
     suspend fun sendDoctorPresenceHeartbeat(): Result<Unit> =
         Result.failure(UnsupportedOperationException("Doctor online presence heartbeat unavailable"))
 
-    /** One-tap clinician presence reconfirmation returning the server timestamp (`doctor_presence.last_seen_at`). */
+    /** Explicit one-tap agenda reconfirmation, separate from automatic presence heartbeats. */
     suspend fun reconfirmDoctorPresence(): Result<DoctorPresenceConfirmation> =
-        sendDoctorPresenceHeartbeat().map { DoctorPresenceConfirmation(online = true, lastSeenAt = null) }
+        Result.failure(UnsupportedOperationException("Agenda reconfirmation unavailable"))
+
+    /** Only explicit, server-acknowledged taps are shared between dashboard and agenda. */
+    fun observeAgendaConfirmation(userId: String): Flow<String?> = emptyFlow()
 
     /** Authenticated physician's pending valid offers (never the public clinical queue). */
     fun observeSearchingRequests(): StateFlow<List<PharmacyDispatchRequest>>

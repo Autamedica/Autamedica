@@ -3,7 +3,6 @@ package com.autamedica.android.data.repository
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
-import com.autamedica.android.domain.model.LiveAttendanceState
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -118,56 +117,23 @@ class TelemedicineAvailabilityResolverTest {
     }
 
     @Test
-    fun `deriveLiveAttendanceStates maps waiting, in attendance, ready and skips terminal`() {
-        val waitingApt = appointment(
-            id = "apt-waiting",
-            type = AppointmentType.TELEMEDICINE,
-            status = AppointmentStatus.CONFIRMED,
-            meetingUrl = "https://autamedica.app/calls/room_wait",
-        )
-        val attendingApt = appointment(
-            id = "apt-attending",
-            type = AppointmentType.TELEMEDICINE,
-            status = AppointmentStatus.CONFIRMED,
-            meetingUrl = "https://autamedica.app/calls/room_live",
-        )
-        val inProgressApt = appointment(
-            id = "apt-in-progress",
-            type = AppointmentType.CONSULTATION,
-            status = AppointmentStatus.IN_PROGRESS,
-            meetingUrl = null,
-        )
-        val readyApt = appointment(
-            id = "apt-ready",
-            type = AppointmentType.TELEMEDICINE,
-            status = AppointmentStatus.CONFIRMED,
-            meetingUrl = null,
-        )
-        val completedApt = appointment(
-            id = "apt-completed",
-            type = AppointmentType.TELEMEDICINE,
-            status = AppointmentStatus.COMPLETED,
-            meetingUrl = "https://autamedica.app/calls/room_done",
+    fun `attendance polls current unique visits including overruns but skips finished and future visits`() {
+        val now = java.time.OffsetDateTime.parse("2026-12-30T12:00:00Z")
+        val current = appointment("current", AppointmentType.TELEMEDICINE, AppointmentStatus.CONFIRMED, null)
+            .copy(startTime = now.toString())
+        val past = current.copy(id = "past", startTime = now.minusHours(1).toString())
+        val visits = listOf(
+            current, current, past,
+            past.copy(id = "overrun", status = AppointmentStatus.IN_PROGRESS),
+            past.copy(id = "extended", endTime = now.plusMinutes(5).toString()),
+            current.copy(id = "future", startTime = now.plusHours(1).toString()),
+            current.copy(id = "terminal", status = AppointmentStatus.COMPLETED),
+            current.copy(id = "pending", status = AppointmentStatus.PAYMENT_PENDING),
+            current.copy(id = "cancelled", status = AppointmentStatus.CANCELLED),
         )
 
-        val states = deriveLiveAttendanceStates(
-            appointments = listOf(waitingApt, attendingApt, inProgressApt, readyApt, completedApt),
-            legacyCalls = listOf(
-                LegacyCallReference(id = "c-1", roomId = "room_wait", status = "ringing", appointmentId = "apt-waiting"),
-                LegacyCallReference(id = "c-2", roomId = "room_live", status = "connected", appointmentId = "apt-attending"),
-                LegacyCallReference(id = "c-3", roomId = "room_done", status = "connected", appointmentId = "apt-completed"),
-            ),
-            liveSessions = listOf(
-                LiveSessionReference(appointmentId = "apt-ready", status = "scheduled"),
-            ),
-        )
-
-        assertThat(states).containsExactly(
-            "apt-waiting", LiveAttendanceState.WAITING_DOCTOR,
-            "apt-attending", LiveAttendanceState.IN_ATTENDANCE,
-            "apt-in-progress", LiveAttendanceState.IN_ATTENDANCE,
-            "apt-ready", LiveAttendanceState.READY_WAITING,
-        )
+        assertThat(liveAttendanceCandidates(visits, now).map { it.id })
+            .containsExactly("current", "overrun", "extended").inOrder()
     }
 
     private fun appointment(

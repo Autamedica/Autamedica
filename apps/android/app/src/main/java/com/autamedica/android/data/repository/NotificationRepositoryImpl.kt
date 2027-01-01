@@ -46,6 +46,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import timber.log.Timber
 import java.time.Instant
@@ -517,13 +518,14 @@ class NotificationRepositoryImpl @Inject constructor(
                             val newNotification = PortalNotification(
                                 id = id,
                                 userId = userId,
+                                audience = record["audience"]?.jsonPrimitive?.content,
                                 category = category,
                                 type = type,
                                 title = title,
                                 body = body,
                                 actionUrl = actionUrl,
                                 actionLabel = actionLabel,
-                                readAt = null,
+                                readAt = record["read_at"]?.jsonPrimitive?.contentOrNull,
                                 createdAt = Instant.now().toString(),
                             )
 

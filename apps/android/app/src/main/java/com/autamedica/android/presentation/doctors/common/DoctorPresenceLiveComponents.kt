@@ -26,6 +26,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -37,15 +40,39 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.PortalNotification
+import com.autamedica.android.domain.model.isDoctorPresenceRecent
 import com.autamedica.android.domain.model.parsePresenceInstantOrNull
+import com.autamedica.android.navigation.NotificationRouteResolver
+import com.autamedica.android.navigation.Route
 import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** Initial data comes from the screen load. Only the visible screen polls #1430. */
+@Composable
+internal fun RefreshLiveAttendance(doctorId: String, refresh: suspend () -> Unit) {
+    if (doctorId.isBlank()) return
+    val owner = LocalLifecycleOwner.current
+    val currentRefresh by rememberUpdatedState(refresh)
+    LaunchedEffect(owner, doctorId) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (isActive) {
+                delay(30_000L)
+                currentRefresh()
+            }
+        }
+    }
+}
 
 @Composable
 fun DoctorPresenceReconfirmStrip(
@@ -176,7 +203,7 @@ fun DoctorPresenceReconfirmStrip(
 @Composable
 fun DoctorPaidAppointmentNoticeBanner(
     notices: List<PortalNotification>,
-    onOpenAgenda: (PortalNotification) -> Unit,
+    onOpenAgenda: (PortalNotification, String) -> Unit,
     onDismiss: (PortalNotification) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -263,7 +290,10 @@ fun DoctorPaidAppointmentNoticeBanner(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
-                    onClick = { onOpenAgenda(latest) },
+                    onClick = {
+                        val agenda = NotificationRouteResolver.parseDeepLink(latest.actionUrl) as? Route.DoctorAgenda
+                        onOpenAgenda(latest, agenda?.appointmentId.orEmpty())
+                    },
                     shape = AutamedicaTokens.Shapes.Pill,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AutamedicaTokens.Colors.SkyAction,
@@ -302,8 +332,12 @@ fun LiveAttendanceStatusChip(
     if (state == LiveAttendanceState.NONE) return
 
     val (labelRes, icon, containerColor, borderColor, contentColor) = when (state) {
-        LiveAttendanceState.WAITING_DOCTOR -> LiveAttendanceStyle(
-            labelRes = R.string.doctor_live_status_waiting_doctor,
+        LiveAttendanceState.WAITING_DOCTOR, LiveAttendanceState.WAITING_PATIENT -> LiveAttendanceStyle(
+            labelRes = if (state == LiveAttendanceState.WAITING_PATIENT) {
+                R.string.doctor_live_status_waiting_patient
+            } else {
+                R.string.doctor_live_status_waiting_doctor
+            },
             icon = Icons.Rounded.Sensors,
             containerColor = AutamedicaTokens.Colors.RxSurface,
             borderColor = AutamedicaTokens.Colors.RxBorder,
@@ -312,22 +346,22 @@ fun LiveAttendanceStatusChip(
         LiveAttendanceState.IN_ATTENDANCE -> LiveAttendanceStyle(
             labelRes = R.string.doctor_live_status_in_attendance,
             icon = Icons.Rounded.Videocam,
-            containerColor = AutamedicaTokens.Colors.SuccessSurface,
-            borderColor = AutamedicaTokens.Colors.SuccessBorder,
-            contentColor = AutamedicaTokens.Colors.SuccessText,
+            containerColor = AutamedicaTokens.Colors.SkyAction,
+            borderColor = AutamedicaTokens.Colors.BrandCelestePressed,
+            contentColor = AutamedicaTokens.Colors.OnSkyAction,
         )
         LiveAttendanceState.READY_WAITING -> LiveAttendanceStyle(
             labelRes = R.string.doctor_live_status_ready_waiting,
             icon = Icons.Outlined.Schedule,
-            containerColor = AutamedicaTokens.Colors.SurfaceSubtle,
-            borderColor = AutamedicaTokens.Colors.Border,
-            contentColor = AutamedicaTokens.Colors.TextSecondary,
+            containerColor = AutamedicaTokens.Colors.Surface,
+            borderColor = AutamedicaTokens.Colors.RxBorder,
+            contentColor = AutamedicaTokens.Colors.RxText,
         )
         LiveAttendanceState.NONE -> return
     }
 
     Surface(
-        modifier = modifier,
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
         shape = AutamedicaTokens.Shapes.Pill,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
@@ -350,8 +384,8 @@ fun LiveAttendanceStatusChip(
                 text = stringResource(labelRes),
                 style = AutamedicaTokens.Typography.Badge.copy(fontWeight = FontWeight.Bold),
                 color = contentColor,
-                maxLines = 1,
-                softWrap = false,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -369,6 +403,7 @@ internal fun formatPresenceTime(
     isoTimestamp: String?,
     zoneId: ZoneId = ZoneId.systemDefault(),
 ): String? {
+    if (!isDoctorPresenceRecent(isoTimestamp)) return null
     val instant = parsePresenceInstantOrNull(isoTimestamp) ?: return null
-    return instant.atZone(zoneId).format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
+    return instant.atZone(zoneId).format(DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.getDefault()))
 }

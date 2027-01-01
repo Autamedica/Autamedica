@@ -137,7 +137,7 @@ fun MainScreen(
     onNavigateToDoctorPrescriptions: () -> Unit = {},
     onNavigateToDoctorCertificates: () -> Unit = {},
     onNavigateToDoctorMedicalOrders: () -> Unit = {},
-    onNavigateToDoctorAgenda: () -> Unit = {},
+    onNavigateToDoctorAgenda: (appointmentId: String) -> Unit = {},
     onNavigateToCreatePrescription: () -> Unit = onNavigateToDoctorPrescriptions,
     onNavigateToCreateCertificate: () -> Unit = onNavigateToDoctorCertificates,
     onNavigateToCreateMedicalOrder: () -> Unit = onNavigateToDoctorMedicalOrders,

@@ -148,6 +148,7 @@
     <string name="doctor_paid_notice_view_cta">Ver turno</string>
     <string name="doctor_paid_notice_dismiss_cta">Marcar leído</string>
     <string name="doctor_live_status_waiting_doctor">Paciente esperando</string>
+    <string name="doctor_live_status_waiting_patient">Esperando al paciente</string>
     <string name="doctor_live_status_in_attendance">Atendiendo</string>
     <string name="doctor_live_status_ready_waiting">En espera</string>
 </resources>

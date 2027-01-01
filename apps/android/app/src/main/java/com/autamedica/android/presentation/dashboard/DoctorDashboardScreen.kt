@@ -79,6 +79,7 @@ import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorActivationChecklistCard
 import com.autamedica.android.presentation.doctors.common.DoctorPaidAppointmentNoticeBanner
 import com.autamedica.android.presentation.doctors.common.DoctorPresenceReconfirmStrip
+import com.autamedica.android.presentation.doctors.common.RefreshLiveAttendance
 import com.autamedica.android.presentation.doctors.common.DoctorWhatsAppPhoneDialog
 import com.autamedica.android.presentation.doctors.common.LocalDoctorCredentialEditor
 import com.autamedica.android.presentation.doctors.common.LocalDoctorSignatureSectionNavigator
@@ -101,13 +102,14 @@ fun DoctorDashboardScreen(
     onNavigateToCreateCertificate: () -> Unit = onNavigateToDoctorCertificates,
     onNavigateToCreateMedicalOrder: () -> Unit = onNavigateToDoctorMedicalOrders,
     onNavigateToDoctorOnDemand: () -> Unit = {},
-    onNavigateToDoctorAgenda: () -> Unit = {},
+    onNavigateToDoctorAgenda: (appointmentId: String) -> Unit = {},
     onNavigateToDoctorMessages: () -> Unit = {},
     onNavigateToVademecumValidator: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: DoctorDashboardViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    RefreshLiveAttendance(uiState.doctorId, viewModel::refreshLiveAttendance)
     val openCredentialEditor = LocalDoctorCredentialEditor.current
     val openSignatureSection = LocalDoctorSignatureSectionNavigator.current
     var showWhatsAppPhoneDialog by remember { mutableStateOf(false) }
@@ -170,7 +172,7 @@ fun DoctorDashboardScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = onNavigateToDoctorAgenda,
+                        onClick = { onNavigateToDoctorAgenda("") },
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Box(
@@ -371,9 +373,9 @@ fun DoctorDashboardScreen(
                             item(key = "paid_appointment_notice") {
                                 DoctorPaidAppointmentNoticeBanner(
                                     notices = uiState.paidAppointmentNotices,
-                                    onOpenAgenda = { notice ->
+                                    onOpenAgenda = { notice, appointmentId ->
                                         viewModel.markPaidAppointmentNoticeRead(notice.id)
-                                        onNavigateToDoctorAgenda()
+                                        onNavigateToDoctorAgenda(appointmentId)
                                     },
                                     onDismiss = { notice ->
                                         viewModel.markPaidAppointmentNoticeRead(notice.id)
@@ -481,8 +483,8 @@ fun DoctorDashboardScreen(
                                             patientsMap = uiState.patientsMap,
                                             liveAttendanceStates = uiState.liveAttendanceStates,
                                             onJoinCall = onNavigateToVideoCall,
-                                            onViewAll = onNavigateToDoctorAgenda,
-                                            onNavigateToCreateAppointment = onNavigateToDoctorAgenda,
+                                            onViewAll = { onNavigateToDoctorAgenda("") },
+                                            onNavigateToCreateAppointment = { onNavigateToDoctorAgenda("") },
                                         )
                                     }
                                 }

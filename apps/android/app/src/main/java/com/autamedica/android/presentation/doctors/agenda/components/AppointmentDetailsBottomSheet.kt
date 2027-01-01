@@ -54,10 +54,12 @@ import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentTransitionRules
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.domain.model.LiveAttendanceState
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.presentation.common.AuModalBottomSheet
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaFullDate
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
+import com.autamedica.android.presentation.doctors.common.LiveAttendanceStatusChip
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuTextPrimary
@@ -81,6 +83,7 @@ fun AppointmentDetailsBottomSheet(
     onNavigateToCreateMedicalOrder: ((patientId: String) -> Unit)? = null,
     onNavigateToCreateCertificate: ((patientId: String) -> Unit)? = null,
     onNavigateToConsultationReport: ((appointmentId: String) -> Unit)? = null,
+    liveAttendanceState: LiveAttendanceState = LiveAttendanceState.NONE,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
@@ -152,6 +155,11 @@ fun AppointmentDetailsBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+
+            if (liveAttendanceState != LiveAttendanceState.NONE) {
+                LiveAttendanceStatusChip(state = liveAttendanceState)
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+            }
 
             // Patient Name
             Text(
