@@ -18,6 +18,8 @@ import {
   Copy,
   ExternalLink,
   RefreshCw,
+  Search,
+  ShieldCheck,
 } from "lucide-react";
 import { ApiError } from "@/lib/api-client";
 import { requiresStrictPrescriptionValidation } from "@/lib/prescriptions/strict-validation";
@@ -162,6 +164,26 @@ interface CareGuideResponse {
   recomendacionesClinicas?: string;
 }
 
+interface EventualRenaperPreviewData {
+  matched: boolean;
+  fallbackToManual: boolean;
+  identityStatus: "verified_renaper" | "pending" | "unverified" | "mismatch";
+  source?: string;
+  checkedAt?: string;
+  officialFullName?: string;
+  maskedDni?: string;
+  sex?: "F" | "M" | "X";
+  gender?: "female" | "male" | "other";
+  birthDate?: string | null;
+  maskedCuil?: string | null;
+  hasCuil?: boolean;
+  maskedAddress?: string | null;
+  hasAddress?: boolean;
+  coverageName?: string | null;
+  photoAvailable?: boolean;
+  reason?: string;
+}
+
 interface ModalCopy {
   headerEdit: string;
   headerNew: string;
@@ -282,6 +304,26 @@ interface ModalCopy {
     inlineIdentitySaving: string;
     inlineIdentitySaveFailed: string;
     inlineIdentityPatientRequired: string;
+  };
+  renaperEventual: {
+    lookupHint: string;
+    lookupButton: string;
+    lookupLoading: string;
+    verifiedBadge: string;
+    unverifiedBadge: string;
+    confirmPrompt: string;
+    confirmCheckedLabel: string;
+    switchManualAction: string;
+    retryLookupAction: string;
+    maskedAddressLabel: string;
+    maskedAddressUnavailable: string;
+    maskedCuilLabel: string;
+    fallbackNotFound: string;
+    fallbackUnavailable: string;
+    fallbackMismatch: string;
+    fallbackRateLimited: string;
+    confirmRequiredError: string;
+    contactSeparateLabel: string;
   };
   errors: {
     medicationRequired: string;
@@ -439,6 +481,26 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
       inlineIdentitySaving: "Guardando y emitiendo...",
       inlineIdentitySaveFailed: "No pudimos guardar el dato en el perfil. Revisá el valor e intentá nuevamente.",
       inlineIdentityPatientRequired: "Seleccioná primero al paciente para guardar este dato.",
+    },
+    renaperEventual: {
+      lookupHint: "Ingresá DNI y sexo registral para consultar identidad oficial en RENAPER antes de elegir el fármaco.",
+      lookupButton: "Consultar RENAPER",
+      lookupLoading: "Consultando identidad oficial en RENAPER…",
+      verifiedBadge: "Identidad verificada · RENAPER",
+      unverifiedBadge: "Identidad no verificada · Carga manual",
+      confirmPrompt: "Confirmo que el nombre oficial y el domicilio enmascarado corresponden al paciente.",
+      confirmCheckedLabel: "Paciente confirmado",
+      switchManualAction: "Cargar manualmente",
+      retryLookupAction: "Reintentar RENAPER",
+      maskedAddressLabel: "Domicilio enmascarado",
+      maskedAddressUnavailable: "No informado por RENAPER (no bloquea la emisión)",
+      maskedCuilLabel: "CUIL",
+      fallbackNotFound: "RENAPER no encontró coincidencias para ese DNI y sexo. Podés cargar el paciente manualmente y continuar emitiendo.",
+      fallbackUnavailable: "RENAPER no está disponible en este momento. Cargá los datos manualmente; el domicilio es opcional y no bloquea la emisión.",
+      fallbackMismatch: "El documento devuelto no coincide con el DNI ingresado. Verificá los datos o completalos manualmente.",
+      fallbackRateLimited: "Se alcanzó el límite temporal de consultas RENAPER. Podés cargar el paciente manualmente sin perder la receta.",
+      confirmRequiredError: "Confirmá la identidad oficial del paciente (o pasá a carga manual) antes de continuar.",
+      contactSeparateLabel: "Email o WhatsApp de entrega (contacto separado, opcional)",
     },
     errors: {
       medicationRequired: "Falta el medicamento. Seleccioná o ingresá un fármaco antes de continuar.",
@@ -610,6 +672,26 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
       inlineIdentitySaving: "Salvando e emitindo...",
       inlineIdentitySaveFailed: "Não foi possível salvar o dado no perfil. Revise o valor e tente novamente.",
       inlineIdentityPatientRequired: "Selecione o paciente primeiro para salvar este dado.",
+    },
+    renaperEventual: {
+      lookupHint: "Informe DNI e sexo registral para consultar a identidade oficial antes de escolher o medicamento.",
+      lookupButton: "Consultar RENAPER",
+      lookupLoading: "Consultando identidade oficial no RENAPER…",
+      verifiedBadge: "Identidade verificada · RENAPER",
+      unverifiedBadge: "Identidade não verificada · Cadastro manual",
+      confirmPrompt: "Confirmo que o nome oficial e o endereço mascarado correspondem ao paciente.",
+      confirmCheckedLabel: "Paciente confirmado",
+      switchManualAction: "Preencher manualmente",
+      retryLookupAction: "Tentar RENAPER novamente",
+      maskedAddressLabel: "Endereço mascarado",
+      maskedAddressUnavailable: "Não informado pelo RENAPER (não bloqueia a emissão)",
+      maskedCuilLabel: "CUIL",
+      fallbackNotFound: "O RENAPER não encontrou correspondência para esse DNI e sexo. Preencha manualmente e continue emitindo.",
+      fallbackUnavailable: "O RENAPER não está disponível no momento. Preencha os dados manualmente; o endereço é opcional.",
+      fallbackMismatch: "O documento retornado não confere com o DNI informado. Revise ou preencha manualmente.",
+      fallbackRateLimited: "Limite temporário de consultas atingido. Você pode cadastrar o paciente manualmente.",
+      confirmRequiredError: "Confirme a identidade oficial do paciente (ou use o preenchimento manual) antes de continuar.",
+      contactSeparateLabel: "E-mail ou WhatsApp para envio (contato separado, opcional)",
     },
     errors: {
       medicationRequired: "Falta o medicamento. Selecione ou informe um fármaco antes de continuar.",
@@ -1088,6 +1170,15 @@ export function PrescriptionCreateModal({
 
   const [patientCountryConfirmed, setPatientCountryConfirmed] = useState(false);
   const [patientConsentDeclared, setPatientConsentDeclared] = useState(false);
+  const [renaperLookupStatus, setRenaperLookupStatus] = useState<
+    "idle" | "loading" | "matched" | "fallback" | "error"
+  >("idle");
+  const [renaperPreview, setRenaperPreview] = useState<EventualRenaperPreviewData | null>(null);
+  const [renaperConfirmed, setRenaperConfirmed] = useState(false);
+  const [renaperManualOverride, setRenaperManualOverride] = useState(false);
+  const [renaperLookupError, setRenaperLookupError] = useState<string | null>(null);
+  const lastRenaperLookupKeyRef = useRef<string>("");
+  const renaperAbortRef = useRef<AbortController | null>(null);
   const editingVademecumRef =
     editingPrescription && "vademecum_ref" in editingPrescription
       ? (editingPrescription.vademecum_ref ?? null)
@@ -1248,8 +1339,130 @@ export function PrescriptionCreateModal({
         .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
         .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
       : digits;
+    if (doctorCareCountry === 'AR') {
+      setRenaperConfirmed(false);
+      setRenaperPreview(null);
+      setRenaperLookupStatus("idle");
+      setRenaperManualOverride(false);
+      setRenaperLookupError(null);
+      lastRenaperLookupKeyRef.current = "";
+    }
     setForm((current) => ({ ...current, patient_document: formatted }));
   };
+
+  const runEventualRenaperLookup = async (dniDigits: string, genderValue: string) => {
+    if (doctorCareCountry !== "AR" || !/^\d{7,8}$/.test(dniDigits) || !genderValue) return;
+    renaperAbortRef.current?.abort();
+    const controller = new AbortController();
+    renaperAbortRef.current = controller;
+
+    setRenaperLookupStatus("loading");
+    setRenaperLookupError(null);
+    setRenaperConfirmed(false);
+    setRenaperManualOverride(false);
+
+    try {
+      const response = await fetch("/api/doctors/patients/eventual/renaper-lookup", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dni: dniDigits, gender: genderValue }),
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted) return;
+
+      if (response.status === 429) {
+        setRenaperPreview({
+          matched: false,
+          fallbackToManual: true,
+          identityStatus: "unverified",
+          reason: "rate_limited",
+        });
+        setRenaperLookupStatus("fallback");
+        setRenaperLookupError(copy.renaperEventual.fallbackRateLimited);
+        return;
+      }
+
+      const json = (await response.json().catch(() => null)) as ApiEnvelope<EventualRenaperPreviewData> | null;
+      if (!response.ok || !json?.success || !json.data) {
+        setRenaperPreview({
+          matched: false,
+          fallbackToManual: true,
+          identityStatus: "unverified",
+          reason: "service_unavailable",
+        });
+        setRenaperLookupStatus("fallback");
+        setRenaperLookupError(copy.renaperEventual.fallbackUnavailable);
+        return;
+      }
+
+      const data = json.data;
+      setRenaperPreview(data);
+
+      if (data.matched && data.officialFullName) {
+        setRenaperLookupStatus("matched");
+        setForm((current) => ({
+          ...current,
+          patient_name: data.officialFullName || current.patient_name,
+          patient_birth_date: data.birthDate || current.patient_birth_date,
+          patient_gender: data.gender || current.patient_gender,
+        }));
+      } else {
+        setRenaperLookupStatus("fallback");
+        setRenaperLookupError(
+          data.reason === "document_mismatch"
+            ? copy.renaperEventual.fallbackMismatch
+            : data.reason === "not_found"
+              ? copy.renaperEventual.fallbackNotFound
+              : copy.renaperEventual.fallbackUnavailable,
+        );
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setRenaperPreview({
+        matched: false,
+        fallbackToManual: true,
+        identityStatus: "unverified",
+        reason: "service_unavailable",
+      });
+      setRenaperLookupStatus("fallback");
+      setRenaperLookupError(copy.renaperEventual.fallbackUnavailable);
+    }
+  };
+
+  useEffect(() => {
+    const isArEventualMode =
+      allowEventualPatientCreation &&
+      !isEditing &&
+      quickPatientMode === "external" &&
+      doctorCareCountry === "AR";
+    if (!isArEventualMode) return;
+    if (!/^\d{7,8}$/.test(normalizedPatientDocument) || !form.patient_gender) return;
+
+    const lookupKey = `${normalizedPatientDocument}:${form.patient_gender}`;
+    if (lastRenaperLookupKeyRef.current === lookupKey) return;
+
+    const timer = window.setTimeout(() => {
+      lastRenaperLookupKeyRef.current = lookupKey;
+      void runEventualRenaperLookup(normalizedPatientDocument, form.patient_gender);
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    allowEventualPatientCreation,
+    isEditing,
+    quickPatientMode,
+    doctorCareCountry,
+    normalizedPatientDocument,
+    form.patient_gender,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      renaperAbortRef.current?.abort();
+    };
+  }, []);
 
   const loadTemplates = async () => {
     setTemplatesLoading(true);
@@ -1496,6 +1709,20 @@ export function PrescriptionCreateModal({
           setError(copy.errors.confirmCountryEventual);
           return;
         }
+        if (
+          doctorCareCountry === "AR" &&
+          renaperLookupStatus === "matched" &&
+          !renaperManualOverride &&
+          !renaperConfirmed
+        ) {
+          setError(copy.renaperEventual.confirmRequiredError, {
+            kind: "focus",
+            label: copy.errorActions.reviewPatient,
+            target: "patient",
+          });
+          focusErrorTarget("patient");
+          return;
+        }
         const eventualPatientError = validateEventualPatientDetails({
           fullName: form.patient_name,
           documentNumber: form.patient_document,
@@ -1530,6 +1757,9 @@ export function PrescriptionCreateModal({
       setSaving(true);
       setError(null);
       try {
+        const useManualFallback =
+          doctorCareCountry === "AR" &&
+          (renaperManualOverride || renaperLookupStatus === "fallback" || renaperLookupStatus === "error");
         const response = await fetch("/api/doctors/patients/eventual", {
           method: "POST",
           credentials: "include",
@@ -1540,6 +1770,8 @@ export function PrescriptionCreateModal({
             birthDate: form.patient_birth_date,
             gender: form.patient_gender || undefined,
             contact: form.patient_contact.trim() || undefined,
+            address: useManualFallback ? form.patient_address.trim() || undefined : undefined,
+            manualFallback: useManualFallback || undefined,
             careCountryConfirmed: patientCountryConfirmed,
             consentAccepted: patientConsentDeclared,
           }),
@@ -1827,21 +2059,34 @@ export function PrescriptionCreateModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
-          {patientId && patientIdentity && (
-            <div className={`rounded-xl border p-3 text-xs ${patientIdentity.identityStatus === 'verified_renaper' ? 'border-sky-200 bg-sky-50 text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
-              <p className="font-semibold text-[#0284C7]">
-                {patientIdentity.identityStatus === 'verified_renaper'
-                  ? copy.identityVerifiedTitle
-                  : copy.identityDeclaredTitle}
-              </p>
-              <p className="mt-1">
-                {patientIdentity.fullName || copy.nameMissing} · DNI {patientIdentity.dni || '—'} · CUIL {patientIdentity.cuil || '—'}
-              </p>
-              <p>
-                {copy.birthLabel}: {patientIdentity.birthDate || '—'} · {copy.genderLabel}: {patientIdentity.gender || '—'} · {copy.coverageLabel}: {patientIdentity.pucoCoverageName || copy.coverageMissing}
-              </p>
-            </div>
-          )}
+          {patientId && patientIdentity && (() => {
+            const cuilDigits = (patientIdentity.cuil ?? '').replace(/\D/g, '');
+            const displayCuil = cuilDigits.length === 11
+              ? `${cuilDigits.slice(0, 2)}-******-${cuilDigits.slice(-1)}`
+              : (patientIdentity.cuil || '—');
+            const dniDigits = (patientIdentity.dni ?? '').replace(/\D/g, '');
+            const displayDni = dniDigits.length >= 7
+              ? `${'*'.repeat(dniDigits.length - 3)}${dniDigits.slice(-3)}`
+              : (patientIdentity.dni || '—');
+            return (
+              <div className={`rounded-xl border p-3.5 text-xs ${patientIdentity.identityStatus === 'verified_renaper' ? 'border-sky-200 bg-sky-50 text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
+                <p className="font-semibold text-[#0284C7]">
+                  {patientIdentity.identityStatus === 'verified_renaper'
+                    ? copy.identityVerifiedTitle
+                    : copy.identityDeclaredTitle}
+                </p>
+                <p className="mt-1 text-base font-extrabold text-slate-900">
+                  {patientIdentity.fullName || copy.nameMissing}
+                </p>
+                <p className="mt-0.5 text-slate-700">
+                  DNI {displayDni} · CUIL {displayCuil}
+                </p>
+                <p className="text-slate-600">
+                  {copy.birthLabel}: {patientIdentity.birthDate || '—'} · {copy.genderLabel}: {patientIdentity.gender || '—'} · {copy.coverageLabel}: {patientIdentity.pucoCoverageName || copy.coverageMissing}
+                </p>
+              </div>
+            );
+          })()}
 
           {(!patientId || allowEventualPatientCreation) && !isEditing && (
             <section
@@ -1945,49 +2190,238 @@ export function PrescriptionCreateModal({
 
               {quickPatientMode === "external" && (
                 allowEventualPatientCreation ? (
-                  <>
-                    <div className="space-y-3">
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                          {copy.fullNameLabel} <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={form.patient_name}
-                          onChange={set("patient_name")}
-                          placeholder={copy.fullNamePlaceholder}
-                          autoComplete="name"
-                          required
-                          maxLength={200}
-                          className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
-                        />
-                      </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                            {doctorCareCountry === "BR" ? "CPF" : "DNI"} <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            value={form.patient_document}
-                            onChange={handlePatientDocumentChange}
-                            placeholder={doctorCareCountry === "BR" ? "000.000.000-00" : "Documento"}
-                            autoComplete="off"
-                            required
-                            aria-invalid={normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid}
-                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
-                          />
-                          {doctorCareCountry === "BR" && normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid && (
-                            <p className="mt-1 text-[11px] text-red-600">{copy.cpfInvalidError}</p>
-                          )}
-                          {doctorCareCountry === "AR" && normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid && (
-                            <p className="mt-1 text-[11px] text-red-600">{copy.dniInvalidError}</p>
-                          )}
+                  doctorCareCountry === "AR" ? (
+                    <>
+                      <div className="space-y-3">
+                        <p className="text-xs leading-relaxed text-slate-600">
+                          {copy.renaperEventual.lookupHint}
+                        </p>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                              DNI <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={form.patient_document}
+                              onChange={handlePatientDocumentChange}
+                              placeholder="Ej: 30123456"
+                              autoComplete="off"
+                              required
+                              aria-invalid={normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid}
+                              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            />
+                            {normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid && (
+                              <p className="mt-1 text-[11px] text-red-600">{copy.dniInvalidError}</p>
+                            )}
+                          </div>
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                              {copy.genderSelectLabel} <span className="text-red-500">*</span>
+                            </label>
+                            <select
+                              value={form.patient_gender}
+                              onChange={(event) => {
+                                setRenaperConfirmed(false);
+                                setRenaperPreview(null);
+                                setRenaperLookupStatus("idle");
+                                setRenaperManualOverride(false);
+                                setRenaperLookupError(null);
+                                lastRenaperLookupKeyRef.current = "";
+                                set("patient_gender")(event);
+                              }}
+                              required
+                              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            >
+                              <option value="">{copy.genderOptionEmpty}</option>
+                              <option value="female">{copy.genderFemale}</option>
+                              <option value="male">{copy.genderMale}</option>
+                              <option value="other">{copy.genderOther}</option>
+                            </select>
+                          </div>
                         </div>
+
+                        {eventualPatientDocumentValid && form.patient_gender && renaperLookupStatus !== "loading" && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                lastRenaperLookupKeyRef.current = `${normalizedPatientDocument}:${form.patient_gender}`;
+                                void runEventualRenaperLookup(normalizedPatientDocument, form.patient_gender);
+                              }}
+                              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0284C7] transition hover:bg-sky-50"
+                            >
+                              <Search className="h-3.5 w-3.5" />
+                              {renaperLookupStatus === "idle"
+                                ? copy.renaperEventual.lookupButton
+                                : copy.renaperEventual.retryLookupAction}
+                            </button>
+                            {!renaperManualOverride && renaperLookupStatus === "matched" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setRenaperManualOverride(true);
+                                  setRenaperConfirmed(false);
+                                }}
+                                className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
+                              >
+                                {copy.renaperEventual.switchManualAction}
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {renaperLookupStatus === "loading" && (
+                          <div
+                            className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs font-medium text-[#0284C7]"
+                            aria-live="polite"
+                          >
+                            <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                            <span>{copy.renaperEventual.lookupLoading}</span>
+                          </div>
+                        )}
+
+                        {renaperLookupStatus === "matched" && renaperPreview?.matched && !renaperManualOverride && (
+                          <div
+                            className="space-y-3 rounded-xl border-2 border-sky-300 bg-sky-50/80 p-4"
+                            aria-live="polite"
+                            data-testid="renaper-eventual-confirmation-card"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0284C7]">
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                                {copy.renaperEventual.verifiedBadge}
+                              </span>
+                              {renaperConfirmed && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  {copy.renaperEventual.confirmCheckedLabel}
+                                </span>
+                              )}
+                            </div>
+
+                            <div>
+                              <p
+                                className="text-lg font-extrabold tracking-tight text-slate-900"
+                                data-testid="renaper-official-full-name"
+                              >
+                                {renaperPreview.officialFullName}
+                              </p>
+                              <p className="mt-1 text-xs font-medium text-slate-700">
+                                DNI {renaperPreview.maskedDni || "—"} · {copy.genderLabel}: {renaperPreview.sex || "—"}
+                                {renaperPreview.birthDate ? ` · ${copy.birthLabel}: ${renaperPreview.birthDate}` : ""}
+                                {renaperPreview.maskedCuil
+                                  ? ` · ${copy.renaperEventual.maskedCuilLabel}: ${renaperPreview.maskedCuil}`
+                                  : ""}
+                              </p>
+                              <p
+                                className="mt-1 text-xs text-slate-700"
+                                data-testid="renaper-masked-address"
+                              >
+                                <span className="font-semibold">{copy.renaperEventual.maskedAddressLabel}:</span>{" "}
+                                {renaperPreview.maskedAddress || copy.renaperEventual.maskedAddressUnavailable}
+                              </p>
+                              {renaperPreview.coverageName && (
+                                <p className="mt-0.5 text-xs text-slate-600">
+                                  <span className="font-semibold">{copy.coverageLabel}:</span>{" "}
+                                  {renaperPreview.coverageName}
+                                </p>
+                              )}
+                            </div>
+
+                            <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-lg border border-sky-200 bg-white p-3 text-xs font-semibold leading-relaxed text-slate-900">
+                              <input
+                                type="checkbox"
+                                checked={renaperConfirmed}
+                                onChange={(event) => {
+                                  setRenaperConfirmed(event.target.checked);
+                                  if (event.target.checked) setError(null);
+                                }}
+                                className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
+                              />
+                              <span>{copy.renaperEventual.confirmPrompt}</span>
+                            </label>
+                          </div>
+                        )}
+
+                        {(renaperManualOverride || renaperLookupStatus === "fallback" || renaperLookupStatus === "error") && (
+                          <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                              <AlertCircle className="h-4 w-4 shrink-0 text-amber-700" />
+                              <span>{copy.renaperEventual.unverifiedBadge}</span>
+                            </div>
+                            {renaperLookupError && (
+                              <p className="text-xs leading-relaxed text-amber-900">{renaperLookupError}</p>
+                            )}
+                            <div>
+                              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                                {copy.fullNameLabel} <span className="text-red-500">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={form.patient_name}
+                                onChange={set("patient_name")}
+                                placeholder={copy.fullNamePlaceholder}
+                                autoComplete="name"
+                                required
+                                maxLength={200}
+                                className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                              />
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <div>
+                                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                                  {copy.birthDateLabel} <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                  type="date"
+                                  value={form.patient_birth_date}
+                                  onChange={set("patient_birth_date")}
+                                  max={TODAY}
+                                  min="1900-01-01"
+                                  required
+                                  className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                                />
+                              </div>
+                              <div>
+                                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                                  {copy.addressOptionalLabel}
+                                </label>
+                                <input
+                                  type="text"
+                                  value={form.patient_address}
+                                  onChange={set("patient_address")}
+                                  placeholder={copy.addressPlaceholder}
+                                  autoComplete="street-address"
+                                  maxLength={300}
+                                  className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {renaperLookupStatus === "matched" && !renaperManualOverride && !form.patient_birth_date && (
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                              {copy.birthDateLabel} <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="date"
+                              value={form.patient_birth_date}
+                              onChange={set("patient_birth_date")}
+                              max={TODAY}
+                              min="1900-01-01"
+                              required
+                              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            />
+                          </div>
+                        )}
+
                         <div>
                           <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                            {copy.contactOptionalLabel}
+                            {copy.renaperEventual.contactSeparateLabel}
                           </label>
                           <input
                             type="text"
@@ -1999,63 +2433,133 @@ export function PrescriptionCreateModal({
                           />
                         </div>
                       </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <label className="mt-3 flex min-h-11 items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={patientCountryConfirmed}
+                          onChange={(event) => setPatientCountryConfirmed(event.target.checked)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
+                          required
+                        />
+                        <span>{copy.countryConfirmEventual(countryLabel)}</span>
+                      </label>
+                      <label className="mt-2 flex min-h-11 items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-slate-900">
+                        <input
+                          type="checkbox"
+                          checked={patientConsentDeclared}
+                          onChange={(event) => setPatientConsentDeclared(event.target.checked)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
+                          required
+                        />
+                        <span>{copy.consentDeclaration}</span>
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      <div className="space-y-3">
                         <div>
                           <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                            {copy.birthDateLabel} <span className="text-red-500">*</span>
+                            {copy.fullNameLabel} <span className="text-red-500">*</span>
                           </label>
                           <input
-                            type="date"
-                            value={form.patient_birth_date}
-                            onChange={set("patient_birth_date")}
-                            max={TODAY}
-                            min="1900-01-01"
+                            type="text"
+                            value={form.patient_name}
+                            onChange={set("patient_name")}
+                            placeholder={copy.fullNamePlaceholder}
+                            autoComplete="name"
                             required
-                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            maxLength={200}
+                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
                           />
                         </div>
-                        <div>
-                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                            {copy.genderSelectLabel}{" "}
-                            {doctorCareCountry === "BR" ? <span className="text-red-500">*</span> : null}
-                          </label>
-                          <select
-                            value={form.patient_gender}
-                            onChange={set("patient_gender")}
-                            required={doctorCareCountry === "BR"}
-                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
-                          >
-                            <option value="">{copy.genderOptionEmpty}</option>
-                            <option value="male">{copy.genderMale}</option>
-                            <option value="female">{copy.genderFemale}</option>
-                            {doctorCareCountry !== "BR" && (
-                              <option value="other">{copy.genderOther}</option>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                              CPF <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={form.patient_document}
+                              onChange={handlePatientDocumentChange}
+                              placeholder="000.000.000-00"
+                              autoComplete="off"
+                              required
+                              aria-invalid={normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid}
+                              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            />
+                            {normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid && (
+                              <p className="mt-1 text-[11px] text-red-600">{copy.cpfInvalidError}</p>
                             )}
-                          </select>
+                          </div>
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                              {copy.contactOptionalLabel}
+                            </label>
+                            <input
+                              type="text"
+                              value={form.patient_contact}
+                              onChange={set("patient_contact")}
+                              placeholder={copy.contactPlaceholder}
+                              autoComplete="off"
+                              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                              {copy.birthDateLabel} <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="date"
+                              value={form.patient_birth_date}
+                              onChange={set("patient_birth_date")}
+                              max={TODAY}
+                              min="1900-01-01"
+                              required
+                              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                              {copy.genderSelectLabel} <span className="text-red-500">*</span>
+                            </label>
+                            <select
+                              value={form.patient_gender}
+                              onChange={set("patient_gender")}
+                              required
+                              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            >
+                              <option value="">{copy.genderOptionEmpty}</option>
+                              <option value="male">{copy.genderMale}</option>
+                              <option value="female">{copy.genderFemale}</option>
+                            </select>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <label className="mt-3 flex min-h-11 items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
-                      <input
-                        type="checkbox"
-                        checked={patientCountryConfirmed}
-                        onChange={(event) => setPatientCountryConfirmed(event.target.checked)}
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
-                        required
-                      />
-                      <span>{copy.countryConfirmEventual(countryLabel)}</span>
-                    </label>
-                    <label className="mt-2 flex min-h-11 items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-slate-900">
-                      <input
-                        type="checkbox"
-                        checked={patientConsentDeclared}
-                        onChange={(event) => setPatientConsentDeclared(event.target.checked)}
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
-                        required
-                      />
-                      <span>{copy.consentDeclaration}</span>
-                    </label>
-                  </>
+                      <label className="mt-3 flex min-h-11 items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={patientCountryConfirmed}
+                          onChange={(event) => setPatientCountryConfirmed(event.target.checked)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
+                          required
+                        />
+                        <span>{copy.countryConfirmEventual(countryLabel)}</span>
+                      </label>
+                      <label className="mt-2 flex min-h-11 items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-slate-900">
+                        <input
+                          type="checkbox"
+                          checked={patientConsentDeclared}
+                          onChange={(event) => setPatientConsentDeclared(event.target.checked)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
+                          required
+                        />
+                        <span>{copy.consentDeclaration}</span>
+                      </label>
+                    </>
+                  )
                 ) : (
                   <>
                     <div className="space-y-3">

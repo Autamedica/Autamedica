@@ -13,6 +13,7 @@ import com.autamedica.android.domain.model.ClinicalSheetStatus
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.EvaluateClinicalCandidateResponse
+import com.autamedica.android.domain.model.EventualPatientRenaperPreview
 import com.autamedica.android.domain.model.GuardiaJustifiedAlternative
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.PatientActiveTreatmentContext
@@ -148,6 +149,8 @@ data class DoctorPrescriptionsUiState(
     val dniLookupError: String? = null,
     @StringRes val dniLookupErrorResId: Int? = null,
     val needsManualName: Boolean = false,
+    val renaperPreview: EventualPatientRenaperPreview? = null,
+    val isLookingUpRenaper: Boolean = false,
     val doctorEligibility: DoctorEligibility? = null,
     val isLoadingEligibility: Boolean = false,
     val items: List<PrescriptionItemFormState> = listOf(PrescriptionItemFormState()),
@@ -438,6 +441,8 @@ class DoctorPrescriptionsViewModel private constructor(
                     patientId = preselectedPatientId,
                     selectedPatient = null,
                     isLoadingPatients = hasPreselected,
+                    renaperPreview = null,
+                    isLookingUpRenaper = false,
                     createError = null,
                     createErrorResId = null,
                     createErrorArgs = emptyList(),
@@ -587,9 +592,67 @@ class DoctorPrescriptionsViewModel private constructor(
                 dniLookupError = null,
                 dniLookupErrorResId = null,
                 needsManualName = false,
+                renaperPreview = null,
+                isLookingUpRenaper = false,
             )
         }
         loadPatientTreatmentContext(patient.patientId)
+    }
+
+    fun clearEventualRenaperPreview() {
+        _uiState.update {
+            it.copy(
+                renaperPreview = null,
+                isLookingUpRenaper = false,
+                dniLookupError = null,
+                dniLookupErrorResId = null,
+            )
+        }
+    }
+
+    fun lookupEventualPatientRenaper(dni: String, gender: String) {
+        if (!canIssue()) return
+        val cleanDni = dni.filter(Char::isDigit)
+        if (cleanDni.length !in 7..8) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLookingUpRenaper = true,
+                    renaperPreview = null,
+                    dniLookupError = null,
+                    dniLookupErrorResId = null,
+                )
+            }
+            prescriptionRepository.lookupEventualPatientRenaper(
+                dni = cleanDni,
+                gender = gender,
+            ).onSuccess { preview ->
+                _uiState.update { current ->
+                    current.copy(
+                        isLookingUpRenaper = false,
+                        renaperPreview = preview,
+                        needsManualName = preview.fallbackToManual,
+                        dniLookupError = null,
+                        dniLookupErrorResId = null,
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { current ->
+                    current.copy(
+                        isLookingUpRenaper = false,
+                        renaperPreview = EventualPatientRenaperPreview(
+                            matched = false,
+                            fallbackToManual = true,
+                            identityStatus = "unverified",
+                            reason = "service_unavailable",
+                        ),
+                        needsManualName = true,
+                        dniLookupError = UiErrorMapper.map(err, "No se pudo consultar RENAPER"),
+                        dniLookupErrorResId = null,
+                    )
+                }
+            }
+        }
     }
 
     fun registerEventualPatientByDni(
@@ -598,14 +661,37 @@ class DoctorPrescriptionsViewModel private constructor(
         contact: String,
         manualName: String? = null,
     ) {
+        registerEventualPatientWithIdentity(
+            dni = dni,
+            gender = gender,
+            contact = contact,
+            manualName = manualName,
+            birthDate = null,
+            addressOptional = null,
+            manualFallback = false,
+        )
+    }
+
+    fun registerEventualPatientWithIdentity(
+        dni: String,
+        gender: String,
+        contact: String,
+        manualName: String? = null,
+        birthDate: String? = null,
+        addressOptional: String? = null,
+        manualFallback: Boolean = false,
+    ) {
         if (!canIssue()) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRegisteringDni = true, dniLookupError = null, dniLookupErrorResId = null) }
-            prescriptionRepository.registerOrLookupEventualPatient(
+            prescriptionRepository.registerEventualPatientWithIdentity(
                 documentNumber = dni,
                 gender = gender,
                 contact = contact,
                 fullNameFallback = manualName,
+                birthDate = birthDate,
+                addressOptional = addressOptional,
+                manualFallback = manualFallback,
             ).onSuccess { patient ->
                 selectorController.prependRegisteredPatient(patient)
                 regimenEvalJob?.cancel()
@@ -614,6 +700,8 @@ class DoctorPrescriptionsViewModel private constructor(
                         isRegisteringDni = false,
                         selectedPatient = patient,
                         patientId = patient.patientId,
+                        renaperPreview = null,
+                        isLookingUpRenaper = false,
                         patientSafetyContext = if (patient.patientId == current.patientId) current.patientSafetyContext else GuardiaPatientContextInput(),
                         patientTreatmentContext = null,
                         baselineComedications = emptyList(),
