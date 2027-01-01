@@ -4,6 +4,12 @@ import {
   parseCanonicalVerifyUrl,
 } from '../../doctors/services/clinical-pdf-pipeline';
 import { jsPDF } from 'jspdf';
+import {
+  PDF_DS,
+  drawDesignSystemCard,
+  drawDesignSystemHeader,
+  drawQrFrame,
+} from '../pdf-prescription-design-system';
 import type { BrazilPrescriptionInput } from './types';
 
 function formatDateBr(iso: string): string {
@@ -27,107 +33,139 @@ export function generateBrazilPrescriptionPdf(input: BrazilPrescriptionInput): U
   const marginLeft = 15;
   const contentWidth = pageWidth - 30;
 
-  // Header
-  doc.setFillColor(15, 23, 42); // slate-900
-  doc.rect(0, 0, pageWidth, 42, 'F');
+  // Header: white paper + sky identity band (design system, Ref #1539). Dark ink for B/W print.
+  drawDesignSystemHeader(doc, pageWidth, 42);
 
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(...PDF_DS.ink);
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  
-  const title = input.model === 'controle_especial' 
-    ? 'RECEITUÁRIO DE CONTROLE ESPECIAL' 
+
+  const title = input.model === 'controle_especial'
+    ? 'RECEITUÁRIO DE CONTROLE ESPECIAL'
     : input.model === 'antimicrobiano'
       ? 'RECEITA DE ANTIMICROBIANOS'
       : 'RECEITA MÉDICA DIGITAL';
-      
-  doc.text(title, marginLeft, 16);
 
-  doc.setFontSize(8);
+  doc.text(title, marginLeft, 16, { maxWidth: 140 });
+
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.text('Documento médico eletrônico · CFM Resolução nº 2.381/2024', marginLeft, 23);
-  doc.text(`Emitida em: ${formatDateBr(input.issuedAt)}  |  Validade até: ${formatDateBr(input.expiresAt)}`, marginLeft, 30);
-  doc.text(`ID: ${input.prescriptionId}`, marginLeft, 36);
+  doc.setTextColor(...PDF_DS.inkSoft);
+  doc.text('Documento médico eletrônico · CFM Resolução nº 2.381/2024', marginLeft, 23, { maxWidth: 140 });
+  doc.setTextColor(...PDF_DS.ink);
+  doc.text(`Emitida em: ${formatDateBr(input.issuedAt)}  |  Validade até: ${formatDateBr(input.expiresAt)}`, marginLeft, 30, { maxWidth: 140 });
+  doc.setTextColor(...PDF_DS.skyStrong);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`ID: ${input.prescriptionId}`, marginLeft, 36, { maxWidth: 140 });
 
   drawCanonicalQrCode(doc, parsedQr.url, pageWidth - 45, 6, 30);
+  drawQrFrame(doc, pageWidth - 45, 6, 30);
 
   let y = 50;
+  const textWidth = contentWidth - 12;
 
-  // Paciente
-  doc.setFillColor(248, 250, 252);
-  doc.rect(marginLeft, y, contentWidth, 24, 'F');
-  doc.setDrawColor(226, 232, 240);
-  doc.rect(marginLeft, y, contentWidth, 24, 'S');
+  // Paciente (primary card): patient name dominates.
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  const patientNameLines = doc.splitTextToSize(input.patient.name, textWidth) as string[];
+  const patientDocLine = `CPF: ${input.patient.cpf} ${input.patient.cns ? ` | CNS: ${input.patient.cns}` : ''}`;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  const patientDocLines = doc.splitTextToSize(patientDocLine, textWidth) as string[];
+  const patientHeight = 20 + (patientNameLines.length - 1) * 6 + patientDocLines.length * 4.3;
 
+  const patientOffset = drawDesignSystemCard(doc, marginLeft, y, contentWidth, patientHeight, 'primary');
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(100, 116, 139);
-  doc.text('DADOS DO PACIENTE', marginLeft + 4, y + 6);
+  doc.setTextColor(...PDF_DS.skyStrong);
+  doc.text('DADOS DO PACIENTE', marginLeft + patientOffset, y + 6);
 
-  doc.setFontSize(10);
-  doc.setTextColor(15, 23, 42);
-  doc.text(input.patient.name, marginLeft + 4, y + 13);
+  doc.setFontSize(14);
+  doc.setTextColor(...PDF_DS.ink);
+  patientNameLines.forEach((line, idx) => {
+    doc.text(line, marginLeft + patientOffset, y + 14 + idx * 6);
+  });
 
-  doc.setFontSize(8);
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text(`CPF: ${input.patient.cpf} ${input.patient.cns ? ` | CNS: ${input.patient.cns}` : ''}`, marginLeft + 4, y + 19);
+  doc.setTextColor(...PDF_DS.inkMedium);
+  patientDocLines.forEach((line, idx) => {
+    doc.text(line, marginLeft + patientOffset, y + 19.8 + (patientNameLines.length - 1) * 6 + idx * 4.3);
+  });
 
-  y += 30;
+  y += patientHeight + 6;
 
   // Medicamentos
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(...PDF_DS.skyStrong);
   doc.text('PRESCRIÇÃO TERAPÊUTICA', marginLeft, y);
   y += 6;
 
   input.medications.forEach((med, idx) => {
-    doc.setFillColor(255, 255, 255);
-    doc.setDrawColor(203, 213, 225);
-    doc.rect(marginLeft, y, contentWidth, 28, 'S');
-
-    doc.setFontSize(10);
+    // Medication name dominates; dose/presentation second; posology readable.
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 23, 42);
-    doc.text(`${idx + 1}. ${med.genericName.toUpperCase()} ${med.dosage}`, marginLeft + 4, y + 7);
-
-    doc.setFontSize(8);
+    doc.setFontSize(12);
+    const nameLines = doc.splitTextToSize(
+      `${idx + 1}. ${med.genericName.toUpperCase()} ${med.dosage}`,
+      textWidth,
+    ) as string[];
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100, 116, 139);
-    if (med.commercialName) {
-      doc.text(`(Nome Comercial: ${med.commercialName})`, marginLeft + 4, y + 12);
-    }
-    doc.text(`Qtd: ${med.quantity} ${med.presentation}`, marginLeft + 4, y + 17);
+    doc.setFontSize(9);
+    const commercialLines = med.commercialName
+      ? (doc.splitTextToSize(`(Nome Comercial: ${med.commercialName})`, textWidth) as string[])
+      : [];
+    const qtyLines = doc.splitTextToSize(`Qtd: ${med.quantity} ${med.presentation}`, textWidth) as string[];
+    doc.setFontSize(9.5);
+    const posologyLines = doc.splitTextToSize(`Posologia: ${med.instructions}`, textWidth) as string[];
 
-    doc.setFontSize(8.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text(`Posologia: ${med.instructions}`, marginLeft + 4, y + 23, { maxWidth: contentWidth - 8 });
+    const nameFirst = 8;
+    const commercialFirst = nameFirst + (nameLines.length - 1) * 5.4 + 5.5;
+    const qtyFirst =
+      (commercialLines.length ? commercialFirst + (commercialLines.length - 1) * 4.4 : nameFirst + (nameLines.length - 1) * 5.4) + 5.5;
+    const posologyFirst = qtyFirst + (qtyLines.length - 1) * 4.4 + 6;
+    const medHeight = posologyFirst + (posologyLines.length - 1) * 4.4 + 5;
 
-    y += 32;
+    const medOffset = drawDesignSystemCard(doc, marginLeft, y, contentWidth, medHeight, 'primary');
+
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...PDF_DS.ink);
+    nameLines.forEach((line, i) => doc.text(line, marginLeft + medOffset, y + nameFirst + i * 5.4));
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...PDF_DS.inkMedium);
+    commercialLines.forEach((line, i) => doc.text(line, marginLeft + medOffset, y + commercialFirst + i * 4.4));
+    doc.setFont('helvetica', 'bold');
+    qtyLines.forEach((line, i) => doc.text(line, marginLeft + medOffset, y + qtyFirst + i * 4.4));
+
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...PDF_DS.ink);
+    posologyLines.forEach((line, i) => doc.text(line, marginLeft + medOffset, y + posologyFirst + i * 4.4));
+
+    y += medHeight + 4;
   });
 
-  // Prescritor e Firma
+  // Prescritor e Firma (secondary card): legible without competing with patient/medication.
   const footerY = 225;
-  doc.setFillColor(248, 250, 252);
-  doc.rect(marginLeft, footerY, contentWidth, 32, 'F');
-  doc.setDrawColor(226, 232, 240);
-  doc.rect(marginLeft, footerY, contentWidth, 32, 'S');
+  const footerOffset = drawDesignSystemCard(doc, marginLeft, footerY, contentWidth, 32, 'secondary');
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(100, 116, 139);
-  doc.text('MÉDICO PRESCRITOR (CRM/UF)', marginLeft + 4, footerY + 6);
+  doc.setTextColor(...PDF_DS.skyStrong);
+  doc.text('MÉDICO PRESCRITOR (CRM/UF)', marginLeft + footerOffset, footerY + 6);
 
-  doc.setFontSize(10);
-  doc.setTextColor(15, 23, 42);
-  doc.text(input.prescriber.name, marginLeft + 4, footerY + 13, { maxWidth: 90 });
+  doc.setFontSize(10.5);
+  doc.setTextColor(...PDF_DS.ink);
+  doc.text(input.prescriber.name, marginLeft + footerOffset, footerY + 13, { maxWidth: 88 });
 
-  doc.setFontSize(8);
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text(`CRM/${input.prescriber.uf}: ${input.prescriber.crm} ${input.prescriber.rqe ? ` | RQE: ${input.prescriber.rqe}` : ''}`, marginLeft + 4, footerY + 19);
-  doc.text(`CPF: ${input.prescriber.cpf}`, marginLeft + 4, footerY + 25);
+  doc.setTextColor(...PDF_DS.inkMedium);
+  doc.text(`CRM/${input.prescriber.uf}: ${input.prescriber.crm} ${input.prescriber.rqe ? ` | RQE: ${input.prescriber.rqe}` : ''}`, marginLeft + footerOffset, footerY + 19, { maxWidth: 88 });
+  doc.text(`CPF: ${input.prescriber.cpf}`, marginLeft + footerOffset, footerY + 25, { maxWidth: 88 });
 
   const { signatureBytes, stampBytes } = input.prescriber;
   const box = { y: footerY + 5, width: 36, height: 22 };
@@ -139,17 +177,20 @@ export function generateBrazilPrescriptionPdf(input: BrazilPrescriptionInput): U
   }
 
   // The AutaMedica validation QR is not represented as an ITI/SNCR registration.
-  doc.setFontSize(6.5);
-  doc.setTextColor(148, 163, 184);
+  doc.setFontSize(7);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...PDF_DS.inkSoft);
   doc.text(
     'PDF com assinatura criptográfica incorporada. Consulte a autenticidade pelo código de validação AutaMedica.',
     marginLeft,
     268,
+    { maxWidth: contentWidth },
   );
   doc.text(
     'O código AutaMedica não substitui o registro SNCR exigido para receituários sujeitos a controle especial.',
     marginLeft,
     273,
+    { maxWidth: contentWidth },
   );
 
   return new Uint8Array(doc.output('arraybuffer'));

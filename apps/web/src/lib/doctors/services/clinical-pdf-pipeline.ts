@@ -430,6 +430,7 @@ export function drawCode128Barcode(
   y: number,
   width: number,
   height: number,
+  color: [number, number, number] = [15, 23, 42],
 ): void {
   const codes = buildCode128BValues(value);
   const moduleCount = codes.reduce(
@@ -443,7 +444,7 @@ export function drawCode128Barcode(
   const moduleWidth = width / moduleCount;
   let cursor = x;
 
-  doc.setFillColor(15, 23, 42);
+  doc.setFillColor(color[0], color[1], color[2]);
   for (const code of codes) {
     const pattern = CODE128_PATTERNS[code];
     for (let i = 0; i < pattern.length; i += 1) {
@@ -496,6 +497,10 @@ export interface ClinicalSignatureSectionOptions {
   darkTextColor?: [number, number, number];
   infoTextColor?: [number, number, number];
   labelTextColor?: [number, number, number];
+  /** Optional legibility overrides; defaults preserve the historical layout of other documents. */
+  titleFontSize?: number;
+  lineFontSize?: number;
+  lineStep?: number;
 }
 
 async function resolveOptionalImageBytes(url?: string): Promise<Uint8Array | undefined> {
@@ -593,20 +598,22 @@ export async function drawClinicalSignatureAndStampSection(
   }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
+  doc.setFontSize(opts.titleFontSize ?? 7);
   doc.setTextColor(darkText[0], darkText[1], darkText[2]);
   doc.text(opts.boxTitle, infoBoxX + textOffset, y + 5, { maxWidth: innerWidth });
 
   let textY = y + 9.5;
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6);
+  const lineFontSize = opts.lineFontSize ?? 6;
+  const lineStep = opts.lineStep ?? 3.2;
+  doc.setFontSize(lineFontSize);
   doc.setTextColor(infoText[0], infoText[1], infoText[2]);
   for (const line of opts.lines) {
     const wrapped = doc.splitTextToSize(line, innerWidth) as string[];
     for (const part of wrapped) {
       if (textY <= y + infoBoxHeight - 2) {
         doc.text(part, infoBoxX + textOffset, textY);
-        textY += 3.2;
+        textY += lineStep;
       }
     }
   }
@@ -624,6 +631,7 @@ export function drawClinicalComplianceFooter(
     renapdisPrefix?: string;
     renapdisPlatformId?: string;
     footerY?: number;
+    textColor?: [number, number, number];
   },
 ): void {
   const marginLeft = options.marginLeft ?? A4_MARGIN_X;
@@ -636,7 +644,8 @@ export function drawClinicalComplianceFooter(
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
-  doc.setTextColor(100, 116, 139);
+  const footerTextColor = options.textColor ?? [100, 116, 139];
+  doc.setTextColor(footerTextColor[0], footerTextColor[1], footerTextColor[2]);
   doc.text(options.primaryLegalLine, marginLeft, footerY, { maxWidth });
   doc.text(
     options.privacyLine ??
