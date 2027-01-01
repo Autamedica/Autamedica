@@ -2469,6 +2469,7 @@ fun RxPreSubmitSummaryAndCtaBar(
     errorBannerContent: @Composable (String, ClinicalErrorAction, (ClinicalErrorAction) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val displayLocale = rememberSafetyDisplayLocale(isBrazil)
     val eval = uiState.regimenEvaluation
@@ -2577,7 +2578,7 @@ fun RxPreSubmitSummaryAndCtaBar(
                 errorBannerContent(err, uiState.createErrorAction, onErrorActionClick)
             }
 
-            if (filledItems.isNotEmpty()) {
+            if (!compact && filledItems.isNotEmpty()) {
                 RxOneLinePerMedicationSummary(
                     filledItems = filledItems,
                     patientName = uiState.selectedPatient?.fullName,
@@ -2585,7 +2586,7 @@ fun RxPreSubmitSummaryAndCtaBar(
                 )
             }
 
-            if (readinessHint != null && createErrorText == null) {
+            if (!compact && readinessHint != null && createErrorText == null) {
                 Text(
                     text = readinessHint,
                     style = AutamedicaTokens.Typography.Caption,
@@ -2596,6 +2597,7 @@ fun RxPreSubmitSummaryAndCtaBar(
             }
 
             if (filledItems.isNotEmpty()) {
+                // Hidden (0 lines) unless the alert changes conduct (#1529).
                 RxEmissionStatusLine(
                     uiState = uiState,
                     alertsModel = alertsModel,
@@ -2670,6 +2672,17 @@ private fun RxOneLinePerMedicationSummary(
     }
 }
 
+/**
+ * Issue #1529: the emission alert slot is rendered only when the evaluation changes the doctor's
+ * conduct (contraindicated / major-action-required) and no justification has been entered yet.
+ * Any other state (evaluating, clear, monitor-only, incomplete coverage, already justified) keeps
+ * the slot completely hidden: zero lines, no passive banners.
+ */
+internal fun shouldShowConductChangingAlert(
+    decision: GuardiaDecisionTier?,
+    safetyOverrideReason: String,
+): Boolean = decision?.isBlockingOrRequiresOverride == true && safetyOverrideReason.isBlank()
+
 @Composable
 private fun RxEmissionStatusLine(
     uiState: DoctorPrescriptionsUiState,
@@ -2677,128 +2690,69 @@ private fun RxEmissionStatusLine(
     onJumpToOverride: () -> Unit,
 ) {
     val eval = uiState.regimenEvaluation
-    val isEvaluating = uiState.isEvaluatingRegimen || uiState.isLoadingTreatmentContext
-    // Zero preventive status line when clear — only show while evaluating or when alerts exist.
-    if (!isEvaluating && (eval == null || (eval.overallDecision == GuardiaDecisionTier.CLEAR && alertsModel.cards.isEmpty()))) {
-        return
-    }
+    if (!shouldShowConductChangingAlert(eval?.overallDecision, uiState.safetyOverrideReason)) return
 
-    val containerColor: Color
-    val borderColor: Color
-    val textColor: Color
-    val icon: ImageVector?
-    val statusText: String
-    val clickableJump: Boolean
-
-    when {
-        isEvaluating -> {
-            containerColor = AutamedicaTokens.Colors.SurfaceSubtle
-            borderColor = AutamedicaTokens.Colors.Border
-            textColor = AutamedicaTokens.Colors.TextSecondary
-            icon = null
-            statusText = stringResource(R.string.rx_alerts_status_evaluating)
-            clickableJump = false
+    val parts = buildList {
+        if (alertsModel.counts.contraindicated > 0) {
+            add(
+                pluralStringResource(
+                    R.plurals.rx_alerts_part_contraindicated,
+                    alertsModel.counts.contraindicated,
+                    alertsModel.counts.contraindicated,
+                ),
+            )
         }
-        eval?.overallDecision?.isBlockingOrRequiresOverride == true -> {
-            val parts = buildList {
-                if (alertsModel.counts.contraindicated > 0) {
-                    add(
-                        pluralStringResource(
-                            R.plurals.rx_alerts_part_contraindicated,
-                            alertsModel.counts.contraindicated,
-                            alertsModel.counts.contraindicated,
-                        ),
-                    )
-                }
-                if (alertsModel.counts.major > 0) {
-                    add(
-                        pluralStringResource(
-                            R.plurals.rx_alerts_part_major,
-                            alertsModel.counts.major,
-                            alertsModel.counts.major,
-                        ),
-                    )
-                }
-                if (isEmpty() && alertsModel.counts.duplication > 0) {
-                    add(
-                        pluralStringResource(
-                            R.plurals.rx_alerts_chip_duplication,
-                            alertsModel.counts.duplication,
-                            alertsModel.counts.duplication,
-                        ),
-                    )
-                }
-            }
-            val summary = parts.joinToString(" · ")
-            if (uiState.safetyOverrideReason.isBlank()) {
-                containerColor = AutamedicaTokens.Colors.DangerTint
-                borderColor = AutamedicaTokens.Colors.DangerVivid
-                textColor = AutamedicaTokens.Colors.DangerText
-                icon = Icons.Rounded.Warning
-                statusText = stringResource(R.string.rx_alerts_status_blocked, summary)
-                clickableJump = true
-            } else {
-                containerColor = AutamedicaTokens.Colors.CertificateTint
-                borderColor = AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.4f)
-                textColor = AutamedicaTokens.Colors.CertificateText
-                icon = Icons.Rounded.CheckCircle
-                statusText = stringResource(R.string.rx_alerts_status_justified, summary)
-                clickableJump = false
-            }
+        if (alertsModel.counts.major > 0) {
+            add(
+                pluralStringResource(
+                    R.plurals.rx_alerts_part_major,
+                    alertsModel.counts.major,
+                    alertsModel.counts.major,
+                ),
+            )
         }
-        eval?.overallDecision == GuardiaDecisionTier.CLEAR -> {
-            containerColor = AutamedicaTokens.Colors.CertificateTint
-            borderColor = AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.35f)
-            textColor = AutamedicaTokens.Colors.CertificateText
-            icon = Icons.Rounded.CheckCircle
-            statusText = stringResource(R.string.rx_alerts_status_clear)
-            clickableJump = false
-        }
-        else -> {
-            containerColor = AutamedicaTokens.Colors.SurfaceMuted
-            borderColor = AutamedicaTokens.Colors.Border
-            textColor = AutamedicaTokens.Colors.TextSecondary
-            icon = Icons.Rounded.Info
-            statusText = stringResource(R.string.rx_alerts_status_review)
-            clickableJump = false
+        if (isEmpty() && alertsModel.counts.duplication > 0) {
+            add(
+                pluralStringResource(
+                    R.plurals.rx_alerts_chip_duplication,
+                    alertsModel.counts.duplication,
+                    alertsModel.counts.duplication,
+                ),
+            )
         }
     }
+    val statusText = stringResource(R.string.rx_alerts_status_blocked, parts.joinToString(" · "))
 
+    // Palette: white + sky blue only (never cyan / navy / amber).
     Surface(
         shape = AutamedicaTokens.Shapes.Tag,
-        color = containerColor,
-        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, borderColor),
+        color = DrugSelectorPalette.SkySurface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, DrugSelectorPalette.SkyBorder),
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (clickableJump) Modifier.clickable(onClick = onJumpToOverride) else Modifier),
+            .clickable(onClick = onJumpToOverride),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
-            if (isEvaluating) {
-                AuSpinner(
-                    size = 14.dp,
-                    strokeWidth = 2.dp,
-                    color = textColor,
-                )
-            } else if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = textColor,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.Warning,
+                contentDescription = null,
+                tint = DrugSelectorPalette.SkyText,
+                modifier = Modifier.size(16.dp),
+            )
             Text(
                 text = statusText,
                 style = AutamedicaTokens.Typography.Caption,
                 fontWeight = FontWeight.SemiBold,
-                color = textColor,
+                color = DrugSelectorPalette.SkyText,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
         }
     }
 }
-

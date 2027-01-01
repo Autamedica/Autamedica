@@ -263,10 +263,11 @@ fun CreatePrescriptionScreen(
             val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
                 .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
 
-            // Collapse the sticky summary + submit bar while the IME is open or while selecting the
-            // initial patient so drug actions stay hidden until a patient is confirmed (Issue #1526).
+            // Keep the Emitir CTA pinned and always visible once a patient is confirmed (#1529); only
+            // the patient-first step hides it so drug actions stay hidden until then (Issue #1526).
+            // While the IME is open the bar collapses to CTA + actionable alert only.
             AuExpandableContent(
-                visible = !isImeVisible && entryStep == PrescriptionEntryStep.MEDICATION,
+                visible = entryStep == PrescriptionEntryStep.MEDICATION,
                 label = "RxStickySubmitBarVisibility",
             ) {
                 RxPreSubmitSummaryAndCtaBar(
@@ -275,6 +276,7 @@ fun CreatePrescriptionScreen(
                     canIssue = canIssue,
                     isBrazil = isBrazil,
                     createErrorText = createErrorText,
+                    compact = isImeVisible,
                     contentModifier = Modifier
                         .navigationBarsPadding(),
                 onErrorActionClick = { action ->
