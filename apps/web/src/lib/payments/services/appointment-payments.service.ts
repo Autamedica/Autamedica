@@ -494,6 +494,11 @@ export const appointmentPaymentsService = {
       returnBaseUrl?: string
       expectedAmountCents?: number
       expectedCurrency?: string
+      // Issue #1570: a full-wallet debit may only happen after the patient
+      // explicitly confirmed amount + funding source on a final review step.
+      // Callers that merely created a checkout preference (e.g. "Continuar
+      // al pago") must omit this flag and receive `confirmation_required`.
+      confirmWalletDebit?: boolean
       attribution?: {
         originType?: AttributionOriginType
         sourceCode?: string | null
@@ -511,9 +516,11 @@ export const appointmentPaymentsService = {
     walletReservationId?: string | null
     currency: string
     paymentSource: 'mercadopago' | 'patient_wallet' | 'mixed_wallet_mercadopago'
-    status: 'checkout_required' | 'covered_by_credit'
+    status: 'checkout_required' | 'covered_by_credit' | 'confirmation_required'
     walletLedgerId?: string | null
     remainingCreditCents?: number | null
+    walletAvailableCents?: number | null
+    walletBalanceAfterCents?: number | null
   }> {
     const appointment = await findAppointmentWithDoctor(supabase, input.appointmentId)
     if (!appointment) throw new Error('appointment_not_found')
@@ -628,6 +635,32 @@ export const appointmentPaymentsService = {
       availableCreditCents >= amountCents &&
       (!walletCurrency || walletCurrency === billingCurrency)
     ) {
+      // Issue #1570 (P0 billing): never debit the prepaid balance as a side
+      // effect of opening checkout. Without the patient's explicit final
+      // confirmation, report what would be charged and debit nothing: no
+      // wallet RPC, no payment row, no appointment confirmation. The debit
+      // RPC below is idempotent per appointment (`patient_wallet_payment:
+      // <appointmentId>`), so a confirmed retry/double-click charges once.
+      if (input.confirmWalletDebit !== true) {
+        return {
+          appointmentPaymentId: existing.data?.id ?? '',
+          checkoutUrl: null,
+          preferenceId: null,
+          amount: amountCents,
+          totalAmountCents: amountCents,
+          walletAppliedCents: 0,
+          externalAmountCents: 0,
+          walletReservationId: null,
+          currency: billingCurrency,
+          paymentSource: 'patient_wallet',
+          status: 'confirmation_required',
+          walletLedgerId: null,
+          remainingCreditCents: availableCreditCents,
+          walletAvailableCents: availableCreditCents,
+          walletBalanceAfterCents: availableCreditCents - amountCents,
+        }
+      }
+
       const { data: walletPaymentRows, error: walletPaymentError } = await (supabase as unknown as SupabaseClient)
         .rpc('pay_appointment_with_patient_wallet', {
           p_appointment_id: appointment.id,
@@ -675,6 +708,8 @@ export const appointmentPaymentsService = {
         status: 'covered_by_credit',
         walletLedgerId: walletPayment.ledger_id,
         remainingCreditCents: walletPayment.new_available_credit_cents,
+        walletAvailableCents: availableCreditCents,
+        walletBalanceAfterCents: walletPayment.new_available_credit_cents,
       }
     }
 

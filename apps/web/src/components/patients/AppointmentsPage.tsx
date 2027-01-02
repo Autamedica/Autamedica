@@ -1,7 +1,7 @@
 'use client'
 
 import { patientErrorMessage } from '@/i18n/patient-errors'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchApi } from '@/lib/api-client'
 import { AppointmentsTable } from '@/components/patients/appointments/AppointmentsTable'
 import { CreateAppointmentModal } from '@/components/patients/appointments/CreateAppointmentModal'
@@ -86,6 +86,19 @@ interface PatientWalletSummary {
   movements?: PatientWalletMovement[]
 }
 
+type PaymentConfirmationMode = 'wallet_full' | 'mixed' | 'external'
+
+interface PaymentConfirmationState {
+  appointment: AppointmentWithDoctor
+  amountCents: number | null
+  currency: string | null
+  walletAvailableCents: number | null
+  mode: PaymentConfirmationMode
+  error: string | null
+}
+
+const SUPPORT_EMAIL = 'soporte@autamedica.com'
+
 function getMovementKindLabel(kind: string, isPt: boolean): string {
   switch (kind) {
     case 'topup':
@@ -95,8 +108,11 @@ function getMovementKindLabel(kind: string, isPt: boolean): string {
     case 'appointment_payment':
       return isPt ? 'Pagamento de consulta' : 'Pago de consulta'
     case 'refund':
+    case 'refund_credit':
     case 'release':
       return isPt ? 'Reembolso / estorno' : 'Reembolso / reintegro'
+    case 'credit_grant':
+      return isPt ? 'Crédito em saldo' : 'Crédito en saldo'
     case 'lock':
       return isPt ? 'Reserva para consulta' : 'Reserva para turno'
     default:
@@ -173,6 +189,9 @@ export default function AppointmentsPage({
   const [walletSummary, setWalletSummary] = useState<PatientWalletSummary | null>(null)
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null)
   const [payingAppointmentId, setPayingAppointmentId] = useState<string | null>(null)
+  const [paymentConfirmation, setPaymentConfirmation] = useState<PaymentConfirmationState | null>(null)
+  const [confirmingPayment, setConfirmingPayment] = useState(false)
+  const confirmingPaymentRef = useRef(false)
   const [cancellingAppointmentId, setCancellingAppointmentId] = useState<string | null>(null)
   const [isTopupModalOpen, setIsTopupModalOpen] = useState(false)
   const [topupAmount, setTopupAmount] = useState('')
@@ -460,27 +479,73 @@ export default function AppointmentsPage({
     await joinAppointment(appointment.id)
   }
 
-  const handleCreateAppointment = async (data: CreateAppointmentInput) => {
-    const appointmentData = {
-      ...data,
-      start_time: data.start_time
-        ? new Date(data.start_time).toISOString()
-        : new Date().toISOString(),
+  // Issue #1570: "Continuar al pago" only reaches this final review. It never
+  // debits the prepaid balance; the debit happens solely from the explicit
+  // confirm button below (and the server independently refuses to debit
+  // without that same confirmation flag).
+  const openPaymentConfirmation = async (appointment: AppointmentWithDoctor) => {
+    const amountCents =
+      appointment.payment?.amount_cents ?? appointment.doctor?.consultation_fee ?? null
+    const chargeCurrency =
+      appointment.payment?.currency ?? appointment.doctor?.currency ?? currency ?? null
+
+    let walletAvailableCents: number | null =
+      walletSummary?.balance.available_credit_cents ?? null
+    let walletCurrency: string | null = walletSummary?.balance.currency ?? null
+    try {
+      const freshWallet = await fetchApi<PatientWalletSummary>('/api/patients/wallet')
+      if (freshWallet) {
+        setWalletSummary(freshWallet)
+        walletAvailableCents = freshWallet.balance.available_credit_cents
+        walletCurrency = freshWallet.balance.currency
+      }
+    } catch {
+      // Fall back to the last known balance; the server still gates the debit
+      // behind the explicit confirmation flag sent from the modal.
     }
-    const newAppointment = await createAppointment(appointmentData)
-    if (newAppointment) {
-      setIsModalOpen(false)
-      setInitialDoctorId(undefined)
-      await refreshAppointments()
-      const expectedAmountCents =
-        newAppointment.payment?.amount_cents ?? newAppointment.doctor?.consultation_fee ?? null
-      const expectedCurrency =
-        newAppointment.payment?.currency ?? newAppointment.doctor?.currency ?? currency ?? null
-      const payment = await createAppointmentPayment(newAppointment.id, {
-        expectedAmountCents,
-        expectedCurrency,
+
+    const walletMatchesChargeCurrency =
+      !chargeCurrency ||
+      !walletCurrency ||
+      walletCurrency.trim().toUpperCase() === chargeCurrency.trim().toUpperCase()
+    const mode: PaymentConfirmationMode =
+      amountCents != null &&
+      walletAvailableCents != null &&
+      walletMatchesChargeCurrency &&
+      walletAvailableCents >= amountCents
+        ? 'wallet_full'
+        : amountCents != null &&
+            walletAvailableCents != null &&
+            walletAvailableCents > 0 &&
+            walletMatchesChargeCurrency
+          ? 'mixed'
+          : 'external'
+
+    setPaymentConfirmation({
+      appointment,
+      amountCents,
+      currency: chargeCurrency,
+      walletAvailableCents,
+      mode,
+      error: null,
+    })
+  }
+
+  const handleConfirmPayment = async () => {
+    if (!paymentConfirmation || confirmingPaymentRef.current) return
+    const { appointment, amountCents, currency: chargeCurrency } = paymentConfirmation
+    confirmingPaymentRef.current = true
+    setConfirmingPayment(true)
+    setPayingAppointmentId(appointment.id)
+    setPaymentConfirmation((prev) => (prev ? { ...prev, error: null } : prev))
+    try {
+      const payment = await createAppointmentPayment(appointment.id, {
+        expectedAmountCents: amountCents,
+        expectedCurrency: chargeCurrency,
+        confirmWalletDebit: true,
       })
       if (payment?.status === 'covered_by_credit') {
+        setPaymentConfirmation(null)
         await refreshAppointments()
         setPaymentMessage(
           isPt
@@ -496,11 +561,49 @@ export default function AppointmentsPage({
         window.location.href = payment.checkoutUrl
         return
       }
-      setPaymentMessage(
-        isPt
-          ? 'A consulta foi criada, mas não foi possível abrir o checkout. Tente novamente em "Pagar consulta".'
-          : 'El turno fue creado, pero no se pudo abrir el checkout. Reintentá desde "Pagar consulta".',
+      if (payment?.status === 'confirmation_required') {
+        setPaymentConfirmation((prev) =>
+          prev
+            ? {
+                ...prev,
+                error: isPt
+                  ? `Seu saldo ainda não cobre o valor. Não debitamos nada: recarregue o saldo ou continue com cartão.`
+                  : 'Tu saldo todavía no cubre el importe. No debitamos nada: recargá saldo o continuá con tarjeta.',
+              }
+            : prev,
+        )
+        return
+      }
+      setPaymentConfirmation((prev) =>
+        prev
+          ? {
+              ...prev,
+              error: isPt
+                ? `Não foi possível iniciar o pagamento e nada foi debitado do seu saldo. Tente novamente; se persistir, escreva para ${SUPPORT_EMAIL}.`
+                : `No se pudo iniciar el pago y no se debitó nada de tu saldo. Podés reintentar; si persiste, escribí a ${SUPPORT_EMAIL}.`,
+            }
+          : prev,
       )
+    } finally {
+      confirmingPaymentRef.current = false
+      setConfirmingPayment(false)
+      setPayingAppointmentId(null)
+    }
+  }
+
+  const handleCreateAppointment = async (data: CreateAppointmentInput) => {
+    const appointmentData = {
+      ...data,
+      start_time: data.start_time
+        ? new Date(data.start_time).toISOString()
+        : new Date().toISOString(),
+    }
+    const newAppointment = await createAppointment(appointmentData)
+    if (newAppointment) {
+      setIsModalOpen(false)
+      setInitialDoctorId(undefined)
+      await refreshAppointments()
+      await openPaymentConfirmation(newAppointment)
     }
   }
 
@@ -528,16 +631,37 @@ export default function AppointmentsPage({
     setCancellingAppointmentId(appointment.id)
     setPaymentMessage(null)
     try {
-      const ok = await cancelAppointment(appointment.id)
-      if (ok) {
-        setPaymentMessage(
-          isPt
-            ? 'Consulta cancelada. Os contadores da sua agenda foram atualizados.'
-            : 'Turno cancelado. Los contadores de tu agenda fueron actualizados.',
-        )
+      const result = await cancelAppointment(appointment.id)
+      if (result.ok) {
+        if (result.walletRestoredCents != null && result.walletRestoredCents > 0) {
+          setPaymentMessage(
+            isPt
+              ? `Consulta cancelada. Devolvemos ${formatMoneyFromCents(result.walletRestoredCents, result.currency ?? currency, locale)} à sua carteira.`
+              : `Turno cancelado. Restituimos ${formatMoneyFromCents(result.walletRestoredCents, result.currency ?? currency, locale)} a tu saldo.`,
+          )
+        } else if (result.walletRestitutionStatus === 'outside_free_window') {
+          setPaymentMessage(
+            isPt
+              ? `Consulta cancelada. O reembolso automático não se aplica fora do prazo de cancelamento gratuito (24h). Escreva para ${SUPPORT_EMAIL} para revisar seu caso.`
+              : `Turno cancelado. El reintegro automático no aplica fuera del plazo de cancelación sin costo (24h). Escribí a ${SUPPORT_EMAIL} para revisar tu caso.`,
+          )
+        } else {
+          setPaymentMessage(
+            isPt
+              ? 'Consulta cancelada. Os contadores da sua agenda foram atualizados.'
+              : 'Turno cancelado. Los contadores de tu agenda fueron actualizados.',
+          )
+        }
         void fetchApi<PatientWalletSummary>('/api/patients/wallet')
           .then(setWalletSummary)
           .catch(() => {})
+      } else {
+        setPaymentMessage(
+          isPt
+            ? `Não foi possível cancelar a consulta. Se o turno continuar ativo, escreva para ${SUPPORT_EMAIL} informando a data e o horário; nenhum valor novo foi debitado.`
+            : `No se pudo cancelar el turno. Si el turno sigue activo, escribí a ${SUPPORT_EMAIL} con la fecha y el horario; no se debitó ningún monto nuevo.`,
+        )
+        await refreshAppointments()
       }
     } finally {
       setCancellingAppointmentId(null)
@@ -545,41 +669,8 @@ export default function AppointmentsPage({
   }
 
   const handlePayAppointment = async (appointment: AppointmentWithDoctor) => {
-    setPayingAppointmentId(appointment.id)
     setPaymentMessage(null)
-    try {
-      const expectedAmountCents =
-        appointment.payment?.amount_cents ?? appointment.doctor?.consultation_fee ?? null
-      const expectedCurrency =
-        appointment.payment?.currency ?? appointment.doctor?.currency ?? currency ?? null
-      const payment = await createAppointmentPayment(appointment.id, {
-        expectedAmountCents,
-        expectedCurrency,
-      })
-      if (payment?.status === 'covered_by_credit') {
-        await refreshAppointments()
-        setPaymentMessage(
-          isPt
-            ? 'Seu saldo AutaMedica cobriu a consulta. O horário já está confirmado.'
-            : 'Tu saldo AutaMedica cubrió la consulta. El turno ya quedó confirmado.',
-        )
-        void fetchApi<PatientWalletSummary>('/api/patients/wallet')
-          .then(setWalletSummary)
-          .catch(() => {})
-        return
-      }
-      if (payment?.checkoutUrl) {
-        window.location.href = payment.checkoutUrl
-        return
-      }
-      setPaymentMessage(
-        isPt
-          ? 'Não foi possível iniciar o pagamento da consulta.'
-          : 'No se pudo iniciar el pago de la consulta.',
-      )
-    } finally {
-      setPayingAppointmentId(null)
-    }
+    await openPaymentConfirmation(appointment)
   }
 
   const handleTopup = async (e: React.FormEvent) => {
@@ -1304,6 +1395,177 @@ export default function AppointmentsPage({
             locale={locale}
             existingAppointments={appointments}
           />
+
+          {paymentConfirmation && (() => {
+            const appt = paymentConfirmation.appointment
+            const amountCents = paymentConfirmation.amountCents
+            const chargeCurrency = paymentConfirmation.currency ?? currency
+            const walletAvailableCents = paymentConfirmation.walletAvailableCents
+            const walletAppliedCents =
+              amountCents == null || walletAvailableCents == null
+                ? 0
+                : paymentConfirmation.mode === 'wallet_full'
+                  ? amountCents
+                  : paymentConfirmation.mode === 'mixed'
+                    ? Math.min(walletAvailableCents, amountCents)
+                    : 0
+            const externalCents = amountCents == null ? null : amountCents - walletAppliedCents
+            const walletAfterCents =
+              walletAvailableCents == null ? null : walletAvailableCents - walletAppliedCents
+            const doctorName = appt.doctor
+              ? `Dr. ${appt.doctor.first_name ?? ''} ${appt.doctor.last_name ?? ''}`.trim()
+              : null
+            const scheduleLabel = appt.start_time
+              ? formatAppointmentSchedule(appt.start_time, {
+                  locale,
+                  timeZone: activeTimeZone,
+                  doctorTimeZone: appt.doctor?.timezone ?? null,
+                }).fullLabel
+              : null
+            const confirmLabel =
+              paymentConfirmation.mode === 'wallet_full' && amountCents != null
+                ? isPt
+                  ? `Confirmar e pagar ${formatMoneyFromCents(amountCents, chargeCurrency, locale)} com seu saldo`
+                  : `Confirmar y pagar ${formatMoneyFromCents(amountCents, chargeCurrency, locale)} con mi saldo`
+                : paymentConfirmation.mode === 'mixed' && externalCents != null
+                  ? isPt
+                    ? `Confirmar e pagar a diferença ${formatMoneyFromCents(externalCents, chargeCurrency, locale)}`
+                    : `Confirmar y pagar la diferencia ${formatMoneyFromCents(externalCents, chargeCurrency, locale)}`
+                  : isPt
+                    ? 'Confirmar e continuar para pagamento'
+                    : 'Confirmar y continuar al pago'
+            return (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <div
+                  onClick={() => {
+                    if (!confirmingPayment) setPaymentConfirmation(null)
+                  }}
+                  className="absolute inset-0 bg-black/45 backdrop-blur-xs transition-opacity"
+                />
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="payment-confirmation-title"
+                  className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] p-6 shadow-2xl"
+                >
+                  <h3
+                    id="payment-confirmation-title"
+                    className="mb-1 text-xl font-bold tracking-tight text-[var(--au-text-primary)]"
+                  >
+                    {isPt ? 'Confirmar pagamento' : 'Confirmar pago'}
+                  </h3>
+                  <p className="mb-4 text-sm text-[var(--au-text-muted)]">
+                    {isPt
+                      ? 'Revise o valor antes de confirmar. Nada é debitado até você confirmar.'
+                      : 'Revisá el importe antes de confirmar. Nada se debita hasta que confirmes.'}
+                  </p>
+
+                  <div className="space-y-2 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)] px-4 py-3 text-sm">
+                    {doctorName && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--au-text-secondary)]">{isPt ? 'Profissional' : 'Médico'}</span>
+                        <span className="font-semibold text-[var(--au-text-primary)]">{doctorName}</span>
+                      </div>
+                    )}
+                    {scheduleLabel && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--au-text-secondary)]">{isPt ? 'Data e horário' : 'Fecha y hora'}</span>
+                        <span className="text-right font-semibold capitalize text-[var(--au-text-primary)]">{scheduleLabel}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-2 border-t border-[var(--au-sky-border,#bae6fd)] pt-2">
+                      <span className="font-bold text-[var(--au-text-primary)]">{isPt ? 'Total' : 'Total'}</span>
+                      <span className="font-bold tabular-nums text-[var(--au-text-primary)]">
+                        {amountCents != null ? formatMoneyFromCents(amountCents, chargeCurrency, locale) : '—'}
+                      </span>
+                    </div>
+                    {walletAvailableCents != null && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--au-text-secondary)]">{isPt ? 'Saldo antes' : 'Saldo antes'}</span>
+                        <span className="tabular-nums font-medium text-[var(--au-text-primary)]">
+                          {formatMoneyFromCents(walletAvailableCents, chargeCurrency, locale)}
+                        </span>
+                      </div>
+                    )}
+                    {paymentConfirmation.mode === 'mixed' && walletAppliedCents > 0 && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--au-text-secondary)]">{isPt ? 'Saldo aplicado' : 'Saldo aplicado'}</span>
+                        <span className="tabular-nums font-medium text-[var(--au-text-primary)]">
+                          {formatMoneyFromCents(walletAppliedCents, chargeCurrency, locale)}
+                        </span>
+                      </div>
+                    )}
+                    {walletAfterCents != null && paymentConfirmation.mode === 'wallet_full' && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--au-text-secondary)]">{isPt ? 'Saldo depois' : 'Saldo después'}</span>
+                        <span className="tabular-nums font-medium text-[var(--au-text-primary)]">
+                          {formatMoneyFromCents(walletAfterCents, chargeCurrency, locale)}
+                        </span>
+                      </div>
+                    )}
+                    {paymentConfirmation.mode !== 'wallet_full' && externalCents != null && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--au-text-secondary)]">
+                          {paymentConfirmation.mode === 'mixed'
+                            ? isPt ? 'Diferença a pagar' : 'Diferencia a pagar'
+                            : isPt ? 'A pagar no checkout' : 'A pagar en el checkout'}
+                        </span>
+                        <span className="tabular-nums font-semibold text-[var(--au-text-primary)]">
+                          {formatMoneyFromCents(externalCents, chargeCurrency, locale)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <p className="mt-3 text-xs leading-relaxed text-[var(--au-text-muted)]">
+                    {paymentConfirmation.mode === 'wallet_full'
+                      ? isPt
+                        ? 'Ao confirmar, debitamos exatamente esse valor do seu saldo e o horário fica confirmado. Se cancelar dentro do prazo sem custo (24h), restituímos o saldo.'
+                        : 'Al confirmar, debitamos exactamente ese importe de tu saldo y el turno queda confirmado. Si cancelás dentro del plazo sin costo (24h), te restituimos el saldo.'
+                      : isPt
+                        ? 'Ao confirmar, você continua para o checkout do valor restante. Seu saldo só é aplicado nesses termos.'
+                        : 'Al confirmar, continuás al checkout por el valor restante. Tu saldo solo se aplica en esos términos.'}
+                  </p>
+
+                  {paymentConfirmation.error && (
+                    <MotionFeedbackContainer
+                      role="alert"
+                      ariaLive="assertive"
+                      className="mt-3 rounded-xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] p-3 text-xs font-medium text-[var(--au-danger-text)]"
+                    >
+                      {paymentConfirmation.error}
+                    </MotionFeedbackContainer>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-3 pt-4">
+                    <ButtonAM
+                      type="button"
+                      variant="secondary"
+                      fullWidth
+                      onClick={() => setPaymentConfirmation(null)}
+                      disabled={confirmingPayment}
+                      className="rounded-full"
+                    >
+                      {isPt ? 'Cancelar' : 'Cancelar'}
+                    </ButtonAM>
+                    <ButtonAM
+                      type="button"
+                      variant="primary"
+                      fullWidth
+                      locale={locale}
+                      loading={confirmingPayment}
+                      loadingLabel={isPt ? 'Confirmando...' : 'Confirmando...'}
+                      disabled={confirmingPayment || amountCents == null}
+                      onClick={() => void handleConfirmPayment()}
+                      className="rounded-full"
+                    >
+                      {confirmLabel}
+                    </ButtonAM>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
 
           {reviewTarget && (
             <ReviewModal

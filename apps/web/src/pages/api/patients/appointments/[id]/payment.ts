@@ -202,7 +202,11 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     const rawBody = (await request.json().catch(() => null)) as {
       expectedAmountCents?: unknown
       expectedCurrency?: unknown
+      confirmWalletDebit?: unknown
     } | null
+    // Issue #1570: only an explicit boolean `true` from the final confirmation
+    // step may debit prepaid wallet balance; anything else is read-only here.
+    const confirmWalletDebit = rawBody?.confirmWalletDebit === true
     const expectedAmountCents =
       typeof rawBody?.expectedAmountCents === 'number' &&
       Number.isSafeInteger(rawBody.expectedAmountCents) &&
@@ -222,6 +226,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       returnBaseUrl: new URL(request.url).origin,
       ...(expectedAmountCents !== undefined ? { expectedAmountCents } : {}),
       ...(expectedCurrency !== undefined ? { expectedCurrency } : {}),
+      confirmWalletDebit,
     })
 
     return jsonOk(payment, 201)

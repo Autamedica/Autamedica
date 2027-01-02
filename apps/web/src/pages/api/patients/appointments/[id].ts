@@ -8,6 +8,7 @@ import { appointmentsUseCase } from '@/lib/patients/usecases/appointments.usecas
 import { createAppointmentAdapter } from '@/lib/patients/lib/repos/appointments.adapter'
 import { computeEndTime } from '@/lib/patients/api/appointment-utils'
 import { jsonOk, jsonFail, unauthorized, forbidden, badRequest, notFound, internalError, conflict } from '@/lib/api-helpers'
+import { restituteWalletOnAppointmentCancellation } from '@/lib/payments/appointment-cancellation-wallet-restitution.service'
 import { UpdatePatientAppointmentSchema } from '@/lib/zod/appointments'
 
 // PostgREST "no rows" (PGRST116) plus Postgres rule violations raised by triggers/constraints.
@@ -128,7 +129,33 @@ export const DELETE: APIRoute = async ({ request, params, locals }) => {
     } catch (eventError) {
       logger.error('[appointments/[id]/DELETE] cancellation event publish failed', eventError)
     }
-    return jsonOk(cancelled)
+
+    // Issue #1570: a wallet-paid turn must return the exact balance inside
+    // the free-cancellation window. This also runs when the appointment was
+    // already cancelled (idempotent usecase above), so retrying this DELETE
+    // finishes a restitution that failed after the cancellation itself.
+    // Every restitution path is idempotent at the ledger/reservation level.
+    try {
+      const admin = createAstroAdminClient(locals.runtime?.env)
+      const walletRestitution = await restituteWalletOnAppointmentCancellation(admin, {
+        appointmentId: cancelled.id,
+        patientId: context.patientId,
+        startTime: cancelled.start_time ?? null,
+      })
+      return jsonOk({ ...cancelled, walletRestitution })
+    } catch (restitutionError) {
+      logger.error('[appointments/[id]/DELETE] wallet restitution failed', restitutionError)
+      return jsonFail(
+        'SERVICE_UNAVAILABLE',
+        'appointment_cancelled_wallet_restitution_failed',
+        503,
+        {
+          reason: restitutionError instanceof Error ? restitutionError.message : 'wallet_restitution_failed',
+          retryable: true,
+          support: 'soporte@autamedica.com',
+        },
+      )
+    }
   } catch (err) {
     const typed = err as { code?: string; message?: string }
     // Expected business rules answer with a readable 4xx, never a 500.
