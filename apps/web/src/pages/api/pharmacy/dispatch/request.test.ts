@@ -45,6 +45,7 @@ type TableChain = {
   eq: ReturnType<typeof vi.fn>
   in: ReturnType<typeof vi.fn>
   gte: ReturnType<typeof vi.fn>
+  order: ReturnType<typeof vi.fn>
   limit: ReturnType<typeof vi.fn>
   maybeSingle: ReturnType<typeof vi.fn>
   single: ReturnType<typeof vi.fn>
@@ -68,6 +69,7 @@ function buildTableChain(data: unknown, error: unknown = null): TableChain {
     eq: vi.fn(),
     in: vi.fn(),
     gte: vi.fn(),
+    order: vi.fn(),
     limit: vi.fn(),
     maybeSingle: vi.fn(),
     single: vi.fn(),
@@ -79,6 +81,7 @@ function buildTableChain(data: unknown, error: unknown = null): TableChain {
   chain.eq.mockReturnValue(chain)
   chain.in.mockReturnValue(chain)
   chain.gte.mockReturnValue(chain)
+  chain.order.mockReturnValue(chain)
   chain.limit.mockReturnValue(chain)
   chain.maybeSingle.mockReturnValue(chain)
   chain.single.mockReturnValue(chain)
@@ -984,6 +987,182 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect((await response.json()).error.message).toBe('pharmacy_qr_unknown_or_revoked')
     expect(dispatchTable.insert).not.toHaveBeenCalled()
     expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_dispatch_requests')
+  })
+
+  it('settles full patient_wallet balance for logged-in session without requiring DNI/WhatsApp in body (Issue #1572)', async () => {
+    const insertedRow = {
+      id: 'dispatch-wallet-full-1',
+      patient_id: 'patient-row-99',
+      care_country: 'AR',
+      patient_dni: '38123456',
+      patient_phone: '+5491122334455',
+      patient_name: 'Paciente QA',
+      tier_requested: 'general',
+      cloudflare_room_id: 'cf-room-wallet-full-1',
+      status: 'pending_payment',
+      search_started_at: null,
+    }
+
+    const dispatchTable = buildTableChain(insertedRow)
+    dispatchTable.maybeSingle
+      .mockResolvedValueOnce({ data: null, error: null }) // latestDispatchRes
+      .mockResolvedValueOnce({ data: null, error: null }) // activeRaw lookup
+    const recoveryTable = buildTableChain(null)
+    const arPricing = {
+      country_code: 'AR',
+      currency: 'ARS',
+      consultation_price_minor: 3_800_000,
+      doctor_fee_minor: 1_500_000,
+      partner_commission_minor: 200_000,
+      require_payment_before_dispatch: true,
+    }
+
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'patients') return buildTableChain({ dni: '38123456', gender: 'female', official_full_name: null })
+      if (table === 'profiles') return buildTableChain({ first_name: 'Paciente', last_name: 'QA', phone: '+5491122334455' })
+      if (table === 'pharmacy_dispatch_pricing_configs') return buildTableChain(arPricing)
+      if (table === 'pharmacy_dispatch_requests') return dispatchTable
+      if (table === 'pharmacy_guest_dispatch_sessions') return recoveryTable
+      return buildTableChain(null)
+    })
+
+    supabaseMock.rpc.mockImplementation(async (fn: string) => {
+      if (fn === 'reserve_patient_consultation_credit') {
+        return { data: { reserved: false, code: 'NO_AVAILABLE_CREDIT' }, error: null }
+      }
+      if (fn === 'quote_patient_mixed_payment') {
+        return {
+          data: {
+            ok: true,
+            mode: 'wallet_full',
+            currency: 'ARS',
+            total_amount_cents: 3_800_000,
+            wallet_available_cents: 5_000_000,
+            wallet_locked_cents: 0,
+            wallet_applied_cents: 3_800_000,
+            external_amount_cents: 0,
+            remaining_wallet_cents: 1_200_000,
+          },
+          error: null,
+        }
+      }
+      if (fn === 'pay_pharmacy_dispatch_with_patient_wallet') {
+        return {
+          data: [{
+            success: true,
+            message: 'paid_with_patient_wallet',
+            dispatch_payment_id: 'pay-wallet-1',
+            ledger_id: 'ledger-wallet-1',
+            amount_cents: 3_800_000,
+            new_available_credit_cents: 1_200_000,
+          }],
+          error: null,
+        }
+      }
+      return { data: null, error: null }
+    })
+
+    const response = await POST(
+      makeContext({
+        body: {
+          careCountry: 'AR',
+          currency: 'ARS',
+          useSessionIdentity: true,
+          symptomSummary: 'Consulta médica de guardia',
+          tier: 'general',
+        },
+        session: { user: { id: 'patient-auth-user-99' } },
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    const json = await response.json()
+    expect(json.data).toMatchObject({
+      fundedByCredit: true,
+      fundingSource: 'patient_wallet',
+      walletAppliedCents: 3_800_000,
+      externalAmountCents: 0,
+      remainingWalletCents: 1_200_000,
+      request: expect.objectContaining({
+        id: 'dispatch-wallet-full-1',
+        status: 'searching',
+        payment_funding_source: 'patient_wallet',
+      }),
+    })
+  })
+
+  it('reconciles and resumes an existing active dispatch idempotently when useSessionIdentity is true (Issue #1572)', async () => {
+    const activeRow = {
+      id: 'dispatch-existing-1',
+      status: 'searching',
+      care_country: 'AR',
+      cloudflare_room_id: 'cf-room-existing-1',
+      search_started_at: '2027-01-02T03:00:00.000Z',
+      payment_funding_source: 'patient_wallet',
+      credit_id: null,
+      patient_name: 'Paciente QA',
+      patient_dni: '38123456',
+      patient_cpf: null,
+      patient_phone: '+5491122334455',
+    }
+    const dispatchTable = buildTableChain(activeRow)
+    dispatchTable.maybeSingle
+      .mockResolvedValueOnce({ data: null, error: null }) // latestDispatchRes
+      .mockResolvedValueOnce({ data: activeRow, error: null }) // activeRaw lookup
+    const arPricing = {
+      country_code: 'AR',
+      currency: 'ARS',
+      consultation_price_minor: 3_800_000,
+      doctor_fee_minor: 1_500_000,
+      partner_commission_minor: 200_000,
+      require_payment_before_dispatch: true,
+    }
+
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'patients') return buildTableChain({ dni: '38123456', gender: 'female' })
+      if (table === 'profiles') return buildTableChain({ first_name: 'Paciente', last_name: 'QA', phone: '+5491122334455' })
+      if (table === 'pharmacy_dispatch_pricing_configs') return buildTableChain(arPricing)
+      if (table === 'pharmacy_dispatch_requests') return dispatchTable
+      if (table === 'pharmacy_dispatch_payments') {
+        return buildTableChain({
+          id: 'pay-wallet-existing',
+          status: 'approved',
+          provider: 'autamedica_wallet',
+          amount_minor: 3_800_000,
+          wallet_credit_cents: 3_800_000,
+          external_amount_minor: 0,
+        })
+      }
+      return buildTableChain(null)
+    })
+
+    const response = await POST(
+      makeContext({
+        body: {
+          careCountry: 'AR',
+          currency: 'ARS',
+          useSessionIdentity: true,
+          tier: 'general',
+        },
+        session: { user: { id: 'patient-auth-user-99' } },
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    const json = await response.json()
+    expect(json.data).toMatchObject({
+      idempotentResume: true,
+      fundedByCredit: true,
+      fundingSource: 'patient_wallet',
+      paymentApproved: true,
+      externalAmountCents: 0,
+      request: expect.objectContaining({
+        id: 'dispatch-existing-1',
+        status: 'searching',
+      }),
+    })
+    expect(dispatchTable.insert).not.toHaveBeenCalled()
+    expect(supabaseMock.rpc).not.toHaveBeenCalled()
   })
 
 })

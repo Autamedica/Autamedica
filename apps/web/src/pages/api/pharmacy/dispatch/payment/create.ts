@@ -229,8 +229,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .maybeSingle()
       if (existingPaymentError) throw existingPaymentError
       existingPaymentStatus = typeof existingPayment?.status === 'string' ? existingPayment.status : null
+      const cookieUserId = (locals as { user?: { id?: string } }).user?.id ?? locals.session?.user?.id ?? null
+      const authenticatedOwner = Boolean(
+        dispatch.authenticatedOwner
+        || (cookieUserId && dispatch.requested_by_user_id && cookieUserId === dispatch.requested_by_user_id),
+      )
       const credit = await consultationCreditsService.reconcileDispatchCredit(
-        admin, dispatch, Boolean(existingPayment),
+        admin, { ...dispatch, authenticatedOwner }, Boolean(existingPayment),
       )
       if (credit.fundedByCredit) {
         return jsonOk({
