@@ -4,9 +4,13 @@ import { resolvePublicMercadoPagoArPublicKey } from '@/lib/runtime-env'
 
 export const prerender = false
 
-const publicKey = resolvePublicMercadoPagoArPublicKey(
-  Astro.locals.runtime?.env as Record<string, unknown> | undefined,
-)
+const runtimeEnv = Astro.locals.runtime?.env
+const publicKey = resolvePublicMercadoPagoArPublicKey(runtimeEnv)
+const canonicalKey = runtimeEnv?.PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY
+// Only the binding on this request counts for deploy readiness, never a cached key or alias.
+if (publicKey && typeof canonicalKey === 'string' && publicKey === canonicalKey.trim()) {
+  Astro.response.headers.set('X-Autamedica-Bricks-AR-Key', 'canonical')
+}
 
 const rawAmountMinor = Astro.url.searchParams.get('amountMinor') ?? ''
 const parsedAmountMinor = Number(rawAmountMinor)
