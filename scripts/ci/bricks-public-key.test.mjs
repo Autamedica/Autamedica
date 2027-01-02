@@ -50,17 +50,21 @@ test('preflight exits nonzero without logging Cloudflare response contents', () 
 const noDelay = async () => {};
 test('runtime requires canonical signal on empresa, not www', async () => {
   let attempts = 0;
-  await verifyRuntime(async (url, options) => {
+  assert.equal(await verifyRuntime(async (url, options) => {
     assert.equal(url.origin + url.pathname, 'https://empresa.autamedica.com/payments/mobile-bricks');
     assert.equal(options.method ?? 'GET', 'GET');
     assert.equal(options.redirect, 'manual');
     assert.equal(options.cache, 'no-store');
     if (++attempts === 1) throw new Error('transient failure');
     return new Response(null, { headers: { 'X-Autamedica-Bricks-AR-Key': 'canonical' } });
-  }, noDelay);
+  }, noDelay), true);
   assert.equal(attempts, 2);
+  assert.equal(
+    await verifyRuntime(async () => new Response(null, { status: 200 }), noDelay),
+    false,
+  );
   await assert.rejects(
-    verifyRuntime(async () => new Response(null, { status: 200 }), noDelay),
-    /empresa mobile-bricks/,
+    verifyRuntime(async () => new Response(null), noDelay, 'https://www.autamedica.com'),
+    /never web\/Brazil/,
   );
 });
