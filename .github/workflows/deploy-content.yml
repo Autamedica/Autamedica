@@ -86,18 +86,6 @@ jobs:
           PUBLIC_COMPANIES_URL: https://empresa.autamedica.com
           PUBLIC_ADMIN_URL: https://autamedica-admin.pages.dev
 
-      - name: Require and preserve the canonical Bricks AR public key on www
-        id: bricks
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --max-time 30 \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/autamedica-web" \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            | node scripts/ci/bricks-public-key.mjs prepare
-
       - name: Deploy
         uses: cloudflare/wrangler-action@da0e0dfe58b7a431659754fdf3f186c529afbe65 # v3.14.1
         with:
@@ -106,13 +94,6 @@ jobs:
           workingDirectory: apps/web
           packageManager: pnpm
           command: pages deploy dist --project-name=autamedica-web --branch=main
-
-      - name: Restore shared Wrangler configuration
-        if: always() && steps.bricks.outcome == 'success'
-        run: mv "$RUNNER_TEMP/wrangler-before-bricks.toml" apps/web/wrangler.toml
-
-      - name: Require canonical Bricks AR public key at runtime on www
-        run: node scripts/ci/bricks-public-key.mjs runtime
 
       - name: Create Sentry Release
         if: success()

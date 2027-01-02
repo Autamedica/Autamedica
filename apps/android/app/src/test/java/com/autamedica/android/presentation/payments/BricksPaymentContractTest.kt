@@ -54,11 +54,11 @@ class BricksPaymentContractTest {
     @Test
     fun `hosted Brick URL carries zero auth tokens or PII and enforces HTTPS origin`() {
         val url = BricksPaymentPolicy.buildHostedBrickUrl(
-            baseOrigin = "https://www.autamedica.com/",
+            baseOrigin = "https://empresa.autamedica.com/",
             amountMinor = 3_800_000L,
             locale = "es-AR",
         )
-        assertThat(url).isEqualTo("https://www.autamedica.com/payments/mobile-bricks?amountMinor=3800000&currency=ARS&locale=es-AR")
+        assertThat(url).isEqualTo("https://empresa.autamedica.com/payments/mobile-bricks?amountMinor=3800000&currency=ARS&locale=es-AR")
         assertThat(url).doesNotContain("accessToken")
         assertThat(url).doesNotContain("Bearer")
         assertThat(url).doesNotContain("dni")
@@ -67,7 +67,7 @@ class BricksPaymentContractTest {
             baseOrigin = "http://evil.example.com",
             amountMinor = 1_500_000L,
         )
-        assertThat(insecureFallback).startsWith("https://www.autamedica.com/payments/mobile-bricks")
+        assertThat(insecureFallback).startsWith("https://empresa.autamedica.com/payments/mobile-bricks")
     }
 
     @Test

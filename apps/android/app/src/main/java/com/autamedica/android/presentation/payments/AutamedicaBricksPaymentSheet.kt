@@ -83,7 +83,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.BricksFormData
 import com.autamedica.android.domain.model.BricksSubmissionResult
@@ -195,7 +194,7 @@ fun AutamedicaBricksPaymentSheet(
     onSubmitTokenizedPayment: suspend (idempotencyKey: String, formData: BricksFormData) -> Result<BricksSubmissionResult>,
     onFallbackCheckoutPro: () -> Unit,
     onDismiss: () -> Unit,
-    baseOrigin: String = BuildConfig.WEB_API_URL,
+    baseOrigin: String = BricksPaymentPolicy.HOSTED_BRICKS_ORIGIN,
 ) {
     val contextVisuals = remember(session.context) { resolveBricksContextVisuals(session.context) }
     val locale = LocalConfiguration.current.locales[0] ?: java.util.Locale("es", "AR")

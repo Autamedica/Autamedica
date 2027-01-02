@@ -119,6 +119,7 @@ class BricksSubmitGuard {
  */
 object BricksPaymentPolicy {
     const val BRIDGE_NAME = "AutamedicaBricksBridge"
+    const val HOSTED_BRICKS_ORIGIN = "https://empresa.autamedica.com"
     const val HOSTED_BRICKS_PATH = "/payments/mobile-bricks"
     const val MOUNT_TIMEOUT_MS = 15_000L
 
@@ -189,7 +190,7 @@ object BricksPaymentPolicy {
         val scheme = uri?.scheme?.lowercase(Locale.ROOT)
         val host = uri?.host?.lowercase(Locale.ROOT)
         if (scheme != "https" || host.isNullOrBlank()) {
-            return "https://www.autamedica.com"
+            return HOSTED_BRICKS_ORIGIN
         }
         val portSuffix = if (uri.port != -1 && uri.port != 443) ":${uri.port}" else ""
         return "https://$host$portSuffix"
