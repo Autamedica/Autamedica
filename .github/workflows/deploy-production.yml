@@ -43,7 +43,7 @@ jobs:
   validate:
     name: Pre-flight
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-pnpm
@@ -161,7 +161,7 @@ jobs:
     name: Build & Deploy
     runs-on: ubuntu-latest
     needs: [validate, deploy-db, configure-memed-mobile]
-    timeout-minutes: 20
+    timeout-minutes: 30
     if: always() && !cancelled() && needs.validate.result == 'success' && (needs.deploy-db.result == 'success' || needs.deploy-db.result == 'skipped') && (needs.configure-memed-mobile.result == 'success' || needs.configure-memed-mobile.result == 'skipped')
     outputs:
       prev_deployments: ${{ steps.snapshot.outputs.deployments }}
