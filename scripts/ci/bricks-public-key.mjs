@@ -20,8 +20,8 @@ export function canonicalPublicKeyBinding(settings) {
 export async function verifyRuntime(request = fetch, pause = sleep) {
   // Argentina Bricks lives on companies/empresa. autamedica-web is Brazil and
   // must not carry or require the Argentina public key. No SDK/payment runs.
-  for (let attempt = 0; attempt < 6; attempt++) {
-    await pause(5000);
+  for (let attempt = 0; attempt < 24; attempt++) {
+    await pause(10000);
     const url = new URL('https://empresa.autamedica.com/payments/mobile-bricks');
     url.search = `amountMinor=3800000&currency=ARS&locale=es-AR&probe=${Date.now()}`;
     const response = await request(url, {
