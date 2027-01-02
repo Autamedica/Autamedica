@@ -253,7 +253,7 @@ function PharmacyExpressConsultationContent({
           '/api/pharmacy/dispatch/session-state',
         )
         if (!active) return
-        if (!state || state.authenticated !== true) {
+        if (state?.authenticated !== true) {
           setAuthenticatedFromBrowser(false)
           setSessionCreditState(null)
           return
