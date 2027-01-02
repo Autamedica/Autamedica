@@ -17,12 +17,14 @@ export function canonicalPublicKeyBinding(settings) {
   return binding.type;
 }
 
-export async function verifyRuntime(request = fetch, pause = sleep) {
+export async function verifyRuntime(request = fetch, pause = sleep, baseUrl = process.env.COMPANIES_DEPLOYMENT_URL || 'https://empresa.autamedica.com') {
   // Argentina Bricks lives on companies/empresa. autamedica-web is Brazil and
   // must not carry or require the Argentina public key. No SDK/payment runs.
   for (let attempt = 0; attempt < 24; attempt++) {
     await pause(10000);
-    const url = new URL('https://empresa.autamedica.com/payments/mobile-bricks');
+    const base = new URL(baseUrl);
+    if (base.protocol !== 'https:' || !(base.hostname === 'empresa.autamedica.com' || base.hostname.endsWith('.autamedica-companies-drl.pages.dev'))) throw new Error('Bricks runtime must verify companies/empresa, never web/Brazil');
+    const url = new URL('/payments/mobile-bricks', base);
     url.search = `amountMinor=3800000&currency=ARS&locale=es-AR&probe=${Date.now()}`;
     const response = await request(url, {
       redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(10000),
