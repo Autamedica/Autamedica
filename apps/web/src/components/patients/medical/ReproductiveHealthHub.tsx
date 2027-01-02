@@ -304,7 +304,7 @@ export function ReproductiveHealthHub({
                 {copy.connectingBody}
               </p>
               <a
-                href={PATIENT_CANONICAL_ROUTES.requestCare}
+                href={PATIENT_CANONICAL_ROUTES.immediateCare}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0EA5E9] px-4 py-2.5 text-sm font-semibold text-[#050505] transition hover:bg-[#38BDF8]"
               >
                 <Video className="h-4 w-4" />

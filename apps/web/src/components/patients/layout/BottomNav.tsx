@@ -21,7 +21,7 @@ const TABS: Array<{
 }> = [
   { key: 'inicio', label: { es: 'Inicio', pt: 'Início' }, href: PATIENT_CANONICAL_ROUTES.home, icon: Home },
   { key: 'agenda', label: { es: 'Mi agenda', pt: 'Minha agenda' }, href: PATIENT_CANONICAL_ROUTES.appointments, icon: Calendar },
-  { key: 'consultar', label: { es: 'Solicitar atención', pt: 'Solicitar atendimento' }, href: PATIENT_CANONICAL_ROUTES.requestCare, icon: Video, center: true },
+  { key: 'consultar', label: { es: 'Solicitar atención', pt: 'Solicitar atendimento' }, href: PATIENT_CANONICAL_ROUTES.immediateCare, icon: Video, center: true },
   { key: 'historial', label: { es: 'Mis recetas', pt: 'Minhas receitas' }, href: PATIENT_CANONICAL_ROUTES.prescriptions, icon: Pill },
   { key: 'comunidad', label: { es: 'Comunidad', pt: 'Comunidade' }, href: PATIENT_CANONICAL_ROUTES.community, icon: MessageCircle },
 ]

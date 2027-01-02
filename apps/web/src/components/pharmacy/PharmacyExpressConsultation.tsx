@@ -43,6 +43,8 @@ interface PharmacyExpressConsultationProps {
   pharmacyPaymentsEnabled?: boolean
   pricingByCountry?: PharmacyPricing
   availableCreditsCount?: number
+  /** Paciente logueado desde su cuenta (Ref #1571): guardia online, no farmacia. */
+  onlineGuardia?: boolean
 }
 
 type Step = 'FORM' | 'WAITING' | 'CALL' | 'ENDED' | 'CANCELLED'
@@ -105,6 +107,7 @@ function PharmacyExpressConsultationContent({
   pharmacyPaymentsEnabled = false,
   pricingByCountry = {},
   availableCreditsCount = 0,
+  onlineGuardia = false,
 }: PharmacyExpressConsultationProps) {
   const dniInputId = useId()
   const nameInputId = useId()
@@ -1009,6 +1012,16 @@ function PharmacyExpressConsultationContent({
                       className="mt-2 min-h-10 rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-50">
                       {availabilityLoading ? copy.availabilityChecking : copy.retryAvailability}
                     </button>
+                  )}
+                  {onlineGuardia && availabilityChecked && onDutyDoctorCount === 0 && (
+                    <p className="mt-2 text-xs">
+                      {isPtUi
+                        ? 'Sem médicos livres agora não há fila de plantão para estimar. '
+                        : 'Sin médicos libres ahora no hay fila de guardia que estimar. '}
+                      <a href={PATIENT_CANONICAL_ROUTES.requestCare} className="font-semibold underline">
+                        {careCopy.scheduledCta}
+                      </a>
+                    </p>
                   )}
                 </div>
               )}
