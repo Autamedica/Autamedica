@@ -402,7 +402,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           for project in autamedica-doctors autamedica-patients autamedica-companies autamedica-admin; do
-            pnpm dlx wrangler@4.162.0 pages deploy dist --project-name="$project" --branch=main --commit-dirty=false --commit-hash="$GITHUB_SHA"
+            output=$(pnpm dlx wrangler@4.162.0 pages deploy dist --project-name="$project" --branch=main --commit-dirty=false --commit-hash="$GITHUB_SHA")
+            printf '%s\n' "$output"
+            if [[ "$project" == "autamedica-companies" ]]; then
+              deployment_url=$(printf '%s' "$output" | grep -oE 'https://[a-z0-9]+\.autamedica-companies-drl\.pages\.dev' | tail -1)
+              test -n "$deployment_url"
+              echo "COMPANIES_DEPLOYMENT_URL=$deployment_url" >> "$GITHUB_ENV"
+            fi
           done
 
       - name: Require canonical Bricks AR public key at runtime on companies
