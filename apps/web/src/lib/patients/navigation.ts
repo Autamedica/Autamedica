@@ -11,8 +11,10 @@ import { parsePharmacyQrAttribution } from '@/lib/pharmacy/qr-attribution';
  */
 export const PATIENT_CANONICAL_ROUTES = {
   home: '/patients/dashboard',
-  /** Solicitar atendimento médico / Solicitar atención médica (teleconsulta online) */
+  /** Solicitar atendimento médico / Solicitar atención médica (teleconsulta programada) */
   requestCare: '/patients/appointments?type=telemedicine',
+  /** Guardia online inmediata: sin elegir médico ni horario (Ref #1571) */
+  immediateCare: '/patients/guardia',
   /** Atendimento em farmácia / Consulta expressa no balcão (plantão on-demand) */
   pharmacyCare: '/farmacia/solicitar',
   /** Minha agenda / Mi agenda (consultas agendadas, reagendar, cancelar) */
@@ -120,6 +122,7 @@ export function patientLegacyDestination(url: URL): string | null {
 
 export type PatientCanonicalIntent =
   | 'requestCare'
+  | 'immediateCare'
   | 'pharmacyCare'
   | 'appointments'
   | 'prescriptions';
@@ -146,6 +149,18 @@ export const PATIENT_CANONICAL_INTENTS: readonly PatientIntentDescriptor[] = [
     description: {
       es: 'Videoconsulta online con médicos matriculados desde tu cuenta',
       pt: 'Videoconsulta online com médicos verificados na sua conta',
+    },
+  },
+  {
+    intent: 'immediateCare',
+    href: PATIENT_CANONICAL_ROUTES.immediateCare,
+    label: {
+      es: 'Solicitar atención ahora',
+      pt: 'Solicitar atendimento agora',
+    },
+    description: {
+      es: 'Guardia online inmediata, sin elegir médico ni horario',
+      pt: 'Plantão online imediato, sem escolher médico nem horário',
     },
   },
   {

@@ -352,7 +352,7 @@ export default function PatientsHomePage({ locale: propLocale, pharmacyCountries
     {
       label: dict.patientPortal.services.onlineDoctor,
       desc: dict.patientPortal.services.onlineDoctorDesc,
-      href: PATIENT_CANONICAL_ROUTES.requestCare,
+      href: PATIENT_CANONICAL_ROUTES.immediateCare,
       bgImage: '/images/cards/card_bg_medico_online.jpg',
       iconImage: '/images/cards/icon_medico_online.jpg',
       icon: Video,
@@ -461,7 +461,7 @@ export default function PatientsHomePage({ locale: propLocale, pharmacyCountries
   const bottomTabs = useMemo(() => [
     { icon: Heart, label: dict.patientPortal.tabs.inicio, href: PATIENT_CANONICAL_ROUTES.home },
     { icon: Calendar, label: dict.patientPortal.tabs.agenda, href: PATIENT_CANONICAL_ROUTES.appointments },
-    { icon: Video, label: dict.patientPortal.tabs.consultar, href: PATIENT_CANONICAL_ROUTES.requestCare },
+    { icon: Video, label: dict.patientPortal.tabs.consultar, href: PATIENT_CANONICAL_ROUTES.immediateCare },
     { icon: FileText, label: dict.patientPortal.tabs.recetas, href: PATIENT_CANONICAL_ROUTES.prescriptions },
     { icon: Users, label: dict.patientPortal.tabs.comunidad, href: PATIENT_CANONICAL_ROUTES.community },
   ], [dict])
@@ -798,7 +798,7 @@ export default function PatientsHomePage({ locale: propLocale, pharmacyCountries
 
               <div className="flex w-full flex-col gap-2.5">
                 <a
-                  href={PATIENT_CANONICAL_ROUTES.requestCare}
+                  href={PATIENT_CANONICAL_ROUTES.immediateCare}
                   className="au-press inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[var(--au-brand-primary,#0ea5e9)] px-6 py-4 text-base font-bold text-[var(--au-brand-on-primary,#050505)] shadow-md transition motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--au-focus-ring)]/40"
                 >
                   {dict.patientPortal.immediateCare.cta}
@@ -807,6 +807,13 @@ export default function PatientsHomePage({ locale: propLocale, pharmacyCountries
                 <p className="text-center text-xs font-medium text-[var(--au-text-muted)] sm:text-sm">
                   {dict.patientPortal.immediateCare.hint}
                 </p>
+                <a
+                  href={PATIENT_CANONICAL_ROUTES.requestCare}
+                  className="au-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-5 py-3 text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--au-focus-ring)]/25"
+                >
+                  <Calendar aria-hidden="true" className="size-4 text-[var(--au-icon-rx,#0ea5e9)]" />
+                  {dict.patientPortal.immediateCare.scheduledCta}
+                </a>
                 {pharmacyAvailable ? (
                   <a
                     href={PATIENT_CANONICAL_ROUTES.pharmacyCare}

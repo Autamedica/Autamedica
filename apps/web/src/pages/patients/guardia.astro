@@ -1,0 +1,52 @@
+---
+import CallLayout from '@/layouts/CallLayout.astro';
+import { PharmacyExpressConsultation } from '@/components/pharmacy/PharmacyExpressConsultation';
+import { getPharmacyIntakeConfig } from '@/lib/pharmacy/intake-config';
+import CareCountrySelection from '@/components/patients/CareCountrySelection.astro';
+import { resolvePatientContext } from '@/lib/patients/api/patient-context';
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
+
+export const prerender = false;
+
+// Guardia online para el paciente logueado (Ref #1571): mismo motor de
+// despacho inmediato que farmacia, sin farmacia ni agenda. Precio, capacidad
+// real y fila vienen de la configuración y el RPC vigentes; no se inventan.
+const patientContext = await resolvePatientContext(Astro.request, Astro.locals).catch(() => null);
+const requestedCareCountry = Astro.url.searchParams.get('careCountry')?.toUpperCase();
+const initialCareCountry = patientContext
+  ? patientContext.careCountry
+  : requestedCareCountry === 'AR' || requestedCareCountry === 'BR'
+    ? requestedCareCountry
+    : null;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const { pharmacyPaymentsEnabled, pricingByCountry, availableCountries } =
+  await getPharmacyIntakeConfig(Astro.locals.runtime?.env);
+const isPortugueseUI = Astro.locals.locale === 'pt';
+const title = isPortugueseUI ? 'Plantão online · AutaMedica' : 'Guardia online · AutaMedica';
+const description = isPortugueseUI
+  ? 'Plantão médico online imediato, sem escolher médico nem horário.'
+  : 'Guardia médica online inmediata, sin elegir médico ni horario.';
+---
+
+<CallLayout title={title} description={description}>
+  <div class="relative z-20 flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 text-sm shadow-sm">
+    <a href={PATIENT_CANONICAL_ROUTES.home} class="font-semibold text-[#0284C7] hover:underline">
+      {isPortugueseUI ? '← Voltar ao painel' : '← Volver al panel'}
+    </a>
+    <a href={PATIENT_CANONICAL_ROUTES.requestCare} class="font-semibold text-[#0284C7] hover:underline">
+      {isPortugueseUI ? 'Agendar videoconsulta' : 'Agendar videoconsulta'}
+    </a>
+  </div>
+  {patientContext && !initialCareCountry ? <CareCountrySelection /> : (
+    <PharmacyExpressConsultation
+      client:load
+      pharmacyName={isPortugueseUI ? 'Plantão online' : 'Guardia online'}
+      initialCareCountry={initialCareCountry}
+      uiLocale={Astro.locals.locale}
+      availableCountries={availableCountries}
+      pharmacyPaymentsEnabled={pharmacyPaymentsEnabled}
+      pricingByCountry={pricingByCountry}
+      onlineGuardia
+    />
+  )}
+</CallLayout>

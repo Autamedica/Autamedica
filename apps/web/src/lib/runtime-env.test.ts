@@ -137,18 +137,15 @@ describe('resolvePublicClientEnv', () => {
     expect(result.publicMercadoPagoArPublicKey).toBe('APP_USR-canonical')
   })
 
-  it('resolves Mercado Pago public key Cloudflare aliases in order', () => {
+  it('never uses generic Brazil/web Mercado Pago keys for Argentina Bricks', () => {
     expect(resolvePublicMercadoPagoArPublicKey({
-      PUBLIC_MERCADOPAGO_PUBLIC_KEY: 'APP_USR-public-alias',
-      MERCADOPAGO_PUBLIC_KEY: 'APP_USR-legacy-alias',
-    })).toBe('APP_USR-public-alias')
+      PUBLIC_MERCADOPAGO_PUBLIC_KEY: 'APP_USR-brazil-public',
+      MERCADOPAGO_PUBLIC_KEY: 'APP_USR-brazil-legacy',
+    })).toBe('')
     expect(resolvePublicMercadoPagoArPublicKey({
-      MERCADOPAGO_PUBLIC_KEY: ' APP_USR-legacy-alias ',
-    })).toBe('APP_USR-legacy-alias')
-    expect(resolvePublicMercadoPagoArPublicKey({
-      PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY: 'APP_USR-canonical',
-      PUBLIC_MERCADOPAGO_PUBLIC_KEY: 'APP_USR-public-alias',
-    })).toBe('APP_USR-canonical')
+      PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY: ' APP_USR-companies-ar ',
+      PUBLIC_MERCADOPAGO_PUBLIC_KEY: 'APP_USR-brazil-public',
+    })).toBe('APP_USR-companies-ar')
   })
 
   it('resolves NEXT_PUBLIC sentry dsn variants', () => {

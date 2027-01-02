@@ -46,6 +46,8 @@ interface PharmacyExpressConsultationProps {
   availableCreditsCount?: number
   isAuthenticatedPatient?: boolean
   initialSessionCreditState?: PatientPharmacySessionCreditState | null
+  /** Paciente logueado desde su cuenta (Ref #1571): guardia online, no farmacia. */
+  onlineGuardia?: boolean
 }
 
 type Step = 'FORM' | 'WAITING' | 'CALL' | 'ENDED' | 'CANCELLED'
@@ -110,6 +112,7 @@ function PharmacyExpressConsultationContent({
   availableCreditsCount = 0,
   isAuthenticatedPatient = false,
   initialSessionCreditState = null,
+  onlineGuardia = false,
 }: PharmacyExpressConsultationProps) {
   const dniInputId = useId()
   const nameInputId = useId()
@@ -1153,6 +1156,16 @@ function PharmacyExpressConsultationContent({
                       </a>
                     )}
                   </div>
+                )}
+                {onlineGuardia && availabilityChecked && onDutyDoctorCount === 0 && (
+                  <p className="mt-2 text-xs">
+                    {isPtUi
+                      ? 'Sem médicos livres agora não há fila de plantão para estimar. '
+                      : 'Sin médicos libres ahora no hay fila de guardia que estimar. '}
+                    <a href={PATIENT_CANONICAL_ROUTES.requestCare} className="font-semibold underline">
+                      {careCopy.scheduledCta}
+                    </a>
+                  </p>
                 )}
               </div>
             )}
