@@ -25,6 +25,14 @@ const { repoMock, contextMock } = vi.hoisted(() => ({
   contextMock: { resolve: vi.fn() },
 }))
 
+const { restitutionMock } = vi.hoisted(() => ({
+  restitutionMock: { fn: vi.fn() },
+}))
+
+vi.mock('@/lib/payments/appointment-cancellation-wallet-restitution.service', () => ({
+  restituteWalletOnAppointmentCancellation: restitutionMock.fn,
+}))
+
 vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: vi.fn(() => ({})) }))
 vi.mock('@/lib/patients/api/patient-context', () => ({
   resolvePatientContext: contextMock.resolve,
@@ -61,6 +69,14 @@ describe('DELETE /api/patients/appointments/[id]', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     contextMock.resolve.mockResolvedValue({ patientId: 'patient-1', userId: 'user-1' })
+    restitutionMock.fn.mockResolvedValue({
+      status: 'not_applicable',
+      restoredCents: 0,
+      currency: null,
+      via: null,
+      ledgerId: null,
+      paymentCancelled: false,
+    })
   })
 
   it('cancels an allowed appointment with 200', async () => {
@@ -178,6 +194,52 @@ describe('DELETE /api/patients/appointments/[id]', () => {
 
     expect(response.status).toBe(500)
     expect(body.error.details).toBe('TypeError: socket closed')
+  })
+
+  it('includes the wallet restitution result when a paid turn is cancelled (#1570)', async () => {
+    repoMock.findById.mockResolvedValue(appointment({ status: 'confirmed' }))
+    repoMock.cancel.mockResolvedValue(appointment({ status: 'cancelled' }))
+    restitutionMock.fn.mockResolvedValue({
+      status: 'restored',
+      restoredCents: 600000,
+      currency: 'ARS',
+      via: 'wallet_credit_grant',
+      ledgerId: 'ledger-1',
+      paymentCancelled: false,
+    })
+
+    const response = await call()
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.data.walletRestitution).toMatchObject({
+      status: 'restored',
+      restoredCents: 600000,
+      currency: 'ARS',
+    })
+    expect(restitutionMock.fn).toHaveBeenCalledWith({}, {
+      appointmentId: 'apt-1',
+      patientId: 'patient-1',
+      startTime: FUTURE_START,
+    })
+  })
+
+  it('still runs restitution on an already-cancelled retry and answers 503 actionable when it fails (#1570)', async () => {
+    repoMock.findById.mockResolvedValue(appointment({ status: 'cancelled' }))
+    restitutionMock.fn.mockRejectedValue(new Error('wallet_restitution_grant_failed'))
+
+    const response = await call()
+    const body = await response.json()
+
+    expect(response.status).toBe(503)
+    expect(body.error.message).toBe('appointment_cancelled_wallet_restitution_failed')
+    expect(body.error.details).toMatchObject({
+      reason: 'wallet_restitution_grant_failed',
+      retryable: true,
+      support: 'soporte@autamedica.com',
+    })
+    expect(repoMock.cancel).not.toHaveBeenCalled()
+    expect(restitutionMock.fn).toHaveBeenCalledTimes(1)
   })
 
   it('requires an authenticated patient', async () => {

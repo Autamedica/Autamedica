@@ -14,6 +14,16 @@ import type {
 interface ExpectedPaymentOffer {
   expectedAmountCents?: number | null;
   expectedCurrency?: string | null;
+  // Issue #1570: set only after the patient explicitly confirmed the final
+  // amount/funding-source review; without it the server never debits wallet.
+  confirmWalletDebit?: boolean;
+}
+
+export interface CancelAppointmentResult {
+  ok: boolean;
+  walletRestoredCents: number | null;
+  walletRestitutionStatus: string | null;
+  currency: string | null;
 }
 
 interface UseAppointmentsResult {
@@ -35,12 +45,14 @@ interface UseAppointmentsResult {
     walletReservationId?: string | null;
     currency: string;
     paymentSource: 'mercadopago' | 'patient_wallet' | 'mixed_wallet_mercadopago';
-    status: 'checkout_required' | 'covered_by_credit';
+    status: 'checkout_required' | 'covered_by_credit' | 'confirmation_required';
     walletLedgerId?: string | null;
     remainingCreditCents?: number | null;
+    walletAvailableCents?: number | null;
+    walletBalanceAfterCents?: number | null;
   } | null>;
   updateAppointment: (id: string, data: UpdateAppointmentInput) => Promise<AppointmentWithDoctor | null>;
-  cancelAppointment: (id: string) => Promise<boolean>;
+  cancelAppointment: (id: string) => Promise<CancelAppointmentResult>;
   refreshAppointments: () => Promise<void>;
 }
 
@@ -107,6 +119,9 @@ export function useAppointments(localeProp?: Locale): UseAppointmentsResult {
       ) {
         bodyPayload.expectedCurrency = expectedOffer.expectedCurrency.trim().toUpperCase();
       }
+      if (expectedOffer?.confirmWalletDebit === true) {
+        bodyPayload.confirmWalletDebit = true;
+      }
       const hasBody = Object.keys(bodyPayload).length > 0;
 
       return await fetchApi<{
@@ -120,9 +135,11 @@ export function useAppointments(localeProp?: Locale): UseAppointmentsResult {
         walletReservationId?: string | null;
         currency: string;
         paymentSource: 'mercadopago' | 'patient_wallet' | 'mixed_wallet_mercadopago';
-        status: 'checkout_required' | 'covered_by_credit';
+        status: 'checkout_required' | 'covered_by_credit' | 'confirmation_required';
         walletLedgerId?: string | null;
         remainingCreditCents?: number | null;
+        walletAvailableCents?: number | null;
+        walletBalanceAfterCents?: number | null;
       }>(`/api/patients/appointments/${id}/payment`, {
         method: 'POST',
         ...(hasBody ? { body: bodyPayload } : {}),
@@ -162,21 +179,40 @@ export function useAppointments(localeProp?: Locale): UseAppointmentsResult {
     }
   }, [locale]);
 
-  const cancelAppointment = useCallback(async (id: string): Promise<boolean> => {
+  const cancelAppointment = useCallback(async (id: string): Promise<CancelAppointmentResult> => {
     setLoading(true);
     setError(null);
     try {
-      await fetchApi(`/api/patients/appointments/${id}`, { method: 'DELETE' });
+      const cancelled = await fetchApi<{
+        walletRestitution?: {
+          status?: string | null;
+          restoredCents?: number | null;
+          currency?: string | null;
+        } | null;
+      }>(`/api/patients/appointments/${id}`, { method: 'DELETE' });
       setAppointments(prev =>
         prev.map(apt => apt.id === id ? { ...apt, status: 'cancelled' as const } : apt)
       );
-      return true;
+      return {
+        ok: true,
+        walletRestoredCents:
+          typeof cancelled?.walletRestitution?.restoredCents === 'number'
+            ? cancelled.walletRestitution.restoredCents
+            : null,
+        walletRestitutionStatus: cancelled?.walletRestitution?.status ?? null,
+        currency: cancelled?.walletRestitution?.currency ?? null,
+      };
     } catch (err) {
       setError(patientErrorMessage(err, locale,
         locale === 'pt' ? 'Não foi possível cancelar a consulta' : 'Error al cancelar la cita',
       ));
       logger.error('[useAppointments] Cancel error:', err);
-      return false;
+      return {
+        ok: false,
+        walletRestoredCents: null,
+        walletRestitutionStatus: null,
+        currency: null,
+      };
     } finally {
       setLoading(false);
     }
