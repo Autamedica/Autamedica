@@ -54,37 +54,32 @@ class PharmacyIntakeUiStateCancelContractTest {
     }
 
     @Test
-    fun `allows starting a new consultation when a paid-tier request expired without confirmed payment`() {
-        val state = PharmacyIntakeUiState(
-            activeRequestId = "req-br-expired-unpaid",
-            status = PharmacyConsultationStatus.EXPIRED,
-            careCountry = "BR",
-            currency = "BRL",
-            priceMinor = 7900,
-            paymentStatus = "not_started",
-        )
-
-        assertTrue(state.requiresDispatchPayment)
-        assertTrue(state.isExpiredWithoutConfirmedPayment)
-        assertTrue(state.canStartNewConsultation)
-    }
-
-    @Test
-    fun `blocks starting a new consultation when an expired request has an approved or pending payment`() {
-        val approved = PharmacyIntakeUiState(
-            activeRequestId = "req-br-expired-approved",
-            status = PharmacyConsultationStatus.EXPIRED,
-            careCountry = "BR",
-            currency = "BRL",
-            priceMinor = 7900,
-            paymentStatus = "approved",
-        )
-        val pending = approved.copy(paymentStatus = "pending")
-
-        assertFalse(approved.isExpiredWithoutConfirmedPayment)
-        assertFalse(approved.canStartNewConsultation)
-        assertFalse(pending.isExpiredWithoutConfirmedPayment)
-        assertFalse(pending.canStartNewConsultation)
+    fun `every terminal request has a new consultation action without checkout or cancellation`() {
+        for (terminal in listOf(
+            PharmacyConsultationStatus.CANCELLED,
+            PharmacyConsultationStatus.EXPIRED,
+            PharmacyConsultationStatus.COMPLETED,
+        )) {
+            for (payment in listOf("approved", "pending", "unknown", "not_started", "failed")) {
+                for (funded in listOf(true, false)) {
+                    val state = PharmacyIntakeUiState(
+                        activeRequestId = "terminal",
+                        status = terminal,
+                        careCountry = "AR",
+                        currency = "ARS",
+                        priceMinor = 3_800_000,
+                        externalAmountMinor = 3_800_000L,
+                        waitingSeconds = 20 * 60,
+                        paymentStatus = payment,
+                        fundedByCredit = funded,
+                    )
+                    assertTrue(state.canStartNewConsultation)
+                    assertFalse(state.canStartCheckout)
+                    assertFalse(state.canCancelRequest)
+                    assertFalse(state.showsQueueRadar)
+                }
+            }
+        }
     }
 
     @Test
@@ -116,21 +111,5 @@ class PharmacyIntakeUiStateCancelContractTest {
         assertFalse(completed.showsQueueRadar)
         assertTrue(completed.isTerminalRequest)
         assertTrue(completed.canStartNewConsultation)
-    }
-
-    @Test
-    fun `expired request with unknown payment state is preserved without queue radar`() {
-        val unknown = PharmacyIntakeUiState(
-            activeRequestId = "req-expired-unknown",
-            status = PharmacyConsultationStatus.EXPIRED,
-            careCountry = "AR",
-            currency = "ARS",
-            priceMinor = 3_800_000,
-            paymentStatus = "unknown",
-        )
-
-        assertFalse(unknown.showsQueueRadar)
-        assertFalse(unknown.isExpiredWithoutConfirmedPayment)
-        assertFalse(unknown.canStartNewConsultation)
     }
 }

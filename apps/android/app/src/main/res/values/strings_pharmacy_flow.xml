@@ -99,6 +99,17 @@
     <string name="pharmacy_flow_country_retry">Confirmar país y consultar</string>
     <string name="pharmacy_flow_error_country_persist">No se pudo confirmar tu país clínico. Revisá tu perfil e intentá nuevamente.</string>
     <string name="pharmacy_flow_notice_completed">La consulta fue finalizada. Podés iniciar una nueva consulta.</string>
+    <string name="pharmacy_payment_verify_previous">Verificar pago anterior</string>
+    <string name="pharmacy_payment_previous_pending">El pago anterior sigue en verificación. Podés actualizar su estado sin volver a pagar.</string>
+    <string name="pharmacy_payment_previous_refunded">Se reembolsó el pago anterior.</string>
+    <string name="pharmacy_payment_previous_funded">La consulta anterior se cubrió con saldo o crédito.</string>
+    <string name="pharmacy_payment_previous_approved">Se confirmó el pago anterior.</string>
+    <string name="pharmacy_payment_previous_failed">El pago anterior no se completó.</string>
+    <string name="pharmacy_wallet_released">Se liberó el saldo reservado.</string>
+    <string name="pharmacy_wallet_applied">Saldo aplicado de %1$s</string>
+    <string name="pharmacy_wallet_checking">Verificando el saldo y el importe a pagar…</string>
+    <string name="pharmacy_wallet_full">Tu saldo cubre el total. Confirmá para entrar a la fila.</string>
+    <string name="pharmacy_wallet_confirm">Confirmar con mi saldo</string>
     <string name="pharmacy_flow_new_consultation">Nueva consulta</string>
     <string name="pharmacy_flow_error_no_doctors">No hay médicos disponibles en este momento. Intentá en unos minutos.</string>
     <string name="pharmacy_flow_error_patient_role">Ingresá con una cuenta de paciente para solicitar una consulta.</string>

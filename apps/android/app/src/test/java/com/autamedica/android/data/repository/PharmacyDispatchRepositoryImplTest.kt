@@ -252,6 +252,26 @@ class PharmacyDispatchRepositoryImplTest {
     }
 
     @Test
+    fun `authenticated recovery includes cancelled requests and recognizes patient wallet funding`() = runTest {
+        authenticatePatient("owner")
+        mockWebServer.enqueue(
+            MockResponse().setHeader("Content-Type", "application/json").setBody(
+                """[{
+                    "id":"terminal","status":"cancelled","care_country":"AR",
+                    "payment_funding_source":"patient_wallet","fundedByCredit":false,
+                    "currency":"ARS","price_minor":3800000,"patient_phone":"",
+                    "cloudflare_room_id":"","created_at":"2027-01-01T00:00:00Z"
+                }]""",
+            ),
+        )
+        val restored = repository.getActivePatientDispatchRequest().getOrThrow()
+        assertThat(mockWebServer.takeRequest().requestUrl?.queryParameter("status")).contains("cancelled")
+        assertThat(restored?.status).isEqualTo("cancelled")
+        assertThat(restored?.fundedByCredit).isTrue()
+        assertThat(restored?.paymentFundingSource).isEqualTo("patient_wallet")
+    }
+
+    @Test
     fun `anonymous queue can be restored after process death without exposing long lived JWT`() = runTest {
         val requestId = "01234567-89ab-4cde-8f01-23456789abcd"
         val recoveryToken = "a".repeat(64)

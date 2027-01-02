@@ -137,9 +137,11 @@ interface PharmacyDispatchRepository {
     suspend fun getPatientQueueStatus(requestId: String): Result<PharmacyQueueStatus?> =
         Result.success(null)
 
-    /** Starts the private BR partner checkout through the scoped patient token.
-     * Unsupported backends fail closed; no client-side payment confirmation. */
-    suspend fun startDispatchCheckout(requestId: String): Result<DispatchCheckoutResult> =
+    /** The server prices the request. A different external amount requires fresh consent. */
+    suspend fun startDispatchCheckout(
+        requestId: String,
+        expectedExternalAmountCents: Long? = null,
+    ): Result<DispatchCheckoutResult> =
         Result.failure(UnsupportedOperationException("Commercial checkout unavailable"))
 
     /** Submits a tokenized Mercado Pago Payment Brick payload for Argentina (ARS)
@@ -148,6 +150,7 @@ interface PharmacyDispatchRepository {
         requestId: String,
         idempotencyKey: String,
         formData: BricksFormData,
+        expectedExternalAmountCents: Long? = null,
     ): Result<BricksSubmissionResult> =
         Result.failure(UnsupportedOperationException("Commercial Bricks checkout unavailable"))
 

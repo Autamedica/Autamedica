@@ -151,6 +151,42 @@ describe('API: /api/pharmacy/dispatch/payment/bricks', () => {
     expect(reconcileMock).toHaveBeenCalledTimes(1)
   })
 
+  it.each([1800000, 1900000])('checks confirmed external cents against reservation %i and releases failures', async external => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: DISPATCH_ID, care_country: 'AR', tier_requested: 'general', status: 'pending_payment',
+      patient_id: 'wallet', requested_by_user_id: 'owner',
+    })
+    const chains = [
+      buildChain({ country_code: 'AR', currency: 'ARS', consultation_price_minor: 3800000, doctor_fee_minor: 1500000 }),
+      buildChain({ currency: 'ARS', price_minor: 3800000, doctor_fee_minor: 1500000 }),
+      buildChain(null), buildChain({ id: 'payment' }), buildChain({ status: 'rejected' }),
+    ]
+    supabaseMock.from.mockImplementation(() => chains.shift())
+    supabaseMock.rpc
+      .mockResolvedValueOnce({ data: { ok: true, mode: 'mixed', wallet_applied_cents: 2000000, external_amount_cents: 1800000 } })
+      .mockResolvedValueOnce({ data: {
+        ok: true, mode: 'mixed', wallet_applied_cents: 3800000 - external, external_amount_cents: external,
+        reservation_id: 'hold', reservation_status: 'reserved',
+      } })
+      .mockResolvedValueOnce({ data: { released: true } })
+    const broker = vi.fn().mockResolvedValue({
+      ok: true, json: async () => ({ success: true, data: { payment: { id: '1', status: 'rejected' } } }),
+    })
+    vi.stubGlobal('fetch', broker)
+
+    const response = await POST(makeContext({ expectedExternalAmountCents: 1800000 }))
+    if (external === 1800000) {
+      expect(response.status).toBe(200)
+      expect(JSON.parse(broker.mock.calls[0]?.[1].body).amountMinor).toBe(1800000)
+      expect((await response.json()).data).toMatchObject({ status: 'rejected', walletReleased: true })
+    } else {
+      expect(response.status).toBe(409)
+      expect(broker).not.toHaveBeenCalled()
+    }
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('release_patient_wallet_reservation',
+      expect.objectContaining({ p_reservation_id: 'hold' }))
+  })
+
   it('replays idempotently on duplicate submit with same idempotencyKey', async () => {
     const chains = [
       buildChain({

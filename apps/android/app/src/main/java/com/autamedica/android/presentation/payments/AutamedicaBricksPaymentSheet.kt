@@ -221,6 +221,8 @@ fun AutamedicaBricksPaymentSheet(
     var webViewInstanceKey by remember(session.referenceId) { mutableIntStateOf(0) }
     var diagnosticCode by remember(session.referenceId) { mutableStateOf<String?>(null) }
     var detailMessage by remember(session.referenceId) { mutableStateOf<String?>(null) }
+    // Guardia reports the actual reservation outcome from payment/status.
+    val inferRelease = session.context != BricksPaymentContext.GUARDIA && session.isMixedWalletPayment
     var walletReleasedOnError by remember(session.referenceId) { mutableStateOf(false) }
     var isFallingBack by remember(session.referenceId) { mutableStateOf(false) }
 
@@ -557,7 +559,7 @@ fun AutamedicaBricksPaymentSheet(
                                                                                 resolveBrickSubmitInPage(webViewRef.value, event.submitId, false, code)
                                                                                 diagnosticCode = code
                                                                                 detailMessage = null
-                                                                                walletReleasedOnError = submission.walletReleased || session.isMixedWalletPayment
+                                                                                walletReleasedOnError = submission.walletReleased || inferRelease
                                                                                 phase = BricksContainerPhase.ERROR
                                                                             }
                                                                         }
@@ -575,7 +577,7 @@ fun AutamedicaBricksPaymentSheet(
                                                                         resolveBrickSubmitInPage(webViewRef.value, event.submitId, false, code)
                                                                         diagnosticCode = code
                                                                         detailMessage = err.message
-                                                                        walletReleasedOnError = session.isMixedWalletPayment
+                                                                        walletReleasedOnError = inferRelease
                                                                         phase = if (offline) {
                                                                             BricksContainerPhase.OFFLINE
                                                                         } else {

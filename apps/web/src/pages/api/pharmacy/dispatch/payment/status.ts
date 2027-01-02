@@ -70,8 +70,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const walletPatientId = dispatch.patient_id && dispatch.requested_by_user_id ? dispatch.patient_id : null
     const expectedCurrency = dispatch.care_country === 'BR' ? 'BRL' : 'ARS'
 
+    const unattended = dispatch.status === 'expired' || dispatch.status === 'cancelled'
+    const terminal = unattended || dispatch.status === 'completed'
     if (!local) {
-      if (walletPatientId && (dispatch.care_country === 'AR' || dispatch.care_country === 'BR')) {
+      if (!terminal && walletPatientId && (dispatch.care_country === 'AR' || dispatch.care_country === 'BR')) {
         const { data: pricing } = await (admin as any)
           .from('pharmacy_dispatch_pricing_configs')
           .select('consultation_price_minor,currency')
@@ -86,7 +88,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             paymentDomain: 'pharmacy_dispatch',
             targetId: dispatch.id,
           }).catch(() => null)
-          if (quote?.ok) {
+          if (quote?.ok && (dispatch.care_country !== 'AR' || quote.schemaAvailable)) {
             return jsonOk({
               status: 'not_started',
               fundedByCredit: false,
@@ -103,6 +105,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
             })
           }
         }
+        // Missing pricing or wallet RPC data must not become a direct ARS quote.
+        if (dispatch.care_country === 'AR') return internalError('pharmacy_wallet_quote_unavailable')
       }
       return jsonOk({ status: 'not_started', fundedByCredit: false })
     }
@@ -254,16 +258,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
         : Math.max(0, latestTotalMinor - latestWalletApplied))
       : null
     const fundedByWallet = latest?.provider === 'autamedica_wallet' && latest?.status === 'approved'
-    const walletReleased = latest != null
-      && ['rejected', 'cancelled', 'failed'].includes(latest.status)
-      && latestWalletApplied > 0
+    // Confirm the idempotent release also performed by the dispatch/payment
+    // triggers. A pending PSP status alone never authorizes a release.
+    const reservationId = latest?.wallet_reservation_id
+    const failed = latest != null && ['rejected', 'cancelled', 'failed'].includes(latest.status)
+    const unconfirmed = latest != null && ['pending', 'initializing', 'unknown'].includes(latest.status)
+    const release = reservationId && (failed || (unattended && unconfirmed))
+      ? await mixedWalletService.releaseReservation(admin, reservationId, 'dispatch_payment_reconciled').catch(() => null)
+      : null
+    const walletReleased = release?.released === true
 
     // If a previous attempt failed/rejected, compute fresh wallet quote so UI can immediately retry.
     let retryQuote: Awaited<ReturnType<typeof mixedWalletService.quotePayment>> | null = null
     if (
-      walletPatientId
-      && latest != null
-      && ['rejected', 'cancelled', 'failed'].includes(latest.status)
+      !terminal && walletPatientId && failed
       && latestTotalMinor != null
       && latestTotalMinor > 0
     ) {
@@ -274,6 +282,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
         paymentDomain: 'pharmacy_dispatch',
         targetId: dispatch.id,
       }).catch(() => null)
+      if (dispatch.care_country === 'AR' && (!retryQuote?.ok || !retryQuote.schemaAvailable)) {
+        return jsonOk({ status: 'unknown', fundedByCredit: false, walletReleased })
+      }
     }
 
     return jsonOk({

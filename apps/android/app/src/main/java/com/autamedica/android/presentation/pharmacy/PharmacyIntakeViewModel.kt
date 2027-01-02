@@ -15,6 +15,7 @@ import com.autamedica.android.domain.model.PharmacyQueueStatus
 import com.autamedica.android.domain.model.dispatchRequestRequiresPayment
 import com.autamedica.android.domain.model.shouldRecoverCompletedDispatchRequest
 import com.autamedica.android.domain.repository.AuthRepository
+import com.autamedica.android.domain.repository.DispatchCheckoutResult
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.autamedica.android.domain.repository.PharmacyEncounterDocument
 import com.autamedica.android.domain.repository.ProfileRepository
@@ -35,6 +36,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** Kept separate from a new request's quote and payment authorization. */
+data class PreviousDispatchPayment(
+    val requestId: String,
+    val status: String,
+    val fundedByCredit: Boolean,
+    val walletReleased: Boolean,
+) {
+    val needsVerification: Boolean
+        get() = status in setOf("initializing", "pending", "unknown")
+}
 
 data class PharmacyIntakeUiState(
     val pharmacyId: String = "",
@@ -67,8 +79,7 @@ data class PharmacyIntakeUiState(
     val isRestoringRequest: Boolean = true,
     val isSubmitting: Boolean = false,
     val error: String? = null,
-    // Normal queue outcomes are informational, not validation/network errors.
-    val statusNotice: String? = null,
+    val previousPayment: PreviousDispatchPayment? = null,
     val activeRequestId: String? = null,
     val searchStartedAt: Instant? = null,
     val waitingSeconds: Int = 0,
@@ -98,24 +109,38 @@ data class PharmacyIntakeUiState(
 ) {
     val canCancelRequest: Boolean
         get() = activeRequestId != null &&
-            status in setOf(PharmacyConsultationStatus.PENDING, PharmacyConsultationStatus.EXPIRED) &&
+            status == PharmacyConsultationStatus.PENDING &&
             waitingSeconds >= 15 * 60 &&
             (!requiresDispatchPayment || paymentStatus == "approved")
 
-    /**
-     * An expired paid-tier request with no confirmed or pending payment cannot
-     * start checkout and cannot be cancelled under the 15-minute paid-queue
-     * contract. Expose a clean reset path so the patient is never deadlocked.
-     */
-    val isExpiredWithoutConfirmedPayment: Boolean
-        get() = activeRequestId != null &&
-            status == PharmacyConsultationStatus.EXPIRED &&
-            requiresDispatchPayment &&
-            paymentStatus !in setOf("approved", "pending", "unknown")
+    val statusNotice: String?
+        get() = when (status) {
+            PharmacyConsultationStatus.EXPIRED -> "pharmacy_flow_notice_expired"
+            PharmacyConsultationStatus.CANCELLED -> "pharmacy_flow_notice_cancelled"
+            PharmacyConsultationStatus.COMPLETED -> "pharmacy_flow_notice_completed"
+            else -> null
+        }
 
     val canStartNewConsultation: Boolean
-        get() = status == PharmacyConsultationStatus.COMPLETED || isExpiredWithoutConfirmedPayment ||
-            (status == PharmacyConsultationStatus.EXPIRED && !requiresDispatchPayment && !fundedByCredit)
+        get() = isTerminalRequest
+
+    val canStartCheckout: Boolean
+        get() = activeRequestId != null && requiresDispatchPayment && paymentStatus != "approved" &&
+            status in setOf(
+                PharmacyConsultationStatus.PENDING,
+                PharmacyConsultationStatus.ASSIGNED,
+                PharmacyConsultationStatus.IN_CALL,
+            ) && (careCountry != "AR" || hasValidArQuote)
+
+    private val hasValidArQuote: Boolean
+        get() {
+            val total = priceMinor?.toLong() ?: return false
+            return currency == "ARS" && total > 0 && walletAppliedMinor in 0L..total &&
+                externalAmountMinor == total - walletAppliedMinor
+        }
+
+    val isWalletFull: Boolean
+        get() = walletAppliedMinor > 0L && externalAmountMinor == 0L
 
     /** The live queue radar only exists while the request is actually waiting. */
     val showsQueueRadar: Boolean
@@ -126,11 +151,7 @@ data class PharmacyIntakeUiState(
         )
 
     val isTerminalRequest: Boolean
-        get() = status in setOf(
-            PharmacyConsultationStatus.EXPIRED,
-            PharmacyConsultationStatus.COMPLETED,
-            PharmacyConsultationStatus.CANCELLED,
-        )
+        get() = statusNotice != null
 
     /** The signed backend resolves partner provenance; recovery must not bypass payment. */
     val requiresDispatchPayment: Boolean
@@ -161,7 +182,8 @@ data class PharmacyIntakeUiState(
             effectiveReason.trim().isNotBlank()
 
     val canSubmitRequest: Boolean
-        get() = isFormValid && !isLoadingProfile && !isRestoringRequest &&
+        get() = (isFormValid || previousPayment?.needsVerification == true) && !isPaymentLoading &&
+            !isLoadingProfile && !isRestoringRequest &&
             !isSubmitting && !isPersistingCareCountry
 }
 
@@ -465,32 +487,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                     request.matchesMarket(_uiState.value.careCountry)) {
                     val completedOutsideWindow = request.status == "completed" &&
                         !shouldRecoverCompletedDispatchRequest(request)
-                    // An expired request only stays on screen when a payment is
-                    // confirmed/pending (anti double-checkout) or its payment
-                    // state is still unknown. Expired without payment is a
-                    // finished request: prefill the form, never resurrect it
-                    // as an active queue entry.
-                    var recoveredPaymentStatus: String? = null
-                    var resurrectExpired = true
-                    if (request.status == "expired") {
-                        when {
-                            request.fundedByCredit -> recoveredPaymentStatus = "approved"
-                            !dispatchRequestRequiresPayment(request, referralCodeParam) ->
-                                resurrectExpired = false
-                            else -> {
-                                val payment = pharmacyDispatchRepository
-                                    .getDispatchPaymentStatus(request.id).getOrNull()
-                                recoveredPaymentStatus = when {
-                                    payment == null -> "unknown"
-                                    payment.fundedByCredit -> "approved"
-                                    else -> payment.status
-                                }
-                                resurrectExpired = recoveredPaymentStatus in
-                                    setOf("approved", "pending", "unknown")
-                            }
-                        }
-                    }
-                    if (completedOutsideWindow || !resurrectExpired) {
+                    if (completedOutsideWindow) {
                         _uiState.update {
                             it.copy(
                                 patientName = request.patientName ?: it.patientName,
@@ -498,11 +495,6 @@ class PharmacyIntakeViewModel @Inject constructor(
                                 patientPhone = request.patientPhone.ifBlank { it.patientPhone },
                                 reasonText = request.symptomSummary ?: it.reasonText,
                                 careCountry = request.careCountry ?: it.careCountry,
-                                statusNotice = if (request.status == "expired") {
-                                    "pharmacy_flow_notice_expired"
-                                } else {
-                                    null
-                                },
                                 error = null,
                             )
                         }
@@ -519,8 +511,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                                     priceMinor = request.priceMinor,
                                     activeReferralPartnerId = request.referralPartnerId,
                                     fundedByCredit = request.fundedByCredit,
-                                    paymentStatus = recoveredPaymentStatus
-                                        ?: if (request.fundedByCredit) "approved" else it.paymentStatus,
+                                    paymentStatus = if (request.fundedByCredit) "approved" else "not_started",
                                     paymentCheckoutUrl = if (request.fundedByCredit) null else it.paymentCheckoutUrl,
                                     paymentError = if (request.fundedByCredit) null else it.paymentError,
                                     patientName = request.patientName ?: it.patientName,
@@ -529,20 +520,11 @@ class PharmacyIntakeViewModel @Inject constructor(
                                     reasonText = request.symptomSummary ?: it.reasonText,
                                     status = nextStatus,
                                     roomId = request.cloudflareRoomId.takeIf(String::isNotBlank),
-                                    statusNotice = when (request.status) {
-                                        "completed" -> "pharmacy_flow_notice_completed"
-                                        "expired" -> "pharmacy_flow_notice_expired"
-                                        else -> null
-                                    },
                                     hasJoinedCall = request.status == "completed",
                                     // Dispatch state alone never authorizes a Jordan video call after process death.
                                     readyToJoinCall = request.status == "in_call" && request.doctorAttendedCall &&
                                         request.cloudflareRoomId.isNotBlank() &&
-                                        (request.fundedByCredit || !(
-                                            (request.priceMinor != null && request.priceMinor > 0 &&
-                                                request.currency in setOf("ARS", "BRL")) ||
-                                                referralCodeParam == "JORDAN" || request.referralPartnerId != null
-                                        )),
+                                        !dispatchRequestRequiresPayment(request, referralCodeParam),
                                     error = null,
                                 ),
                                 incoming = request.queueStatus,
@@ -557,7 +539,6 @@ class PharmacyIntakeViewModel @Inject constructor(
                         }
                         // Observe the request even if the doctor already attended: payment is independent.
                         startStatusPolling(request.id)
-                        if (request.status == "completed") refreshEncounterDocuments(request.id)
                     }
                 }
             }
@@ -566,7 +547,7 @@ class PharmacyIntakeViewModel @Inject constructor(
     }
 
     fun onPatientNameChanged(name: String) {
-        _uiState.update { it.copy(patientName = name, error = null, statusNotice = null) }
+        _uiState.update { it.copy(patientName = name, error = null) }
     }
 
     fun onPatientPhoneChanged(phone: String) {
@@ -637,7 +618,11 @@ class PharmacyIntakeViewModel @Inject constructor(
 
     fun submitRequest() {
         val state = _uiState.value
-        if (state.isRestoringRequest || state.isSubmitting || state.activeRequestId != null) return
+        if (state.isRestoringRequest || state.isSubmitting || state.isPaymentLoading || state.activeRequestId != null) return
+        state.previousPayment?.takeIf { it.needsVerification }?.let {
+            reconcileTerminalPayment(it.requestId)
+            return
+        }
         if (state.isPersistingCareCountry) {
             _uiState.update { it.copy(pendingSubmitAfterCountryPersistence = true) }
             return
@@ -669,7 +654,7 @@ class PharmacyIntakeViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null, statusNotice = null) }
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
             try {
                 if (state.careCountry == "BR" && state.isAuthenticated) {
                     val userId = authRepository.getCurrentUser()?.id
@@ -724,7 +709,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                             roomId = if (hasRoom) request.cloudflareRoomId else null,
                             readyToJoinCall = false,
                             hasJoinedCall = false,
-                            statusNotice = null,
+                            previousPayment = null,
                             error = null,
                         ),
                         incoming = request.queueStatus,
@@ -755,24 +740,15 @@ class PharmacyIntakeViewModel @Inject constructor(
     fun beginDispatchCheckout() {
         val state = _uiState.value
         val requestId = state.activeRequestId ?: return
-        if (state.fundedByCredit || !state.requiresDispatchPayment || state.isPaymentLoading ||
-            state.activeBricksPayment != null ||
-            state.status !in setOf(PharmacyConsultationStatus.PENDING, PharmacyConsultationStatus.ASSIGNED, PharmacyConsultationStatus.IN_CALL)) return
+        if (!state.canStartCheckout || state.isPaymentLoading || state.activeBricksPayment != null) return
 
-        val totalAmountMinor = state.priceMinor?.toLong() ?: 0L
-        val walletApplied = state.walletAppliedMinor.coerceAtLeast(0L)
-        val externalMinor = state.externalAmountMinor ?: (totalAmountMinor - walletApplied).coerceAtLeast(0L)
-
-        // When the patient's wallet covers 100% of the consultation, settle directly
-        // through /api/pharmacy/dispatch/payment/create without mounting Bricks or MP.
-        if (walletApplied > 0L && externalMinor == 0L) {
-            launchDispatchCheckoutPro(requestId = requestId, expectedCareCountry = state.careCountry)
-            return
-        }
-
-        if (BricksPaymentPolicy.shouldUseBricks(state.careCountry, state.currency) && externalMinor > 0L) {
+        // AR waits for /payment/status. Zero external cents means the patient
+        // confirmed wallet settlement via /create, never a card checkout.
+        val externalMinor = state.externalAmountMinor
+        if (BricksPaymentPolicy.shouldUseBricks(state.careCountry, state.currency) &&
+            externalMinor != null && externalMinor > 0L) {
             _uiState.update { current ->
-                if (current.activeRequestId != requestId || current.fundedByCredit) return@update current
+                if (current.activeRequestId != requestId || !current.canStartCheckout) return@update current
                 current.copy(
                     paymentError = null,
                     walletReleased = false,
@@ -780,8 +756,8 @@ class PharmacyIntakeViewModel @Inject constructor(
                         context = BricksPaymentContext.GUARDIA,
                         referenceId = requestId,
                         amountMinor = externalMinor,
-                        totalAmountMinor = totalAmountMinor.coerceAtLeast(externalMinor),
-                        walletAppliedMinor = walletApplied,
+                        totalAmountMinor = externalMinor + state.walletAppliedMinor,
+                        walletAppliedMinor = state.walletAppliedMinor,
                         currency = "ARS",
                         careCountry = "AR",
                         summaryLabel = current.pharmacyName,
@@ -791,7 +767,7 @@ class PharmacyIntakeViewModel @Inject constructor(
             return
         }
 
-        launchDispatchCheckoutPro(requestId = requestId, expectedCareCountry = state.careCountry)
+        createDispatchPayment(state)
     }
 
     suspend fun submitBricksPayment(
@@ -799,24 +775,21 @@ class PharmacyIntakeViewModel @Inject constructor(
         formData: BricksFormData,
     ): Result<BricksSubmissionResult> {
         val state = _uiState.value
+        val session = state.activeBricksPayment
         val requestId = state.activeRequestId
-            ?: return Result.failure(IllegalStateException("pharmacy_payment_request_not_payable"))
-        if (state.fundedByCredit) {
-            return Result.success(
-                BricksSubmissionResult(
-                    status = "approved",
-                    amountCents = 0L,
-                    currency = "ARS",
-                    fundedByCredit = true,
-                    reconciled = true,
-                ),
-            )
+        if (!state.canStartCheckout || requestId == null || session == null ||
+            session.referenceId != requestId || session.amountMinor != state.externalAmountMinor ||
+            state.isWalletFull) {
+            return Result.failure(IllegalStateException("pharmacy_payment_request_not_payable"))
         }
         val result = pharmacyDispatchRepository.submitDispatchBricksPayment(
             requestId = requestId,
             idempotencyKey = idempotencyKey,
             formData = formData,
+            expectedExternalAmountCents = session.amountMinor,
         )
+        if (_uiState.value.activeRequestId != requestId || _uiState.value.isTerminalRequest) return result
+        if (result.isFailure) refreshPaymentAfterFailure(requestId)
         return result.map { submission ->
             // Client/Brick submission return never unlocks the consultation by itself:
             // re-verify authoritative server payment status before transitioning readyToJoinCall.
@@ -834,28 +807,29 @@ class PharmacyIntakeViewModel @Inject constructor(
                 else -> submission.status
             }
             _uiState.update { current ->
-                if (current.activeRequestId != requestId) return@update current
-                val monotonicStatus = if (current.paymentStatus == "approved") "approved" else verifiedStatus
-                current.copy(
-                    fundedByCredit = current.fundedByCredit || verifiedFunded,
-                    paymentStatus = monotonicStatus,
-                    walletAppliedMinor = if (submission.walletAppliedCents > 0L) submission.walletAppliedCents else current.walletAppliedMinor,
-                    externalAmountMinor = submission.externalAmountCents ?: current.externalAmountMinor,
-                    walletReleased = submission.walletReleased || (serverVerification?.walletReleased == true),
-                    paymentCheckoutUrl = if (verifiedFunded || monotonicStatus == "approved") null else current.paymentCheckoutUrl,
-                    paymentError = null,
-                    readyToJoinCall = current.status == PharmacyConsultationStatus.IN_CALL &&
-                        !current.hasJoinedCall &&
-                        !current.roomId.isNullOrBlank() &&
-                        monotonicStatus == "approved",
+                if (current.activeRequestId != requestId || current.isTerminalRequest) return@update current
+                // A failed attempt may already have a new wallet quote. Never keep
+                // a Brick for the previous difference when that quote changes.
+                val quote = serverVerification?.takeIf { it.externalAmountCents != null }
+                current.withPayment(
+                    DispatchCheckoutResult(
+                        status = verifiedStatus,
+                        fundedByCredit = verifiedFunded,
+                        totalAmountCents = quote?.totalAmountCents ?: submission.totalAmountCents,
+                        walletAppliedCents = quote?.walletAppliedCents ?: session.walletAppliedMinor,
+                        externalAmountCents = quote?.externalAmountCents ?: session.amountMinor,
+                        walletReleased = submission.walletReleased || serverVerification?.walletReleased == true,
+                    ),
                 )
             }
-            if (verifiedStatus !in setOf("approved", "rejected", "refunded", "cancelled", "expired", "failed")) {
+            if (_uiState.value.activeRequestId == requestId && !_uiState.value.isTerminalRequest &&
+                verifiedStatus !in setOf("approved", "rejected", "refunded", "cancelled", "expired", "failed")) {
                 startStatusPolling(requestId)
             }
             submission.copy(
                 status = verifiedStatus,
                 fundedByCredit = verifiedFunded,
+                walletReleased = submission.walletReleased || serverVerification?.walletReleased == true,
                 reconciled = submission.reconciled || verifiedFunded || serverVerification?.status == "approved",
             )
         }
@@ -863,42 +837,66 @@ class PharmacyIntakeViewModel @Inject constructor(
 
     fun fallbackToCheckoutProFromBricks() {
         val state = _uiState.value
-        val requestId = state.activeRequestId ?: return
-        _uiState.update { it.copy(activeBricksPayment = null, paymentError = null) }
-        launchDispatchCheckoutPro(requestId = requestId, expectedCareCountry = state.careCountry)
+        val session = state.activeBricksPayment ?: return
+        if (!state.canStartCheckout || session.referenceId != state.activeRequestId ||
+            session.amountMinor != state.externalAmountMinor || state.isWalletFull) return
+        createDispatchPayment(state)
     }
 
     fun dismissBricksPayment() {
         _uiState.update { it.copy(activeBricksPayment = null) }
     }
 
-    private fun launchDispatchCheckoutPro(requestId: String, expectedCareCountry: String?) {
-        val state = _uiState.value
-        if (state.fundedByCredit || !state.requiresDispatchPayment || state.isPaymentLoading ||
-            state.status !in setOf(PharmacyConsultationStatus.PENDING, PharmacyConsultationStatus.ASSIGNED, PharmacyConsultationStatus.IN_CALL)) return
+    private suspend fun refreshPaymentAfterFailure(requestId: String) {
+        if (_uiState.value.activeRequestId != requestId || _uiState.value.isTerminalRequest) return
+        val payment = pharmacyDispatchRepository.getDispatchPaymentStatus(requestId).getOrNull()
+        _uiState.update {
+            if (it.activeRequestId != requestId || it.isTerminalRequest || payment == null) it
+            else it.withPayment(payment)
+        }
+    }
+
+    private fun createDispatchPayment(state: PharmacyIntakeUiState) {
+        val requestId = state.activeRequestId ?: return
+        val expectedCareCountry = state.careCountry
+        val expected = state.externalAmountMinor.takeIf { expectedCareCountry == "AR" }
+        if (!state.canStartCheckout || state.isPaymentLoading) return
+        _uiState.update { it.copy(isPaymentLoading = true, activeBricksPayment = null, paymentError = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isPaymentLoading = true, paymentError = null) }
-            pharmacyDispatchRepository.startDispatchCheckout(requestId)
+            if (_uiState.value.activeRequestId != requestId || _uiState.value.isTerminalRequest) return@launch
+            if (!_uiState.value.canStartCheckout) {
+                _uiState.update { it.copy(isPaymentLoading = false) }
+                return@launch
+            }
+            pharmacyDispatchRepository.startDispatchCheckout(requestId, expected)
                 .onSuccess { payment ->
                     _uiState.update { current ->
-                        if (current.activeRequestId != requestId || current.careCountry != expectedCareCountry) return@update current
-                        current.copy(
+                        if (current.activeRequestId != requestId || current.isTerminalRequest ||
+                            current.careCountry != expectedCareCountry) return@update current
+                        val updated = current.withPayment(payment)
+                        val approved = updated.paymentStatus == "approved"
+                        val matches = expected == null || (expected > 0L && updated.externalAmountMinor == expected)
+                        updated.copy(
                             isPaymentLoading = false,
-                            fundedByCredit = current.fundedByCredit || payment.fundedByCredit,
-                            paymentStatus = payment.status,
-                            paymentCheckoutUrl = if (payment.fundedByCredit) null else payment.checkoutUrl,
-                            paymentError = if (payment.fundedByCredit) null else current.paymentError,
-                            // Only server-verified approval may unlock a joined call.
-                            readyToJoinCall = current.status == PharmacyConsultationStatus.IN_CALL &&
-                                !current.roomId.isNullOrBlank() && payment.status == "approved",
+                            paymentCheckoutUrl = payment.checkoutUrl.takeIf {
+                                !approved && payment.status == "pending" && matches
+                            },
+                            paymentError = if (!approved && !matches) {
+                                "El saldo cambió. Revisá el importe antes de confirmar."
+                            } else null,
                         )
                     }
+                    if (_uiState.value.activeRequestId == requestId && !_uiState.value.isTerminalRequest) {
+                        startStatusPolling(requestId)
+                    }
                 }.onFailure { err ->
-                    SecureLog.warn("[PharmacyIntakeVM] Checkout failed", err)
+                    refreshPaymentAfterFailure(requestId)
                     val msg = err.message.orEmpty()
                     val safeCode = Regex("""\[([a-z0-9_]{2,80})]""").find(msg)?.groupValues?.getOrNull(1)
                     val isAr = expectedCareCountry == "AR"
                     val baseError = when {
+                        "pharmacy_wallet_quote_changed" in msg ->
+                            "El saldo cambió. Revisá el importe antes de confirmar."
                         "pharmacy_checkout_not_enabled" in msg ||
                             "pharmacy_commercial_channel_paused" in msg ||
                             "pharmacy_financial_rail_unavailable" in msg ||
@@ -917,10 +915,11 @@ class PharmacyIntakeViewModel @Inject constructor(
                     }
                     val userError = if (safeCode != null) "$baseError (Código: $safeCode)" else baseError
                     _uiState.update {
-                        if (it.activeRequestId != requestId || it.careCountry != expectedCareCountry) return@update it
+                        if (it.activeRequestId != requestId || it.isTerminalRequest ||
+                            it.careCountry != expectedCareCountry) return@update it
                         it.copy(
                             isPaymentLoading = false,
-                            paymentError = userError,
+                            paymentError = if (it.paymentStatus == "approved") null else userError,
                         )
                     }
                 }
@@ -970,25 +969,115 @@ class PharmacyIntakeViewModel @Inject constructor(
         }
     }
 
+    // A quote is valid only for this request and this total. A missing authenticated
+    // AR quote is not evidence of a zero wallet balance. Guests have no wallet.
+    private fun PharmacyIntakeUiState.withPayment(payment: DispatchCheckoutResult): PharmacyIntakeUiState {
+        if (paymentStatus == "approved" && payment.status != "refunded") return this
+        val approved = payment.fundedByCredit || payment.status == "approved"
+        val total = priceMinor?.toLong()
+        val applied = payment.walletAppliedCents
+        val external = payment.externalAmountCents ?: total?.takeIf { !isAuthenticated && applied == 0L }
+        val validQuote = total != null && total > 0L && applied in 0L..total &&
+            (payment.totalAmountCents == null || payment.totalAmountCents == total) &&
+            external == total - applied && payment.status !in setOf("unknown", "initializing")
+        val payable = external.takeIf { validQuote }
+        return copy(
+            fundedByCredit = payment.fundedByCredit,
+            paymentStatus = if (approved) "approved" else payment.status,
+            walletAppliedMinor = if (validQuote) applied else 0L,
+            externalAmountMinor = payable,
+            walletReleased = payment.walletReleased,
+            activeBricksPayment = activeBricksPayment?.takeIf { !approved && it.amountMinor == payable },
+            paymentCheckoutUrl = paymentCheckoutUrl.takeIf { !approved && externalAmountMinor == payable },
+            paymentError = if (approved) null else paymentError,
+            readyToJoinCall = status == PharmacyConsultationStatus.IN_CALL &&
+                !hasJoinedCall && !roomId.isNullOrBlank() && approved,
+        )
+    }
+
+    private fun finishRequest(requestId: String) {
+        val state = _uiState.value
+        if (state.activeRequestId != requestId || !state.isTerminalRequest) return
+        statusPollingJob?.cancel()
+        queueStatusJob?.cancel()
+        val checkPayment = state.requiresDispatchPayment || state.fundedByCredit ||
+            state.paymentStatus != "not_started" || state.status == PharmacyConsultationStatus.CANCELLED
+        val summary = if (checkPayment) PreviousDispatchPayment(
+            requestId = requestId,
+            status = if (state.requiresDispatchPayment && state.paymentStatus == "not_started") {
+                "unknown"
+            } else state.paymentStatus,
+            fundedByCredit = state.fundedByCredit,
+            walletReleased = state.walletReleased,
+        ) else null
+        _uiState.update {
+            clearQueueFields(it).copy(
+                isSubmitting = false,
+                error = null,
+                roomId = null,
+                readyToJoinCall = false,
+                activeBricksPayment = null,
+                paymentCheckoutUrl = null,
+                paymentError = null,
+                isPaymentLoading = false,
+                previousPayment = summary,
+            )
+        }
+        if (state.status == PharmacyConsultationStatus.COMPLETED) refreshEncounterDocuments(requestId)
+        if (checkPayment) reconcileTerminalPayment(requestId)
+    }
+
+    // One final server read, independent of the stopped queue. If the patient
+    // already opened the form, update only the previous payment summary.
+    private fun reconcileTerminalPayment(requestId: String) {
+        if (_uiState.value.isPaymentLoading) return
+        _uiState.update { it.copy(isPaymentLoading = true) }
+        viewModelScope.launch {
+            val payment = pharmacyDispatchRepository.getDispatchPaymentStatus(requestId).getOrNull()
+            _uiState.update { state ->
+                val previous = state.previousPayment?.takeIf { it.requestId == requestId } ?: return@update state
+                val funded = payment?.fundedByCredit == true ||
+                    (previous.fundedByCredit && payment?.status != "refunded")
+                val status = when {
+                    payment?.status == "refunded" -> "refunded"
+                    funded || previous.status == "approved" -> "approved"
+                    payment != null -> payment.status
+                    else -> previous.status
+                }
+                val result = previous.copy(
+                    status = status,
+                    fundedByCredit = funded,
+                    walletReleased = previous.walletReleased || payment?.walletReleased == true,
+                )
+                val updated = state.copy(previousPayment = result, isPaymentLoading = false)
+                if (state.activeRequestId != requestId) updated
+                else updated.copy(paymentStatus = status, fundedByCredit = funded, walletReleased = result.walletReleased)
+            }
+        }
+    }
+
     private fun startStatusPolling(requestId: String) {
+        val current = _uiState.value
+        if (current.activeRequestId != requestId) return
+        if (current.isTerminalRequest) {
+            if (current.previousPayment == null) finishRequest(requestId)
+            return
+        }
         statusPollingJob?.cancel()
         statusPollingJob = viewModelScope.launch {
             // Dispatch transitions and PSP reconciliation must not share one
             // event clock. An idle Realtime stream cannot stop payment polling.
             launch {
                 pharmacyDispatchRepository.observePatientRequest(requestId).collect { request ->
+                    if (request.id != requestId || _uiState.value.activeRequestId != requestId ||
+                        _uiState.value.isTerminalRequest) return@collect
                     if (!request.matchesMarket(_uiState.value.careCountry)) {
                         _uiState.update { it.copy(readyToJoinCall = false, error = "pharmacy_flow_error_country_mismatch") }
                         return@collect
                     }
                     val joinable = request.status == "in_call" && request.doctorAttendedCall
-                    val completed = request.status == "completed"
-                    val terminal = request.status == "cancelled"
                     val hasRoom = request.cloudflareRoomId.isNotBlank()
-                    val paymentRequired = !request.fundedByCredit &&
-                        ((request.priceMinor != null && request.priceMinor > 0 &&
-                            request.currency in setOf("ARS", "BRL")) ||
-                            _uiState.value.referralCode == "JORDAN" || request.referralPartnerId != null)
+                    val paymentRequired = dispatchRequestRequiresPayment(request, _uiState.value.referralCode)
 
                     if (request.status == "pending_payment" || request.status == "searching" || request.status == "matched") {
                         refreshCountryDoctorCount(_uiState.value.careCountry)
@@ -1010,7 +1099,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                                 roomId = if (hasRoom) request.cloudflareRoomId else state.roomId,
                                 readyToJoinCall = joinable && hasRoom && !state.hasJoinedCall &&
                                     (!paymentRequired || request.fundedByCredit || state.paymentStatus == "approved"),
-                                statusNotice = if (completed) "pharmacy_flow_notice_completed" else state.statusNotice,
+                                activeBricksPayment = if (request.fundedByCredit) null else state.activeBricksPayment,
                             ),
                             incoming = request.queueStatus,
                             nextStatus = nextStatus,
@@ -1021,23 +1110,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                         (!paymentRequired || request.fundedByCredit || _uiState.value.paymentStatus == "approved")) {
                         statusPollingJob?.cancel()
                     }
-                    if (completed) {
-                        refreshEncounterDocuments(requestId)
-                        statusPollingJob?.cancel()
-                    }
-                    if (terminal) {
-                        statusPollingJob?.cancel()
-                        queueStatusJob?.cancel()
-                        _uiState.update {
-                            clearQueueFields(it).copy(
-                                error = null,
-                                statusNotice = "La solicitud fue cancelada.",
-                                activeRequestId = null,
-                                roomId = null,
-                                readyToJoinCall = false,
-                            )
-                        }
-                    }
+                    if (_uiState.value.isTerminalRequest) finishRequest(requestId)
                 }
             }
 
@@ -1047,40 +1120,15 @@ class PharmacyIntakeViewModel @Inject constructor(
                 )
                 while (currentCoroutineContext().isActive) {
                     val state = _uiState.value
-                    if (state.activeRequestId != requestId) break
-                    val eligible = (state.requiresDispatchPayment || state.fundedByCredit) && state.status in setOf(
-                        PharmacyConsultationStatus.PENDING,
-                        PharmacyConsultationStatus.ASSIGNED,
-                        PharmacyConsultationStatus.IN_CALL,
-                        PharmacyConsultationStatus.EXPIRED,
-                        PharmacyConsultationStatus.COMPLETED,
-                    )
-                    if (eligible && state.paymentStatus !in terminalPayments) {
-                        pharmacyDispatchRepository.getDispatchPaymentStatus(requestId)
-                            .onSuccess { payment ->
-                                _uiState.update { current ->
-                                    if (current.activeRequestId != requestId) current
-                                    else {
-                                        // Monotonic: a late not_started poll never
-                                        // degrades an approved/accredited payment.
-                                        val nextStatus = if (current.paymentStatus == "approved") "approved" else payment.status
-                                        current.copy(
-                                            fundedByCredit = current.fundedByCredit || payment.fundedByCredit,
-                                            paymentStatus = nextStatus,
-                                            walletAppliedMinor = payment.walletAppliedCents,
-                                            externalAmountMinor = payment.externalAmountCents ?: current.externalAmountMinor,
-                                            walletReleased = payment.walletReleased,
-                                            paymentCheckoutUrl = if (payment.fundedByCredit) null else current.paymentCheckoutUrl,
-                                            paymentError = if (payment.fundedByCredit) null else current.paymentError,
-                                            readyToJoinCall = current.status == PharmacyConsultationStatus.IN_CALL &&
-                                                !current.hasJoinedCall && !current.roomId.isNullOrBlank() && nextStatus == "approved",
-                                        )
-                                    }
-                                }
+                    if (state.activeRequestId != requestId || state.isTerminalRequest) break
+                    if (state.requiresDispatchPayment && state.paymentStatus !in terminalPayments && !state.isPaymentLoading) {
+                        pharmacyDispatchRepository.getDispatchPaymentStatus(requestId).onSuccess { payment ->
+                            _uiState.update { latest ->
+                                if (latest.activeRequestId != requestId || latest.isTerminalRequest ||
+                                    latest.isPaymentLoading || latest.paymentStatus != state.paymentStatus) latest
+                                else latest.withPayment(payment)
                             }
-                            .onFailure { error ->
-                                SecureLog.warn("[PharmacyIntakeVM] PSP status poll failed: ${error.message}")
-                            }
+                        }
                     }
                     if (_uiState.value.activeRequestId != requestId ||
                         _uiState.value.paymentStatus in terminalPayments) break
@@ -1092,7 +1140,8 @@ class PharmacyIntakeViewModel @Inject constructor(
 
     fun startNewConsultation() {
         val state = _uiState.value
-        if (!state.canStartNewConsultation && state.activeRequestId != null) return
+        if (!state.canStartNewConsultation) return
+        documentsPollingJob?.cancel()
         statusPollingJob?.cancel()
         statusPollingJob = null
         queueStatusJob?.cancel()
@@ -1116,15 +1165,25 @@ class PharmacyIntakeViewModel @Inject constructor(
                 documents = emptyList(),
                 isLoadingDocuments = false,
                 documentsError = null,
-                statusNotice = null,
+                activeReferralPartnerId = null,
+                priceMinor = null,
+                currency = null,
+                walletAppliedMinor = 0L,
+                externalAmountMinor = null,
+                walletReleased = false,
                 error = null,
             )
+        }
+        state.previousPayment?.takeIf { it.needsVerification }?.let {
+            reconcileTerminalPayment(it.requestId)
         }
     }
 
     fun refreshActiveRequest() {
-        val requestId = _uiState.value.activeRequestId ?: return
-        startStatusPolling(requestId)
+        val state = _uiState.value
+        if (state.isTerminalRequest) return
+        state.activeRequestId?.let { startStatusPolling(it) }
+        state.previousPayment?.takeIf { it.needsVerification }?.let { reconcileTerminalPayment(it.requestId) }
     }
 
     fun onCallNavigated() {
@@ -1172,30 +1231,10 @@ class PharmacyIntakeViewModel @Inject constructor(
             _uiState.update { it.copy(isSubmitting = true, error = null) }
             pharmacyDispatchRepository.cancelPatientDispatchRequest(reqId)
                 .onSuccess { cancelled ->
+                    if (_uiState.value.activeRequestId != reqId || _uiState.value.isTerminalRequest) return@onSuccess
                     if (cancelled) {
-                        statusPollingJob?.cancel()
-                        statusPollingJob = null
-                        queueStatusJob?.cancel()
-                        queueStatusJob = null
-                        _uiState.update {
-                            clearQueueFields(it).copy(
-                                isSubmitting = false,
-                                activeRequestId = null,
-                                searchStartedAt = null,
-                                waitingSeconds = 0,
-                                status = null,
-                                assignedDoctorName = null,
-                                assignedDoctorSpecialty = null,
-                                roomId = null,
-                                readyToJoinCall = false,
-                                hasJoinedCall = false,
-                                paymentStatus = "not_started",
-                                fundedByCredit = false,
-                                paymentCheckoutUrl = null,
-                                paymentError = null,
-                                error = null,
-                            )
-                        }
+                        _uiState.update { it.copy(status = PharmacyConsultationStatus.CANCELLED) }
+                        finishRequest(reqId)
                     } else {
                         _uiState.update {
                             it.copy(
@@ -1206,6 +1245,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
+                    if (_uiState.value.activeRequestId != reqId || _uiState.value.isTerminalRequest) return@onFailure
                     SecureLog.error("[PharmacyIntakeVM] Patient cancellation failed", error)
                     _uiState.update {
                         it.copy(

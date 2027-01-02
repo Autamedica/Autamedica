@@ -308,11 +308,8 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                     ) {
                         runCatching { fetchQueueStatusViaRpc(requestId) }.getOrNull()
                     } else null
-                domain.copy(queueStatus = resolvedQueueStatus).also { request ->
-                    // Keep the device recovery credential after completion: the
-                    // patient still needs it to retrieve signed PDFs.
-                    if (request.status == "cancelled") clearGuestRecovery(requestId)
-                }
+                // The scoped session is still needed for final payment status or signed PDFs.
+                domain.copy(queueStatus = resolvedQueueStatus)
             }
         }
 
@@ -621,7 +618,7 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         val recoveryOwner = securePreferences?.getString(guestRecoveryOwnerKey)
         if (recovery != null && recoveryOwner == currentUser?.id) {
             val restored = resumeGuestRequestFromEncryptedDevice(recovery.first)
-            if (restored != null && restored.status in setOf("pending_payment", "searching", "matched", "in_call", "expired", "completed") &&
+            if (restored != null && restored.status in setOf("pending_payment", "searching", "matched", "in_call", "expired", "cancelled", "completed") &&
                 (restored.status != "completed" || shouldRecoverCompletedDispatchRequest(restored))) {
                 return@runCatching restored
             }
@@ -634,7 +631,7 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                 .select(Columns.ALL) {
                     filter {
                         eq("requested_by_user_id", currentUser.id)
-                        isIn("status", listOf("pending_payment", "searching", "matched", "in_call", "expired", "completed"))
+                        isIn("status", listOf("pending_payment", "searching", "matched", "in_call", "expired", "cancelled", "completed"))
                     }
                     order("created_at", Order.DESCENDING)
                     limit(1)
@@ -834,7 +831,11 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         return guestAccessTokens[requestId] ?: error("Signed payment credential unavailable")
     }
 
-    private suspend fun paymentRequest(requestId: String, endpoint: String): DispatchCheckoutResult =
+    private suspend fun paymentRequest(
+        requestId: String,
+        endpoint: String,
+        expectedExternalAmountCents: Long? = null,
+    ): DispatchCheckoutResult =
         withContext(ioDispatcher) {
             require(requestId.matches(Regex("^[0-9a-fA-F-]{36}$"))) { "Invalid payment request" }
             val guestToken = runCatching { paymentGuestToken(requestId) }.getOrNull()
@@ -854,6 +855,7 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
             }
             val body = buildJsonObject {
                 put("requestId", requestId)
+                expectedExternalAmountCents?.let { put("expectedExternalAmountCents", it) }
                 if (guestToken != null) {
                     put("accessToken", guestToken)
                 }
@@ -875,12 +877,12 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                 val payment = json.parseToJsonElement(raw).jsonObject["data"]?.jsonObject
                     ?: error("Missing payment response data")
                 val status = payment["status"]?.jsonPrimitive?.content ?: error("Missing payment status")
-                check(status in setOf("not_started","initializing","pending","approved","refunded","cancelled","rejected","failed")) {
+                check(status in setOf("not_started","initializing","pending","approved","refunded","cancelled","rejected","failed","unknown","expired")) {
                     "Unexpected payment status"
                 }
                 val url = payment["checkoutUrl"]?.jsonPrimitive?.content?.takeIf { it.startsWith("https://") }
-                val funded = payment["fundedByCredit"]?.jsonPrimitive?.content?.toBooleanStrictOrNull()
-                    ?: (payment["fundingSource"]?.jsonPrimitive?.content in setOf("consultation_credit", "patient_wallet"))
+                val funded = payment["fundedByCredit"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() == true ||
+                    payment["fundingSource"]?.jsonPrimitive?.content in setOf("consultation_credit", "patient_wallet")
                 val totalAmountCents = payment["totalAmountCents"]?.jsonPrimitive?.content?.toLongOrNull()
                 val walletAppliedCents = payment["walletAppliedCents"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L
                 val externalAmountCents = payment["externalAmountCents"]?.jsonPrimitive?.content?.toLongOrNull()
@@ -898,14 +900,18 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
             }
         }
 
-    override suspend fun startDispatchCheckout(requestId: String): Result<DispatchCheckoutResult> = runCatching {
-        paymentRequest(requestId, "create")
+    override suspend fun startDispatchCheckout(
+        requestId: String,
+        expectedExternalAmountCents: Long?,
+    ): Result<DispatchCheckoutResult> = runCatching {
+        paymentRequest(requestId, "create", expectedExternalAmountCents)
     }.onFailure { SecureLog.warn("[PharmacyDispatch] Secure Brazilian checkout unavailable", it) }
 
     override suspend fun submitDispatchBricksPayment(
         requestId: String,
         idempotencyKey: String,
         formData: BricksFormData,
+        expectedExternalAmountCents: Long?,
     ): Result<BricksSubmissionResult> = runCatching {
         withContext(ioDispatcher) {
             require(requestId.matches(Regex("^[0-9a-fA-F-]{36}$"))) { "Invalid payment request" }
@@ -927,6 +933,7 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
             }
             val body = buildJsonObject {
                 put("requestId", requestId)
+                expectedExternalAmountCents?.let { put("expectedExternalAmountCents", it) }
                 if (guestToken != null) {
                     put("accessToken", guestToken)
                 }
@@ -1572,7 +1579,8 @@ private data class DispatchRequestDto(
         createdAt = createdAt,
         searchStartedAt = searchStartedAt,
         updatedAt = updatedAt,
-        fundedByCredit = fundedByCredit || paymentFundingSource == "consultation_credit" || !creditId.isNullOrBlank(),
+        fundedByCredit = fundedByCredit || !creditId.isNullOrBlank() ||
+            paymentFundingSource in setOf("consultation_credit", "patient_wallet"),
         paymentFundingSource = paymentFundingSource,
     )
 }

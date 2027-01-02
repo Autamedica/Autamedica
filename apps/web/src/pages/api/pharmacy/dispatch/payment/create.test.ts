@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from './create'
+import { POST as readPaymentStatus } from './status'
 
 const { supabaseMock, paymentAccessMock } = vi.hoisted(() => ({
   supabaseMock: { from: vi.fn(), rpc: vi.fn() },
@@ -63,12 +64,12 @@ let mainPaymentInsertChain: ReturnType<typeof buildChain> | null = null
 let dispatchSourceReadChain: ReturnType<typeof buildChain> | null = null
 let existingPaymentReadChain: ReturnType<typeof buildChain> | null = null
 
-function makeContext(): Parameters<typeof POST>[0] {
+function makeContext(expectedExternalAmountCents?: number): Parameters<typeof POST>[0] {
   return {
     request: new Request('https://autamedica.test/api/pharmacy/dispatch/payment/create', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ requestId: 'dispatch-1', accessToken: 'signed-test-token' }),
+      body: JSON.stringify({ requestId: 'dispatch-1', accessToken: 'signed-test-token', expectedExternalAmountCents }),
     }),
     locals: {
       runtime: {
@@ -827,6 +828,112 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
     expect(supabaseMock.from).toHaveBeenCalledTimes(2)
     expect(fetch).not.toHaveBeenCalled()
   })
+  function setupWalletCheckout(enabled = true) {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1', care_country: 'AR', tier_requested: 'general', status: 'pending_payment',
+      patient_id: 'wallet', requested_by_user_id: 'owner',
+    })
+    const chains = [
+      buildChain(null), buildChain(null),
+      buildChain({ country_code: 'AR', currency: 'ARS', consultation_price_minor: 3800000, doctor_fee_minor: 1500000 }),
+      buildChain({ currency: 'ARS', price_minor: 3800000, doctor_fee_minor: 1500000 }),
+      buildChain(null),
+      buildChain({ pharmacy_express_payments_enabled: enabled, global_pix_mp_payments_enabled: true }),
+      buildChain([
+        { scope_key: 'AR', commercial_status: 'enabled', financial_status: 'ready' },
+        { scope_key: 'EXPRESS', commercial_status: 'enabled', financial_status: 'ready' },
+      ]),
+      buildChain({ id: 'payment' }), buildChain({ id: 'payment' }),
+    ]
+    supabaseMock.from.mockImplementation(() => chains.shift())
+  }
+
+  it.each([true, false])('wallet-only confirmation never falls through to MP (settled %s)', async success => {
+    setupWalletCheckout()
+    supabaseMock.rpc
+      .mockResolvedValueOnce({ data: { ok: true, mode: 'wallet_full', wallet_applied_cents: 3800000, external_amount_cents: 0 } })
+      .mockResolvedValueOnce({ data: { success, dispatch_payment_id: success ? 'payment' : null } })
+
+    const response = await POST(makeContext(0))
+    expect(response.status).toBe(success ? 200 : 409)
+    if (success) {
+      expect((await response.json()).data).toMatchObject({
+        status: 'approved', fundedByCredit: true, checkoutUrl: null, externalAmountCents: 0,
+      })
+    }
+    expect(supabaseMock.rpc).toHaveBeenCalledTimes(2)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('sends only the confirmed difference to Checkout Pro and leaves the wallet reserved', async () => {
+    setupWalletCheckout()
+    const quote = { ok: true, mode: 'mixed', wallet_applied_cents: 2000001, external_amount_cents: 1799999 }
+    supabaseMock.rpc
+      .mockResolvedValueOnce({ data: quote })
+      .mockResolvedValueOnce({ data: { ...quote, reservation_id: 'hold', reservation_status: 'reserved' } })
+    const broker = vi.fn().mockResolvedValue({
+      ok: true, json: async () => ({ success: true, data: { id: 'preference', init_point: 'https://example.invalid/pay' } }),
+    })
+    vi.stubGlobal('fetch', broker)
+
+    const response = await POST(makeContext(1799999))
+    expect(response.status).toBe(200)
+    expect((await response.json()).data).toMatchObject({
+      walletAppliedCents: 2000001, externalAmountCents: 1799999, walletReservationStatus: 'reserved',
+    })
+    expect(JSON.parse(broker.mock.calls[0]?.[1].body)).toMatchObject({ action: 'create_preference', amountMinor: 1799999 })
+    expect(supabaseMock.rpc).toHaveBeenCalledTimes(2)
+  })
+
+  it('releases a new hold if Checkout Pro fails before creating a preference', async () => {
+    setupWalletCheckout(false)
+    const quote = { ok: true, mode: 'mixed', wallet_applied_cents: 2000000, external_amount_cents: 1800000 }
+    supabaseMock.rpc
+      .mockResolvedValueOnce({ data: quote })
+      .mockResolvedValueOnce({ data: { ...quote, reservation_id: 'hold', reservation_status: 'reserved' } })
+      .mockResolvedValueOnce({ data: { released: true } })
+
+    expect((await POST(makeContext(1800000))).status).toBe(503)
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('release_patient_wallet_reservation',
+      expect.objectContaining({ p_reservation_id: 'hold' }))
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('does not replace a confirmed partial wallet amount with a full price preference', async () => {
+    setupWalletCheckout()
+    supabaseMock.rpc.mockResolvedValueOnce({
+      data: { ok: true, mode: 'external_only', wallet_applied_cents: 0, external_amount_cents: 3800000 },
+    })
+    expect((await POST(makeContext(1800000))).status).toBe(409)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it.each(['expired', 'cancelled', 'searching'])('reconciles %s without cancelling a pending payment', async status => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1', care_country: 'AR', status, patient_id: 'wallet', requested_by_user_id: 'owner',
+    })
+    const payment = buildChain({
+      provider: 'mercadopago', status: 'pending', amount_minor: 3800000, currency: 'ARS',
+      wallet_credit_cents: 2000000, external_amount_minor: 1800000, wallet_reservation_id: 'hold',
+    })
+    supabaseMock.from.mockReturnValue(payment)
+    supabaseMock.rpc.mockResolvedValue({ data: { released: true, idempotent: true } })
+    const broker = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { found: false } }) })
+    vi.stubGlobal('fetch', broker)
+
+    const response = await readPaymentStatus(makeContext())
+    expect((await response.json()).data).toMatchObject({ status: 'pending', walletReleased: status !== 'searching' })
+    expect(JSON.parse(broker.mock.calls[0]?.[1].body).action).toBe('search_payment')
+    if (status === 'searching') {
+      expect(supabaseMock.rpc).not.toHaveBeenCalled()
+    } else {
+      expect(supabaseMock.rpc).toHaveBeenCalledWith('release_patient_wallet_reservation',
+        expect.objectContaining({ p_reservation_id: 'hold' }))
+    }
+    expect(payment.update).not.toHaveBeenCalled()
+    expect(payment.insert).not.toHaveBeenCalled()
+  })
+
   it('routes ARS checkout through the Argentina MLA portal broker', async () => {
     paymentAccessMock.authorize.mockResolvedValue({
       id: 'dispatch-1',
