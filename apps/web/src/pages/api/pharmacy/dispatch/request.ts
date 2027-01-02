@@ -11,6 +11,7 @@ import { logger } from '@autamedica/shared'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches'
 import { consultationCreditsService } from '@/lib/payments/consultation-credits.service'
+import { mixedWalletService } from '@/lib/payments/mixed-wallet.service'
 import { validCpf } from '@/lib/prescriptions/brazil/cpf'
 import { fetchAndPersistOfficialIdentity } from '@/lib/patients/services/patient-identity.service'
 
@@ -63,7 +64,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return badRequest('Cuerpo de solicitud inválido')
     }
 
-    const { patientDni, patientCpf, patientGenderCode, careCountry, patientPhone, patientName, tier, kioskId, pharmacyId, symptomSummary, referralCode, qrToken, lgpdConsent, telemedicineConsent } = body
+    const { patientDni, patientCpf, patientGenderCode, careCountry, patientPhone, patientName, tier, kioskId, pharmacyId, symptomSummary, referralCode, qrToken, lgpdConsent, telemedicineConsent, useSessionIdentity } = body
+    const wantsSessionIdentity = useSessionIdentity === true
 
     // A QR token is only a lookup credential. Never accept source codes,
     // pharmacy IDs or kiosk IDs from the browser as attribution evidence.
@@ -96,25 +98,155 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (body.currency != null && body.currency !== (careCountry === 'BR' ? 'BRL' : 'ARS')) {
       return conflict('billing_currency_conflict')
     }
-    const document = resolveDispatchDocument(patientDni, patientCpf)
-    if (document.ok === false) return badRequest(document.message)
-    const sanitizedDni = document.dni
-    const sanitizedCpf = document.cpf
+
+    const supabase = createAstroAdminClient(locals.runtime?.env)
+
+    // Native Android bearer must be verified by Supabase Auth, never parsed
+    // without signature checks. Malformed or expired bearer cannot become a
+    // new anonymous guest record by silently falling back.
+    const authorization = request.headers.get('authorization')?.trim() ?? ''
+    let mobileUserId: string | null = null
+    if (authorization) {
+      const match = /^Bearer\s+([A-Za-z0-9._-]+)$/i.exec(authorization)
+      if (!match) return unauthorized('invalid_mobile_session')
+      const { data: bearerIdentity, error: bearerError } = await supabase.auth.getUser(match[1])
+      if (bearerError || !bearerIdentity.user) return unauthorized('invalid_mobile_session')
+      mobileUserId = bearerIdentity.user.id
+    }
+    const sessionUser = (locals as { user?: { id: string } }).user ?? locals.session?.user
+    if (sessionUser?.id && mobileUserId && sessionUser.id !== mobileUserId) {
+      return forbidden('mobile_session_conflicts_with_cookie_session')
+    }
+    const requestedByUserId = mobileUserId || sessionUser?.id || null
+
+    let effectivePatientDni: unknown = patientDni
+    let effectivePatientCpf: unknown = patientCpf
+    let effectivePatientPhone: unknown = patientPhone
+    let effectivePatientName: unknown = patientName
+    let effectivePatientGenderCode: unknown = patientGenderCode
+
+    let context: Awaited<ReturnType<typeof resolvePatientContext>> = null
+    if (wantsSessionIdentity) {
+      context = await resolvePatientContext(request, locals)
+      if (!context) {
+        return unauthorized('authenticated_patient_session_required')
+      }
+      if (!context.careCountry) {
+        return conflict('Selecciona tu país de atención en el portal del paciente antes de continuar')
+      }
+      if (careCountry !== context.careCountry) {
+        return forbidden('patient_inactive_or_country_mismatch')
+      }
+
+      const sessionAdmin = supabase as unknown as SupabaseClient
+      const [patientRowRes, profileRowRes, latestDispatchRes] = await Promise.all([
+        sessionAdmin
+          .from('patients')
+          .select('dni,gender,official_full_name,official_first_name,official_last_name')
+          .eq('id', context.patientId)
+          .maybeSingle(),
+        sessionAdmin
+          .from('profiles')
+          .select('first_name,last_name,phone')
+          .eq('user_id', context.userId)
+          .maybeSingle(),
+        sessionAdmin
+          .from('pharmacy_dispatch_requests')
+          .select('patient_dni,patient_cpf,patient_phone,patient_name')
+          .eq('patient_id', context.patientId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ])
+
+      const patientRow = patientRowRes.data as {
+        dni?: string | null
+        gender?: string | null
+        official_full_name?: string | null
+        official_first_name?: string | null
+        official_last_name?: string | null
+      } | null
+      const profileRow = profileRowRes.data as {
+        first_name?: string | null
+        last_name?: string | null
+        phone?: string | null
+      } | null
+      const latestRow = latestDispatchRes.data as {
+        patient_dni?: string | null
+        patient_cpf?: string | null
+        patient_phone?: string | null
+        patient_name?: string | null
+      } | null
+
+      if (!effectivePatientCpf && !effectivePatientDni) {
+        if (latestRow?.patient_cpf) effectivePatientCpf = latestRow.patient_cpf
+        else if (patientRow?.dni) effectivePatientDni = patientRow.dni
+        else if (latestRow?.patient_dni) effectivePatientDni = latestRow.patient_dni
+      }
+      if (!effectivePatientPhone) {
+        effectivePatientPhone = profileRow?.phone?.trim() || latestRow?.patient_phone?.trim() || ''
+      }
+      if (!effectivePatientName) {
+        const profileName = [profileRow?.first_name, profileRow?.last_name]
+          .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+          .join(' ')
+          .trim()
+        const officialName =
+          patientRow?.official_full_name?.trim() ||
+          [patientRow?.official_first_name, patientRow?.official_last_name]
+            .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+            .join(' ')
+            .trim()
+        effectivePatientName = profileName || officialName || latestRow?.patient_name?.trim() || 'Paciente AutaMedica'
+      }
+      if (!effectivePatientGenderCode && typeof patientRow?.gender === 'string') {
+        const g = patientRow.gender.trim().toLowerCase()
+        if (g === 'female' || g === 'f') effectivePatientGenderCode = 'F'
+        else if (g === 'male' || g === 'm') effectivePatientGenderCode = 'M'
+        else if (g === 'other' || g === 'x') effectivePatientGenderCode = 'X'
+      }
+    }
+
+    let sanitizedDni: string | null = null
+    let sanitizedCpf: string | null = null
+    const clientProvidedDocument = Boolean(patientDni || patientCpf)
+    if (wantsSessionIdentity && !effectivePatientDni && !effectivePatientCpf) {
+      sanitizedDni = null
+      sanitizedCpf = null
+    } else {
+      const document = resolveDispatchDocument(effectivePatientDni, effectivePatientCpf)
+      if (document.ok === false) {
+        if (wantsSessionIdentity && !clientProvidedDocument) {
+          sanitizedDni = null
+          sanitizedCpf = null
+        } else {
+          return badRequest(document.message)
+        }
+      } else {
+        sanitizedDni = document.dni
+        sanitizedCpf = document.cpf
+      }
+    }
     // RENAPER enrichment only applies when an Argentine DNI is actually provided.
     const requiresRenaperSex = careCountry === 'AR' && sanitizedDni !== null
-    const sanitizedGenderCode = requiresRenaperSex && ['F', 'M', 'X'].includes(patientGenderCode) ? patientGenderCode as 'F' | 'M' | 'X' : null
+    const sanitizedGenderCode = requiresRenaperSex && ['F', 'M', 'X'].includes(String(effectivePatientGenderCode ?? ''))
+      ? effectivePatientGenderCode as 'F' | 'M' | 'X'
+      : null
 
-    if (!patientPhone || typeof patientPhone !== 'string') {
+    let sanitizedPhone = ''
+    if (typeof effectivePatientPhone === 'string' && effectivePatientPhone.trim()) {
+      sanitizedPhone = effectivePatientPhone.trim().replace(/[^\d+()-\s]/g, '')
+      if (!wantsSessionIdentity && (sanitizedPhone.replace(/\D/g, '').length < 6 || sanitizedPhone.length > 30)) {
+        return badRequest('Teléfono celular inválido')
+      }
+      if (sanitizedPhone.length > 30) sanitizedPhone = sanitizedPhone.slice(0, 30)
+    } else if (!wantsSessionIdentity) {
       return badRequest('Teléfono celular requerido')
     }
-    const sanitizedPhone = patientPhone.trim().replace(/[^\d+()-\s]/g, '')
-    if (sanitizedPhone.replace(/\D/g, '').length < 6 || sanitizedPhone.length > 30) {
-      return badRequest('Teléfono celular inválido')
-    }
 
-    const sanitizedName = typeof patientName === 'string' && patientName.trim()
-      ? patientName.trim().slice(0, 120)
-      : null
+    const sanitizedName = typeof effectivePatientName === 'string' && effectivePatientName.trim()
+      ? effectivePatientName.trim().slice(0, 120)
+      : (wantsSessionIdentity ? 'Paciente AutaMedica' : null)
 
     const sanitizedSymptoms = typeof symptomSummary === 'string' && symptomSummary.trim()
       ? symptomSummary.trim().slice(0, 500)
@@ -123,8 +255,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const selectedTier: DispatchTierCategory = (typeof tier === 'string' && VALID_TIERS.includes(tier as DispatchTierCategory))
       ? (tier as DispatchTierCategory)
       : 'general'
-
-    const supabase = createAstroAdminClient(locals.runtime?.env)
 
     if (typeof qrToken === 'string') {
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(qrToken.toLowerCase()))
@@ -152,24 +282,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
       referralSourceCode = qr.source_code
     }
 
-    // Native Android bearer must be verified by Supabase Auth, never parsed
-    // without signature checks. Malformed or expired bearer cannot become a
-    // new anonymous guest record by silently falling back.
-    const authorization = request.headers.get('authorization')?.trim() ?? ''
-    let mobileUserId: string | null = null
-    if (authorization) {
-      const match = /^Bearer\s+([A-Za-z0-9._-]+)$/i.exec(authorization)
-      if (!match) return unauthorized('invalid_mobile_session')
-      const { data: bearerIdentity, error: bearerError } = await supabase.auth.getUser(match[1])
-      if (bearerError || !bearerIdentity.user) return unauthorized('invalid_mobile_session')
-      mobileUserId = bearerIdentity.user.id
-    }
-    const sessionUser = (locals as { user?: { id: string } }).user ?? locals.session?.user
-    if (sessionUser?.id && mobileUserId && sessionUser.id !== mobileUserId) {
-      return forbidden('mobile_session_conflicts_with_cookie_session')
-    }
-    const requestedByUserId = mobileUserId || sessionUser?.id || null
-
     // The web guest and browser intake must explicitly accept telemedicine.
     // Legacy native clients keep their existing LGPD flow until their UI is updated;
     // never fabricate telemedicine consent evidence for those requests.
@@ -182,7 +294,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // A plain pharmacyId URL parameter is display-only. It cannot attribute
     // the dispatch; only the server-resolved acrylic QR above can do so.
 
-    const context = await resolvePatientContext(request, locals)
+    if (!wantsSessionIdentity) {
+      context = await resolvePatientContext(request, locals)
+    }
     // Authenticated patients use their persisted jurisdiction and patient link.
     // Pharmacy QR visitors remain first-class guests with explicit country and validated identity/contact.
     if (requestedByUserId && !context) {
@@ -269,10 +383,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // An authenticated browser may arrive from another shortcut or device
     // without the original recovery token. Detect an ongoing request within
     // the same window as recover-queue, without returning its data or tokens.
-    if (context && sessionUser?.id && !mobileUserId) {
-      const { data: active, error: lookupError } = await supabase
+    // When the authenticated session flow explicitly requests session-backed
+    // entry (`useSessionIdentity`), reconcile and resume the active request
+    // idempotently so reloads and double-clicks never duplicate reservations
+    // or wallet debits.
+    if (context && (sessionUser?.id || wantsSessionIdentity) && !mobileUserId) {
+      const activeAdmin = supabase as unknown as SupabaseClient
+      const { data: activeRaw, error: lookupError } = await activeAdmin
         .from('pharmacy_dispatch_requests')
-        .select('id')
+        .select('id,status,care_country,cloudflare_room_id,search_started_at,payment_funding_source,credit_id,patient_name,patient_dni,patient_cpf,patient_phone,tier_requested,symptom_summary,created_at,assigned_doctor_id,previous_doctor_id,kiosk_id,pharmacy_id,matched_at,call_started_at,call_ended_at')
         .eq('requested_by_user_id', context.userId)
         .eq('patient_id', context.patientId)
         .eq('care_country', context.careCountry)
@@ -281,7 +400,149 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .limit(1)
         .maybeSingle()
       if (lookupError) return serviceUnavailable('pharmacy_dispatch_lookup_unavailable')
-      if (active) return conflict('pharmacy_dispatch_already_active')
+      const active = activeRaw as {
+        id: string
+        status: string
+        care_country: string | null
+        cloudflare_room_id: string
+        search_started_at: string | null
+        payment_funding_source?: string | null
+        credit_id?: string | null
+        patient_name?: string | null
+        patient_dni?: string | null
+        patient_cpf?: string | null
+        patient_phone?: string | null
+      } | null
+      if (active) {
+        if (!wantsSessionIdentity) {
+          return conflict('pharmacy_dispatch_already_active')
+        }
+
+        const adminClient = activeAdmin
+        const { data: activePayment } = await adminClient
+          .from('pharmacy_dispatch_payments')
+          .select('id,status,provider,amount_minor,wallet_credit_cents,external_amount_minor')
+          .eq('dispatch_request_id', active.id)
+          .maybeSingle()
+
+        let resumedRequest: Record<string, unknown> = { ...active }
+        let resumedFundedByCredit =
+          active.payment_funding_source === 'consultation_credit' ||
+          active.payment_funding_source === 'patient_wallet' ||
+          Boolean(active.credit_id) ||
+          (activePayment?.status === 'approved' && activePayment?.provider === 'autamedica_wallet')
+        let resumedFundingSource: string | null = active.payment_funding_source ?? (
+          activePayment?.status === 'approved' && activePayment?.provider === 'autamedica_wallet'
+            ? 'patient_wallet'
+            : null
+        )
+        let resumedCreditId: string | null = active.credit_id ?? null
+        let resumedWalletAppliedCents = Number(activePayment?.wallet_credit_cents ?? 0)
+        let resumedExternalAmountCents =
+          resumedFundedByCredit || activePayment?.status === 'approved'
+            ? 0
+            : typeof activePayment?.external_amount_minor === 'number'
+              ? Number(activePayment.external_amount_minor)
+              : Number(countryPricing.consultation_price_minor)
+        let resumedRemainingWalletCents: number | null = null
+
+        if (
+          active.status === 'pending_payment'
+          && !resumedFundedByCredit
+          && activePayment?.status !== 'approved'
+        ) {
+          const reconciledCredit = await consultationCreditsService.reconcileDispatchCredit(
+            adminClient,
+            {
+              id: active.id,
+              patient_id: context.patientId,
+              care_country: (context.careCountry ?? careCountry) as 'AR' | 'BR',
+              status: active.status,
+              payment_funding_source: active.payment_funding_source ?? null,
+              credit_id: active.credit_id ?? null,
+              authenticatedOwner: true,
+            },
+            Boolean(activePayment),
+          ).catch(() => ({ fundedByCredit: false, creditId: null }))
+
+          if (reconciledCredit.fundedByCredit && reconciledCredit.creditId) {
+            resumedFundedByCredit = true
+            resumedFundingSource = 'consultation_credit'
+            resumedCreditId = reconciledCredit.creditId
+            resumedWalletAppliedCents = 0
+            resumedExternalAmountCents = 0
+            resumedRequest = {
+              ...resumedRequest,
+              status: 'searching',
+              search_started_at: active.search_started_at ?? dispatchStartedAt,
+              payment_funding_source: 'consultation_credit',
+              credit_id: reconciledCredit.creditId,
+            }
+          } else if (!activePayment || ['rejected', 'cancelled', 'failed'].includes(String(activePayment.status))) {
+            const activeQuote = await mixedWalletService.quotePayment(adminClient, {
+              patientId: context.patientId,
+              totalAmountCents: Number(countryPricing.consultation_price_minor),
+              currency: countryPricing.currency as 'ARS' | 'BRL',
+              paymentDomain: 'pharmacy_dispatch',
+              targetId: active.id,
+            }).catch(() => null)
+
+            if (activeQuote?.ok && activeQuote.mode === 'wallet_full') {
+              const fullPay = await mixedWalletService.payDispatchWithWallet(adminClient, {
+                dispatchRequestId: active.id,
+                patientId: context.patientId,
+                idempotencyKey: `patient_wallet_dispatch_payment:${active.id}`,
+              }).catch(() => null)
+
+              if (fullPay?.success && fullPay.dispatchPaymentId) {
+                resumedFundedByCredit = true
+                resumedFundingSource = 'patient_wallet'
+                resumedWalletAppliedCents = Number(countryPricing.consultation_price_minor)
+                resumedExternalAmountCents = 0
+                resumedRemainingWalletCents = fullPay.newAvailableCreditCents
+                resumedRequest = {
+                  ...resumedRequest,
+                  status: 'searching',
+                  search_started_at: active.search_started_at ?? dispatchStartedAt,
+                  payment_funding_source: 'patient_wallet',
+                }
+              }
+            } else if (activeQuote?.ok && activeQuote.mode === 'mixed' && activeQuote.walletAppliedCents > 0) {
+              resumedFundingSource = 'mixed_wallet_mercadopago'
+              resumedWalletAppliedCents = activeQuote.walletAppliedCents
+              resumedExternalAmountCents = activeQuote.externalAmountCents
+              resumedRemainingWalletCents = activeQuote.remainingWalletCents
+            }
+          }
+        }
+
+        const resumedRoomId = active.cloudflare_room_id
+        const resumedAccessToken = await signGuestToken(
+          {
+            callId: active.id,
+            roomId: resumedRoomId,
+            guestName: (active.patient_name?.trim() || sanitizedName || 'Paciente AutaMedica').trim(),
+          },
+          secret,
+        )
+
+        return jsonOk({
+          request: resumedRequest,
+          cloudflare_room_id: resumedRoomId,
+          accessToken: resumedAccessToken,
+          fundedByCredit: resumedFundedByCredit,
+          fundingSource: resumedFundingSource,
+          creditId: resumedCreditId,
+          paymentApproved:
+            resumedFundedByCredit ||
+            activePayment?.status === 'approved' ||
+            ['searching', 'matched', 'in_call'].includes(String(resumedRequest.status)),
+          walletAppliedCents: resumedWalletAppliedCents,
+          externalAmountCents: resumedExternalAmountCents,
+          remainingWalletCents: resumedRemainingWalletCents,
+          idempotentResume: true,
+        })
+      }
     }
     const insertPayload = {
       care_country: context?.careCountry ?? careCountry,
@@ -410,23 +671,32 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     let finalRequest: typeof data & {
-      payment_funding_source?: 'direct_payment' | 'consultation_credit'
+      payment_funding_source?: 'direct_payment' | 'consultation_credit' | 'patient_wallet' | 'mixed_wallet_mercadopago'
       credit_id?: string | null
     } = data
     let fundedByCredit = false
+    let fundingSource: 'direct_payment' | 'consultation_credit' | 'patient_wallet' | 'mixed_wallet_mercadopago' = 'direct_payment'
     let creditId: string | null = null
+    let walletAppliedCents = 0
+    let externalAmountCents = Number(countryPricing.consultation_price_minor ?? 0)
+    let remainingWalletCents: number | null = null
 
-    // If the authenticated patient holds an available consultation credit for
-    // this country, reserve it atomically and enter searching via the Gen-2 engine.
-    // Any concurrent race or missing credit fails closed into pending_payment.
+    // If the authenticated patient holds an available consultation credit or
+    // sufficient patient_wallet balance for this country, apply it atomically
+    // and enter searching via the Gen-2 engine without double-charging.
+    // Partial wallet balance keeps pending_payment and reports exact difference.
     if (
       context?.patientId
       && countryPricing.require_payment_before_dispatch
       && insertPayload.status === 'pending_payment'
     ) {
+      const adminClient = supabase as unknown as SupabaseClient
+      const priceMinor = Number(countryPricing.consultation_price_minor)
+      const billingCurrency = countryPricing.currency as 'ARS' | 'BRL'
+
       try {
         const reservation = await consultationCreditsService.reserveForDispatch(
-          supabase as unknown as SupabaseClient,
+          adminClient,
           {
             patientId: context.patientId,
             dispatchRequestId: data.id,
@@ -435,7 +705,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
         )
         if (reservation.reserved && reservation.creditId) {
           fundedByCredit = true
+          fundingSource = 'consultation_credit'
           creditId = reservation.creditId
+          externalAmountCents = 0
           finalRequest = {
             ...data,
             status: 'searching' as const,
@@ -450,6 +722,48 @@ export const POST: APIRoute = async ({ request, locals }) => {
           reason: creditError instanceof Error ? creditError.message : 'unknown',
         })
       }
+
+      if (!fundedByCredit && priceMinor > 0) {
+        try {
+          const walletQuote = await mixedWalletService.quotePayment(adminClient, {
+            patientId: context.patientId,
+            totalAmountCents: priceMinor,
+            currency: billingCurrency,
+            paymentDomain: 'pharmacy_dispatch',
+            targetId: data.id,
+          })
+          if (walletQuote.ok && walletQuote.mode === 'wallet_full') {
+            const fullPay = await mixedWalletService.payDispatchWithWallet(adminClient, {
+              dispatchRequestId: data.id,
+              patientId: context.patientId,
+              idempotencyKey: `patient_wallet_dispatch_payment:${data.id}`,
+            })
+            if (fullPay.success && fullPay.dispatchPaymentId) {
+              fundedByCredit = true
+              fundingSource = 'patient_wallet'
+              walletAppliedCents = priceMinor
+              externalAmountCents = 0
+              remainingWalletCents = fullPay.newAvailableCreditCents
+              finalRequest = {
+                ...data,
+                status: 'searching' as const,
+                search_started_at: data.search_started_at ?? dispatchStartedAt,
+                payment_funding_source: 'patient_wallet',
+              }
+            }
+          } else if (walletQuote.ok && walletQuote.mode === 'mixed' && walletQuote.walletAppliedCents > 0) {
+            fundingSource = 'mixed_wallet_mercadopago'
+            walletAppliedCents = walletQuote.walletAppliedCents
+            externalAmountCents = walletQuote.externalAmountCents
+            remainingWalletCents = walletQuote.remainingWalletCents
+          }
+        } catch (walletError) {
+          logger.warn('[api/pharmacy/dispatch/request] wallet_settlement_fallback_to_payment', {
+            requestId: data.id,
+            reason: walletError instanceof Error ? walletError.message : 'unknown',
+          })
+        }
+      }
     }
 
     return jsonOk({
@@ -458,7 +772,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
       accessToken,
       recoveryToken,
       fundedByCredit,
+      fundingSource,
       creditId,
+      walletAppliedCents,
+      externalAmountCents,
+      remainingWalletCents,
     })
   } catch (error) {
     // Keep clinical payloads out of logs while preserving a safe stack hint

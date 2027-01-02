@@ -15,6 +15,7 @@ import { getClientI18n, type Locale } from '@/i18n/index'
 import type { PharmacyPricing } from '@/lib/pharmacy/intake-config'
 import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 import type { DispatchRequest } from '@/lib/pharmacy/pharmacy-on-demand.service'
+import type { PatientPharmacySessionCreditState } from '@/lib/pharmacy/patient-credit-recognition'
 import {
   parsePharmacyQueueStatus,
   type PharmacyQueueStatus,
@@ -43,6 +44,8 @@ interface PharmacyExpressConsultationProps {
   pharmacyPaymentsEnabled?: boolean
   pricingByCountry?: PharmacyPricing
   availableCreditsCount?: number
+  isAuthenticatedPatient?: boolean
+  initialSessionCreditState?: PatientPharmacySessionCreditState | null
 }
 
 type Step = 'FORM' | 'WAITING' | 'CALL' | 'ENDED' | 'CANCELLED'
@@ -105,6 +108,8 @@ function PharmacyExpressConsultationContent({
   pharmacyPaymentsEnabled = false,
   pricingByCountry = {},
   availableCreditsCount = 0,
+  isAuthenticatedPatient = false,
+  initialSessionCreditState = null,
 }: PharmacyExpressConsultationProps) {
   const dniInputId = useId()
   const nameInputId = useId()
@@ -115,11 +120,11 @@ function PharmacyExpressConsultationContent({
 
   const [step, setStep] = useState<Step>('FORM')
   const [formData, setFormData] = useState({
-    careCountry: (initialCareCountry ?? '') as '' | 'AR' | 'BR',
-    dni: initialDni,
-    genderCode: '' as '' | 'F' | 'M' | 'X',
-    name: '',
-    phone: '',
+    careCountry: (initialCareCountry ?? initialSessionCreditState?.careCountry ?? '') as '' | 'AR' | 'BR',
+    dni: initialDni || initialSessionCreditState?.prefill.dni || '',
+    genderCode: (initialSessionCreditState?.prefill.genderCode ?? '') as '' | 'F' | 'M' | 'X',
+    name: initialSessionCreditState?.prefill.name || '',
+    phone: initialSessionCreditState?.prefill.phone || '',
     reason: '',
   })
   const [reasonCategory, setReasonCategory] = useState<'pain' | 'prescription' | 'other' | ''>('')
@@ -143,7 +148,18 @@ function PharmacyExpressConsultationContent({
   const [isCallMediaConnected, setIsCallMediaConnected] = useState(false)
   const [countryPaymentApproved, setCountryPaymentApproved] = useState(false)
   const [fundedByCredit, setFundedByCredit] = useState(false)
-  const [availableCredits, setAvailableCredits] = useState(availableCreditsCount)
+  const [availableCredits, setAvailableCredits] = useState(
+    initialSessionCreditState?.availableConsultationCredits ?? availableCreditsCount,
+  )
+  const [sessionCreditState, setSessionCreditState] = useState<PatientPharmacySessionCreditState | null>(
+    initialSessionCreditState,
+  )
+  const [authenticatedFromBrowser, setAuthenticatedFromBrowser] = useState(
+    isAuthenticatedPatient || initialSessionCreditState?.authenticated === true,
+  )
+  const [sessionCreditChecking, setSessionCreditChecking] = useState(false)
+  const [sessionCreditError, setSessionCreditError] = useState(false)
+  const [sessionCreditRefreshKey, setSessionCreditRefreshKey] = useState(0)
   const [onDutyDoctorCount, setOnDutyDoctorCount] = useState<number | null>(null)
   const [availabilityChecked, setAvailabilityChecked] = useState(false)
   const [availabilityLoading, setAvailabilityLoading] = useState(false)
@@ -157,37 +173,122 @@ function PharmacyExpressConsultationContent({
   const recoveryInProgress = useRef(false)
   const lastRecoveryAttemptAt = useRef(0)
   const autoRecoveryPromptHandled = useRef(false)
+  const serverActiveResumeApplied = useRef(false)
 
-  // Check available consultation credits only for authenticated browser sessions.
+  const isAuthenticated = authenticatedFromBrowser || sessionCreditState?.authenticated === true
+
+  const applyServerActiveRequest = useCallback((state: PatientPharmacySessionCreditState) => {
+    const activeReq = state.activeRequest
+    if (!activeReq || serverActiveResumeApplied.current) return
+    const shouldResume =
+      activeReq.paymentApproved ||
+      activeReq.fundedByCredit ||
+      activeReq.status === 'searching' ||
+      activeReq.status === 'matched' ||
+      activeReq.status === 'in_call' ||
+      (recoverPaidReturn && activeReq.status === 'pending_payment')
+    if (!shouldResume) return
+
+    serverActiveResumeApplied.current = true
+    setRequestId(activeReq.requestId)
+    setAccessToken(activeReq.accessToken)
+    setCallRoomId(activeReq.cloudflareRoomId)
+    setActiveRequestStatus(activeReq.status as DispatchRequest['status'])
+    setFundedByCredit(activeReq.fundedByCredit)
+    setCountryPaymentApproved(activeReq.paymentApproved || activeReq.fundedByCredit)
+    setWaitingStartedAt(activeReq.searchStartedAt ? Date.parse(activeReq.searchStartedAt) : Date.now())
+    setQueueStatus(null)
+    setQueueStatusLoaded(false)
+    setQueueStatusError(false)
+    setFormData((current) => ({
+      ...current,
+      careCountry: current.careCountry || state.careCountry,
+      dni: current.dni || state.prefill.dni,
+      name: current.name || state.prefill.name,
+      phone: current.phone || state.prefill.phone,
+      genderCode: current.genderCode || state.prefill.genderCode,
+    }))
+    setStep(activeReq.status === 'in_call' || activeReq.status === 'matched' ? 'CALL' : 'WAITING')
+  }, [recoverPaidReturn])
+
+  // If SSR provided an active paid/funded request, hydrate directly without duplicating entry.
   useEffect(() => {
-    if (step !== 'FORM' || !formData.careCountry) return
+    if (!initialSessionCreditState || !sessionRestoreFinished || requestId || step !== 'FORM') return
+    applyServerActiveRequest(initialSessionCreditState)
+  }, [initialSessionCreditState, sessionRestoreFinished, requestId, step, applyServerActiveRequest])
+
+  // Single server source of truth for authenticated browser sessions:
+  // session -> patient -> wallet + consultation credits + active dispatch + profile identity.
+  useEffect(() => {
+    if (step !== 'FORM') return
+    if (initialSessionCreditState && sessionCreditRefreshKey === 0) return
+
     let active = true
-    const loadCredits = async () => {
+    const loadSessionCreditState = async () => {
+      let detectedAuth = isAuthenticatedPatient
       try {
         const client = getBrowserSupabaseClient() as unknown as {
           auth?: { getUser?: () => Promise<{ data?: { user?: { id?: string } | null } }> }
         }
-        if (typeof client?.auth?.getUser !== 'function') return
-        const { data } = await client.auth.getUser()
-        if (!active || !data?.user?.id) return
-        const overview = await fetchApi<{
-          summary?: { availableByCountry?: { AR?: number; BR?: number }; availableCount?: number }
-        }>('/api/patients/payments')
-        if (!active || !overview?.summary) return
-        const countryCount = formData.careCountry === 'AR' || formData.careCountry === 'BR'
-          ? (overview.summary.availableByCountry?.[formData.careCountry] ?? overview.summary.availableCount ?? 0)
-          : (overview.summary.availableCount ?? 0)
-        setAvailableCredits(Math.max(0, Number(countryCount) || 0))
+        const hasBrowserAuth = typeof client?.auth?.getUser === 'function'
+        if (!isAuthenticatedPatient && !hasBrowserAuth) return
+
+        setSessionCreditChecking(true)
+        setSessionCreditError(false)
+
+        if (hasBrowserAuth) {
+          try {
+            const { data } = await client.auth!.getUser!()
+            if (!active) return
+            if (data?.user?.id) {
+              detectedAuth = true
+              setAuthenticatedFromBrowser(true)
+            }
+          } catch {
+            // Cookie-backed server sessions still resolve via /api/pharmacy/dispatch/session-state.
+          }
+        }
+
+        const state = await fetchApi<PatientPharmacySessionCreditState | { authenticated: false }>(
+          '/api/pharmacy/dispatch/session-state',
+        )
+        if (!active) return
+        if (!state || state.authenticated !== true) {
+          setAuthenticatedFromBrowser(false)
+          setSessionCreditState(null)
+          return
+        }
+
+        setSessionCreditState(state)
+        setAuthenticatedFromBrowser(true)
+        setAvailableCredits(Math.max(0, Number(state.availableConsultationCredits) || 0))
+        setFormData((current) => ({
+          ...current,
+          careCountry: current.careCountry || state.careCountry,
+          dni: current.dni || state.prefill.dni,
+          name: current.name || state.prefill.name,
+          phone: current.phone || state.prefill.phone,
+          genderCode: current.genderCode || state.prefill.genderCode,
+        }))
+        if (!requestId) {
+          applyServerActiveRequest(state)
+        }
       } catch {
-        // Non-blocking: guests and offline sessions keep standard flow.
+        if (active && detectedAuth) {
+          setSessionCreditError(true)
+        }
+      } finally {
+        if (active) setSessionCreditChecking(false)
       }
     }
-    void loadCredits()
+
+    void loadSessionCreditState()
     return () => { active = false }
-  }, [step, formData.careCountry])
+  }, [step, initialSessionCreditState, isAuthenticatedPatient, sessionCreditRefreshKey, requestId, applyServerActiveRequest])
 
   useEffect(() => {
     if (!recoverPaidReturn || !sessionRestoreFinished || autoRecoveryPromptHandled.current) return
+    if (isAuthenticated || sessionCreditChecking) return
     if (requestId !== null || step !== 'FORM') {
       autoRecoveryPromptHandled.current = true
       return
@@ -196,7 +297,7 @@ function PharmacyExpressConsultationContent({
     autoRecoveryPromptHandled.current = true
     setRecoveryError(null)
     setRecoveryModalOpen(true)
-  }, [recoverPaidReturn, sessionRestoreFinished, step, requestId, formData.careCountry])
+  }, [recoverPaidReturn, sessionRestoreFinished, isAuthenticated, sessionCreditChecking, step, requestId, formData.careCountry])
 
   useEffect(() => {
     let active = true
@@ -228,7 +329,11 @@ function PharmacyExpressConsultationContent({
         setQueueStatusLoaded(false)
         setQueueStatusError(false)
         setWaitingStartedAt(restored.request.search_started_at ? Date.parse(restored.request.search_started_at) : null)
-        const restoredByCredit = saved.fundedByCredit === true || restored.request.payment_funding_source === 'consultation_credit' || Boolean(restored.request.credit_id)
+        const restoredByCredit =
+          saved.fundedByCredit === true ||
+          restored.request.payment_funding_source === 'consultation_credit' ||
+          restored.request.payment_funding_source === 'patient_wallet' ||
+          Boolean(restored.request.credit_id)
         setFundedByCredit(restoredByCredit)
         setCountryPaymentApproved(restoredByCredit || saved.paymentApproved === true || restored.request.status !== 'pending_payment')
         if (restored.request.status === 'expired') setWaitingSeconds(15 * 60)
@@ -259,7 +364,39 @@ function PharmacyExpressConsultationContent({
   const pricing = formData.careCountry ? pricingByCountry[formData.careCountry] : undefined
   const currentPricing = pricing?.currency === expectedCurrency ? pricing : undefined
   const requiresCountryPayment = currentPricing?.require_payment_before_dispatch === true
-  const amountLabel = currentPricing ? new Intl.NumberFormat(isPtUi ? 'pt-BR' : 'es-AR', { style: 'currency', currencyDisplay: 'code', currency: currentPricing.currency }).format(currentPricing.consultation_price_minor / 100) : null
+  const formatCurrencyMinor = useCallback(
+    (minor: number, currency: 'ARS' | 'BRL') =>
+      new Intl.NumberFormat(isPtUi ? 'pt-BR' : 'es-AR', {
+        style: 'currency',
+        currencyDisplay: 'code',
+        currency,
+      }).format(minor / 100),
+    [isPtUi],
+  )
+  const amountLabel = currentPricing ? formatCurrencyMinor(currentPricing.consultation_price_minor, currentPricing.currency) : null
+  const effectiveCoverage = sessionCreditState?.coverage ?? (isAuthenticated && availableCredits > 0 ? 'consultation_credit_full' : 'none')
+  const hasFullCoverage = isAuthenticated && (
+    effectiveCoverage === 'active_paid_request' ||
+    effectiveCoverage === 'consultation_credit_full' ||
+    effectiveCoverage === 'wallet_full'
+  )
+  const hasPartialCoverage = isAuthenticated &&
+    effectiveCoverage === 'wallet_partial' &&
+    (sessionCreditState?.coveredAmountMinor ?? 0) > 0 &&
+    (sessionCreditState?.remainingToPayMinor ?? 0) > 0
+  const hasRecognizedCredit = hasFullCoverage || hasPartialCoverage
+  const effectiveCurrency: 'ARS' | 'BRL' = sessionCreditState?.currency ?? currentPricing?.currency ?? expectedCurrency
+  const coveredAmountLabel = formatCurrencyMinor(
+    sessionCreditState?.coveredAmountMinor ?? (hasFullCoverage ? (currentPricing?.consultation_price_minor ?? 0) : 0),
+    effectiveCurrency,
+  )
+  const remainingToPayMinor = sessionCreditState?.remainingToPayMinor ?? (hasFullCoverage ? 0 : (currentPricing?.consultation_price_minor ?? 0))
+  const remainingToPayLabel = formatCurrencyMinor(remainingToPayMinor, effectiveCurrency)
+  const remainingWalletLabel = formatCurrencyMinor(sessionCreditState?.remainingWalletMinor ?? 0, effectiveCurrency)
+  const zeroAmountLabel = formatCurrencyMinor(0, effectiveCurrency)
+  const noDoctorsNow = requiresAvailabilityPreflight && Boolean(formData.careCountry) && availabilityChecked && onDutyDoctorCount !== null && onDutyDoctorCount < 1
+  const canEnterRecognizedQueueWithoutDoctors = hasFullCoverage && noDoctorsNow
+  const skipManualIdentityFields = hasFullCoverage
   const baseCopy = isPtUi ? COPY.BR : COPY.AR
   const countryInPhrase = formData.careCountry === 'AR'
     ? (isPtUi ? 'na Argentina' : 'en Argentina')
@@ -388,7 +525,11 @@ function PharmacyExpressConsultationContent({
       }
       if (Array.isArray(data.documents)) setDocuments(data.documents)
       if (req.search_started_at) setWaitingStartedAt(Date.parse(req.search_started_at))
-      if (req.payment_funding_source === 'consultation_credit' || Boolean(req.credit_id)) {
+      if (
+        req.payment_funding_source === 'consultation_credit' ||
+        req.payment_funding_source === 'patient_wallet' ||
+        Boolean(req.credit_id)
+      ) {
         setFundedByCredit(true)
         setCountryPaymentApproved(true)
       }
@@ -583,7 +724,12 @@ function PharmacyExpressConsultationContent({
       setFormError(copy.availabilityUnavailable)
       return
     }
-    if (requiresAvailabilityPreflight && onDutyDoctorCount !== null && onDutyDoctorCount < 1) {
+    if (
+      requiresAvailabilityPreflight &&
+      onDutyDoctorCount !== null &&
+      onDutyDoctorCount < 1 &&
+      !canEnterRecognizedQueueWithoutDoctors
+    ) {
       setFormError(copy.noDoctorsAvailable)
       return
     }
@@ -598,27 +744,35 @@ function PharmacyExpressConsultationContent({
       return
     }
     const documentNumber = formData.dni.replace(/\D/g, '')
-    if (isCpf ? !validCpf(documentNumber) : documentNumber.length < 5 || documentNumber.length > 10) {
-      setFormError(isPtUi ? 'Informe um DNI ou CPF válido.' : 'Ingresá un DNI o CPF válido.')
-      return
-    }
-    if (!formData.name.trim() || formData.name.trim().length < 3) {
-      setFormError(isPtUi ? 'Digite seu nome completo.' : 'Ingresá tu nombre y apellido completos.')
-      return
-    }
-    if (!formData.phone.trim() || formData.phone.trim().length < 6) {
-      setFormError(isPtUi ? 'Digite um telefone ou WhatsApp válido.' : 'Ingresá un teléfono o WhatsApp válido.')
-      return
-    }
-    if (!reasonCategory && !formData.reason.trim()) {
-      setFormError(isPtUi ? 'Informe o motivo da consulta.' : 'Indicá el motivo de consulta.')
-      return
+    if (!skipManualIdentityFields) {
+      if (isCpf ? !validCpf(documentNumber) : documentNumber.length < 5 || documentNumber.length > 10) {
+        setFormError(isPtUi ? 'Informe um DNI ou CPF válido.' : 'Ingresá un DNI o CPF válido.')
+        return
+      }
+      if (!formData.name.trim() || formData.name.trim().length < 3) {
+        setFormError(isPtUi ? 'Digite seu nome completo.' : 'Ingresá tu nombre y apellido completos.')
+        return
+      }
+      if (!formData.phone.trim() || formData.phone.trim().length < 6) {
+        setFormError(isPtUi ? 'Digite um telefone ou WhatsApp válido.' : 'Ingresá un teléfono o WhatsApp válido.')
+        return
+      }
+      if (!reasonCategory && !formData.reason.trim()) {
+        setFormError(isPtUi ? 'Informe o motivo da consulta.' : 'Indicá el motivo de consulta.')
+        return
+      }
     }
 
     try {
       creatingRequest.current = true
       setSubmitting(true)
       setCountryPaymentApproved(false)
+
+      const effectiveReasonSummary =
+        reasonSummary ||
+        (skipManualIdentityFields
+          ? (isPtUi ? 'Consulta médica de plantão' : 'Consulta médica de guardia')
+          : '')
 
       // Consumir el motor Gen 2 (POST /api/pharmacy/dispatch/request)
       const res = await fetchApi<{
@@ -627,18 +781,24 @@ function PharmacyExpressConsultationContent({
         accessToken: string
         recoveryToken?: string
         fundedByCredit?: boolean
+        fundingSource?: string | null
         creditId?: string | null
+        paymentApproved?: boolean
+        idempotentResume?: boolean
       }>('/api/pharmacy/dispatch/request', {
         method: 'POST',
         body: {
           careCountry: formData.careCountry,
           currency: currentPricing.currency,
-          ...(isCpf ? { patientCpf: documentNumber } : { patientDni: documentNumber }),
+          ...(isAuthenticated ? { useSessionIdentity: true } : {}),
+          ...(documentNumber
+            ? (isCpf ? { patientCpf: documentNumber } : { patientDni: documentNumber })
+            : {}),
           ...(formData.careCountry === 'BR' ? { lgpdConsent: true, telemedicineConsent: true } : {}),
           ...(formData.careCountry === 'AR' && !isCpf && formData.genderCode ? { patientGenderCode: formData.genderCode } : {}),
-          patientName: formData.name.trim(),
-          patientPhone: formData.phone.trim(),
-          symptomSummary: reasonSummary,
+          ...(formData.name.trim() ? { patientName: formData.name.trim() } : {}),
+          ...(formData.phone.trim() ? { patientPhone: formData.phone.trim() } : {}),
+          symptomSummary: effectiveReasonSummary,
           pharmacyId: pharmacyId || undefined,
           referralCode: referralCode || undefined,
           qrToken: qrToken || undefined,
@@ -652,8 +812,15 @@ function PharmacyExpressConsultationContent({
       const roomId = res.cloudflare_room_id || res.request.cloudflare_room_id
       const usedCredit =
         res.fundedByCredit === true ||
+        res.fundingSource === 'consultation_credit' ||
+        res.fundingSource === 'patient_wallet' ||
         res.request.payment_funding_source === 'consultation_credit' ||
+        res.request.payment_funding_source === 'patient_wallet' ||
         Boolean(res.creditId || res.request.credit_id)
+      const isApproved =
+        usedCredit ||
+        res.paymentApproved === true ||
+        ['searching', 'matched', 'in_call'].includes(String(res.request.status))
 
       setRequestId(reqId)
       setAccessToken(token)
@@ -661,29 +828,36 @@ function PharmacyExpressConsultationContent({
       setCallRoomId(roomId)
       setActiveRequestStatus(res.request.status)
       setFundedByCredit(usedCredit)
-      if (usedCredit) {
+      if (isApproved) {
         setCountryPaymentApproved(true)
+      }
+      if (usedCredit && !res.idempotentResume) {
         setAvailableCredits((prev) => Math.max(0, prev - 1))
+      }
+      if (res.request.patient_name && !formData.name.trim()) {
+        setFormData((current) => ({ ...current, name: res.request.patient_name ?? current.name }))
       }
       setQueueStatus(null)
       setQueueStatusLoaded(false)
       setQueueStatusError(false)
-      setWaitingStartedAt(res.request.search_started_at ? Date.parse(res.request.search_started_at) : null)
-      const activeSession = {
-        requestId: reqId,
-        guestToken: token,
-        recoveryToken: res.recoveryToken ?? null,
-        country: formData.careCountry,
-        referralCode,
-        partnerName: referralPartnerName,
-        paymentApproved: usedCredit,
-        fundedByCredit: usedCredit,
-        savedAt: Date.now(),
+      setWaitingStartedAt(res.request.search_started_at ? Date.parse(res.request.search_started_at) : (isApproved ? Date.now() : null))
+      if (res.recoveryToken) {
+        const activeSession = {
+          requestId: reqId,
+          guestToken: token,
+          recoveryToken: res.recoveryToken,
+          country: formData.careCountry,
+          referralCode,
+          partnerName: referralPartnerName,
+          paymentApproved: isApproved,
+          fundedByCredit: usedCredit,
+          savedAt: Date.now(),
+        }
+        // A storage failure cannot be reported as a failed POST: the request already exists.
+        try { window.sessionStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession)) } catch { /* In-memory session */ }
+        try { window.localStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession)) } catch { /* Private browsing */ }
       }
-      setStep('WAITING')
-      // A storage failure cannot be reported as a failed POST: the request already exists.
-      try { window.sessionStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession)) } catch { /* In-memory session */ }
-      try { window.localStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession)) } catch { /* Private browsing */ }
+      setStep(res.request.status === 'in_call' || res.request.status === 'matched' ? 'CALL' : 'WAITING')
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
       if (message.includes('pharmacy_dispatch_already_active')) {
@@ -796,20 +970,22 @@ function PharmacyExpressConsultationContent({
               </div>
             )}
 
-            <div className="mb-4">
-              <button type="button" disabled={!sessionRestoreFinished || submitting} onClick={() => {
-                  if (!formData.careCountry) {
-                    setFormError(isPtUi ? 'Selecione o pa\u00EDs no formul\u00E1rio primeiro.' : 'Seleccion\u00E1 el pa\u00EDs en el formulario primero.')
-                    return
-                  }
-                  setRecoveryError(null)
-                  setRecoveryModalOpen(true)
-                }}
-                className="min-h-11 w-full rounded-xl border border-sky-400 bg-white px-4 py-2.5 text-sm font-semibold text-sky-700 hover:bg-sky-50">
-                {isPtUi ? 'J\u00E1 paguei \u00B7 Entrar na fila' : 'Ya pagu\u00E9 \u00B7 Entrar a la fila'}
-              </button>
-            </div>
-            {recoveryModalOpen && (
+            {!isAuthenticated && !sessionCreditChecking && (
+              <div className="mb-4">
+                <button type="button" disabled={!sessionRestoreFinished || submitting} onClick={() => {
+                    if (!formData.careCountry) {
+                      setFormError(isPtUi ? 'Selecione o pa\u00EDs no formul\u00E1rio primeiro.' : 'Seleccion\u00E1 el pa\u00EDs en el formulario primero.')
+                      return
+                    }
+                    setRecoveryError(null)
+                    setRecoveryModalOpen(true)
+                  }}
+                  className="min-h-11 w-full rounded-xl border border-sky-400 bg-white px-4 py-2.5 text-sm font-semibold text-sky-700 hover:bg-sky-50">
+                  {isPtUi ? 'J\u00E1 paguei \u00B7 Entrar na fila' : 'Ya pagu\u00E9 \u00B7 Entrar a la fila'}
+                </button>
+              </div>
+            )}
+            {!isAuthenticated && recoveryModalOpen && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true"
                 aria-label={isPtUi ? 'Recuperar fila' : 'Recuperar fila'}>
                 <form onSubmit={handleRecoverQueue} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl">
@@ -840,6 +1016,146 @@ function PharmacyExpressConsultationContent({
                 </form>
               </div>
             )}
+            {formData.careCountry && hasFullCoverage && (
+              <div
+                data-testid="pharmacy-accredited-credit-banner"
+                className="mb-4 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3.5 text-left text-xs text-slate-900"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center rounded-full bg-[#0EA5E9] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    {isPtUi ? 'Crédito aplicado' : 'Crédito aplicado'}
+                  </span>
+                  <span className="font-semibold text-[#0369A1]">
+                    {isPtUi ? 'Você já tem sua consulta coberta' : 'Ya tenés tu consulta cubierta'}
+                  </span>
+                </div>
+                <div className="mt-2.5 space-y-1 border-t border-sky-200/80 pt-2 text-slate-700">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{isPtUi ? 'Valor coberto' : 'Monto cubierto'}</span>
+                    <strong className="tabular-nums text-slate-900">{coveredAmountLabel}</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{isPtUi ? 'Total a pagar agora' : 'Total a pagar ahora'}</span>
+                    <strong className="tabular-nums text-[#0369A1]">{zeroAmountLabel}</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{isPtUi ? 'Saldo restante' : 'Saldo restante'}</span>
+                    <strong className="tabular-nums text-slate-900">
+                      {effectiveCoverage === 'consultation_credit_full' && availableCredits > 1
+                        ? (isPtUi
+                          ? `${availableCredits - 1} crédito${availableCredits - 1 === 1 ? '' : 's'} · ${remainingWalletLabel}`
+                          : `${availableCredits - 1} crédito${availableCredits - 1 === 1 ? '' : 's'} · ${remainingWalletLabel}`)
+                        : remainingWalletLabel}
+                    </strong>
+                  </div>
+                </div>
+                <p className="mt-2 leading-relaxed text-slate-700">
+                  {isPtUi
+                    ? 'Reconhecemos seu crédito na sua conta. Você entra direto na fila sem informar DNI/WhatsApp nem pagar novamente.'
+                    : 'Reconocimos tu crédito desde tu sesión. Entrás directo a la fila sin volver a pedir DNI ni WhatsApp.'}
+                </p>
+              </div>
+            )}
+            {formData.careCountry && hasPartialCoverage && (
+              <div
+                data-testid="pharmacy-partial-credit-banner"
+                className="mb-4 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3.5 text-left text-xs text-slate-900"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center rounded-full bg-[#0EA5E9] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    {isPtUi ? 'Crédito parcial aplicado' : 'Crédito parcial aplicado'}
+                  </span>
+                  <span className="font-semibold text-[#0369A1]">
+                    {isPtUi ? 'Você paga apenas a diferença' : 'Pagás solo la diferencia'}
+                  </span>
+                </div>
+                <div className="mt-2.5 space-y-1 border-t border-sky-200/80 pt-2 text-slate-700">
+                  {amountLabel && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span>{isPtUi ? 'Valor da consulta' : 'Valor de la consulta'}</span>
+                      <strong className="tabular-nums text-slate-900">{amountLabel}</strong>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{isPtUi ? 'Crédito aplicado' : 'Crédito aplicado'}</span>
+                    <strong className="tabular-nums text-[#0369A1]">- {coveredAmountLabel}</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 border-t border-sky-200/80 pt-1.5 font-semibold text-slate-900">
+                    <span>{isPtUi ? 'Diferença a pagar' : 'Diferencia a pagar'}</span>
+                    <strong className="text-sm tabular-nums text-[#0369A1]">{remainingToPayLabel}</strong>
+                  </div>
+                </div>
+                <p className="mt-2 leading-relaxed text-slate-700">
+                  {isPtUi
+                    ? 'Seu saldo disponível será reservado uma única vez e você pagará somente a diferença.'
+                    : 'Tu crédito disponible se reserva una sola vez y pagás únicamente la diferencia. Nunca te cobramos el total de nuevo.'}
+                </p>
+              </div>
+            )}
+            {isAuthenticated && sessionCreditError && (
+              <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-slate-800">
+                <span>
+                  {isPtUi
+                    ? 'Não conseguimos verificar seu saldo agora.'
+                    : 'No pudimos verificar tu crédito en este momento.'}
+                </span>
+                <button
+                  type="button"
+                  disabled={sessionCreditChecking}
+                  onClick={() => setSessionCreditRefreshKey((current) => current + 1)}
+                  className="min-h-9 shrink-0 rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0369A1] hover:bg-sky-50 disabled:opacity-50"
+                >
+                  {isPtUi ? 'Tentar novamente' : 'Reintentar'}
+                </button>
+              </div>
+            )}
+            {unavailable ? (
+              <p role="status" className="mb-4 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm">
+                {careCopy.pharmacyUnavailable}
+              </p>
+            ) : requiresAvailabilityPreflight && formData.careCountry && (
+              <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-3 text-sm text-sky-900">
+                <p className="font-medium">
+                  {!availabilityChecked && availabilityLoading
+                    ? copy.availabilityChecking
+                    : onDutyDoctorCount === null
+                      ? copy.availabilityUnavailable
+                      : onDutyDoctorCount < 1
+                        ? copy.noDoctorsAvailable
+                        : copy.doctorsAvailable(onDutyDoctorCount)}
+                </p>
+                {noDoctorsNow && hasFullCoverage && (
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                    {isPtUi
+                      ? 'Seu crédito continua garantido e não se perde. Você pode ficar na fila de espera reconhecida ou agendar um horário.'
+                      : 'Tu crédito sigue vigente y no se pierde. Podés quedar en espera reconocida para ingresar primero apenas se conecte un médico, o agendar un turno.'}
+                  </p>
+                )}
+                {noDoctorsNow && hasPartialCoverage && (
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                    {isPtUi
+                      ? 'Seu saldo continua intacto e não será reservado até você confirmar a consulta. Você pode verificar novamente depois ou agendar um horário.'
+                      : 'Tu crédito sigue disponible y no se reserva hasta confirmar la consulta. Podés volver a comprobar más tarde o agendar un turno.'}
+                  </p>
+                )}
+                {(availabilityChecked && (onDutyDoctorCount === null || onDutyDoctorCount < 1)) && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <button type="button" disabled={availabilityLoading} onClick={() => setAvailabilityRefreshKey((current) => current + 1)}
+                      className="min-h-10 rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-semibold text-[#0369A1] hover:bg-sky-100 disabled:opacity-50">
+                      {availabilityLoading ? copy.availabilityChecking : copy.retryAvailability}
+                    </button>
+                    {isAuthenticated && noDoctorsNow && (
+                      <a
+                        href={PATIENT_CANONICAL_ROUTES.requestCare}
+                        className="inline-flex min-h-10 items-center rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-semibold text-[#0369A1] hover:bg-sky-100"
+                      >
+                        {isPtUi ? 'Agendar consulta' : 'Agendar turno'}
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {!initialCareCountry && (
               <fieldset className="grid grid-cols-2 gap-2">
@@ -862,83 +1178,98 @@ function PharmacyExpressConsultationContent({
                 })}
               </fieldset>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {formData.careCountry ? (
-                <div>
-                  <label htmlFor={dniInputId} className="block text-xs font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-slate-500" />
-                    {documentLabel}
-                  </label>
-                  <input
-                    id={dniInputId}
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    required
-                    placeholder={documentLabel}
-                    value={formData.dni}
-                    onChange={(e) => setFormData({ ...formData, dni: e.target.value.replace(/\D/g, '') })}
-                    className="min-h-12 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:border-[#0EA5E9] focus:ring-1 focus:ring-[#0EA5E9] transition"
-                  />
-                  {formData.careCountry === 'AR' && !isCpf && (
-                    <div className="mt-2">
-                      <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="pharmacy-express-renaper-sex">
-                        {isPtUi ? 'Sexo conforme DNI (opcional)' : 'Sexo según DNI (opcional)'}
+              {skipManualIdentityFields ? (
+                formData.name.trim() && (
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
+                    <span className="font-medium text-slate-600">
+                      {isPtUi ? 'Sessão identificada' : 'Sesión identificada'}
+                    </span>
+                    <strong className="font-semibold text-slate-900">{formData.name}</strong>
+                  </div>
+                )
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {formData.careCountry ? (
+                    <div>
+                      <label htmlFor={dniInputId} className="block text-xs font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-slate-500" />
+                        {documentLabel}
                       </label>
-                      <select id="pharmacy-express-renaper-sex" value={formData.genderCode}
-                        onChange={(event) => setFormData({ ...formData, genderCode: event.target.value as '' | 'F' | 'M' | 'X' })}
-                        className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                        <option value="">{isPtUi ? 'Selecionar…' : 'Seleccionar…'}</option>
-                        <option value="F">{isPtUi ? 'F — Feminino' : 'F — Femenino'}</option>
-                        <option value="M">M — Masculino</option>
-                        <option value="X">{isPtUi ? 'X — Não binário' : 'X — No binario'}</option>
-                      </select>
+                      <input
+                        id={dniInputId}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        required
+                        placeholder={documentLabel}
+                        value={formData.dni}
+                        onChange={(e) => setFormData({ ...formData, dni: e.target.value.replace(/\D/g, '') })}
+                        className="min-h-12 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:border-[#0EA5E9] focus:ring-1 focus:ring-[#0EA5E9] transition"
+                      />
+                      {formData.careCountry === 'AR' && !isCpf && (
+                        <div className="mt-2">
+                          <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="pharmacy-express-renaper-sex">
+                            {isPtUi ? 'Sexo conforme DNI (opcional)' : 'Sexo según DNI (opcional)'}
+                          </label>
+                          <select id="pharmacy-express-renaper-sex" value={formData.genderCode}
+                            onChange={(event) => setFormData({ ...formData, genderCode: event.target.value as '' | 'F' | 'M' | 'X' })}
+                            className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+                            <option value="">{isPtUi ? 'Selecionar…' : 'Seleccionar…'}</option>
+                            <option value="F">{isPtUi ? 'F — Feminino' : 'F — Femenino'}</option>
+                            <option value="M">M — Masculino</option>
+                            <option value="X">{isPtUi ? 'X — Não binário' : 'X — No binario'}</option>
+                          </select>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-                ) : (
-                  <p className="self-center text-sm text-slate-500">
-                    {isPtUi ? 'Selecione o país para informar o documento correto.' : 'Seleccioná el país para informar el documento correcto.'}
-                  </p>
-                )}
+                    ) : (
+                      <p className="self-center text-sm text-slate-500">
+                        {isPtUi ? 'Selecione o país para informar o documento correto.' : 'Seleccioná el país para informar el documento correcto.'}
+                      </p>
+                    )}
 
-                <div>
-                  <label htmlFor={nameInputId} className="block text-xs font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-slate-500" />
-                    {copy.name}
-                  </label>
-                  <input
-                    id={nameInputId}
-                    type="text"
-                    required
-                    placeholder={copy.nameExample}
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="min-h-12 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:border-[#0EA5E9] focus:ring-1 focus:ring-[#0EA5E9] transition"
-                  />
-                </div>
-              </div>
+                    <div>
+                      <label htmlFor={nameInputId} className="block text-xs font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-slate-500" />
+                        {copy.name}
+                      </label>
+                      <input
+                        id={nameInputId}
+                        type="text"
+                        required
+                        placeholder={copy.nameExample}
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        className="min-h-12 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:border-[#0EA5E9] focus:ring-1 focus:ring-[#0EA5E9] transition"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor={phoneInputId} className="block text-xs font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-slate-500" />
+                      {copy.phone}
+                    </label>
+                    <input
+                      id={phoneInputId}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      required
+                      placeholder={copy.phoneExample}
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      className="min-h-12 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:border-[#0EA5E9] focus:ring-1 focus:ring-[#0EA5E9] transition"
+                    />
+                  </div>
+                </>
+              )}
 
               <div>
-                <label htmlFor={phoneInputId} className="block text-xs font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-slate-500" />
-                  {copy.phone}
+                <label htmlFor={reasonInputId} className="mb-1.5 block text-xs font-medium text-slate-600">
+                  {skipManualIdentityFields ? `${copy.reason} (${isPtUi ? 'opcional' : 'opcional'})` : copy.reason}
                 </label>
-                <input
-                  id={phoneInputId}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  required
-                  placeholder={copy.phoneExample}
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="min-h-12 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:border-[#0EA5E9] focus:ring-1 focus:ring-[#0EA5E9] transition"
-                />
-              </div>
-
-              <div>
-                <label htmlFor={reasonInputId} className="mb-1.5 block text-xs font-medium text-slate-600">{copy.reason}</label>
                 <div className="mb-2 flex flex-wrap gap-2">
                   {reasonOptions.map(({ value, label }) => {
                     const selected = reasonCategory === value
@@ -948,7 +1279,7 @@ function PharmacyExpressConsultationContent({
                 {reasonCategory === 'other' && <textarea
                   id={reasonInputId}
                   rows={2}
-                  required
+                  required={!skipManualIdentityFields}
                   placeholder={copy.reasonExample}
                   value={formData.reason}
                   onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
@@ -966,56 +1297,16 @@ function PharmacyExpressConsultationContent({
                     : 'Autorizo la realización de esta teleconsulta por medios digitales y acepto el tratamiento de mis datos personales y de salud para esta atención, conforme a la LGPD.'}</span>
                 </label>
               )}
-              {formData.careCountry && availableCredits > 0 && (
-                <div
-                  data-testid="pharmacy-accredited-credit-banner"
-                  className="rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-3 text-left text-xs text-slate-900"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center rounded-full bg-[#0EA5E9] px-2.5 py-0.5 text-[11px] font-bold text-slate-950">
-                      Consulta acreditada
-                    </span>
-                    <span className="font-semibold tabular-nums text-slate-800">
-                      {isPtUi
-                        ? `${availableCredits} crédito${availableCredits === 1 ? '' : 's'} disponível${availableCredits === 1 ? '' : 'is'}`
-                        : `${availableCredits} crédito${availableCredits === 1 ? '' : 's'} disponible${availableCredits === 1 ? '' : 's'}`}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 leading-relaxed text-slate-700">
-                    {isPtUi
-                      ? 'Sua consulta já está acreditada. Você entra direto na fila sem pagar novamente.'
-                      : 'Tu consulta ya está acreditada. Ingresás directo a la fila sin volver a pagar.'}
-                  </p>
-                </div>
-              )}
-              {formData.careCountry && currentPricing && amountLabel && availableCredits === 0 && <div className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm"><span className="font-medium text-slate-700">{isPtUi ? 'Valor da consulta' : 'Precio de la consulta'}</span><strong className="tabular-nums text-slate-900">{amountLabel}</strong></div>}
-              {unavailable ? (
-                <p role="status" className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm">
-                  {careCopy.pharmacyUnavailable}
-                </p>
-              ) : requiresAvailabilityPreflight && formData.careCountry && (
-                <div role="status" aria-live="polite" className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-3 text-sm text-sky-900">
-                  <p className="font-medium">
-                    {!availabilityChecked && availabilityLoading
-                      ? copy.availabilityChecking
-                      : onDutyDoctorCount === null
-                        ? copy.availabilityUnavailable
-                        : onDutyDoctorCount < 1
-                          ? copy.noDoctorsAvailable
-                          : copy.doctorsAvailable(onDutyDoctorCount)}
-                  </p>
-                  {(availabilityChecked && (onDutyDoctorCount === null || onDutyDoctorCount < 1)) && (
-                    <button type="button" disabled={availabilityLoading} onClick={() => setAvailabilityRefreshKey((current) => current + 1)}
-                      className="mt-2 min-h-10 rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-50">
-                      {availabilityLoading ? copy.availabilityChecking : copy.retryAvailability}
-                    </button>
-                  )}
+              {formData.careCountry && currentPricing && amountLabel && !hasRecognizedCredit && (
+                <div className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm">
+                  <span className="font-medium text-slate-700">{isPtUi ? 'Valor da consulta' : 'Precio de la consulta'}</span>
+                  <strong className="tabular-nums text-slate-900">{amountLabel}</strong>
                 </div>
               )}
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={!sessionRestoreFinished || submitting || recoveringQueue || recoveryModalOpen || unavailable || (requiresAvailabilityPreflight && Boolean(formData.careCountry) && (!availabilityChecked || onDutyDoctorCount === null || onDutyDoctorCount < 1))}
+                  disabled={!sessionRestoreFinished || submitting || recoveringQueue || recoveryModalOpen || unavailable || (requiresAvailabilityPreflight && Boolean(formData.careCountry) && (!availabilityChecked || onDutyDoctorCount === null || (onDutyDoctorCount < 1 && !canEnterRecognizedQueueWithoutDoctors)))}
                   className="min-h-12 w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-white bg-[#0EA5E9] hover:bg-[#0284C7] active:scale-[0.99] transition shadow-md shadow-sky-200 flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {submitting ? (
@@ -1026,7 +1317,15 @@ function PharmacyExpressConsultationContent({
                   ) : (
                     <>
                       <Video className="w-4 h-4" />
-                      <span>{copy.submit}</span>
+                      <span>
+                        {canEnterRecognizedQueueWithoutDoctors
+                          ? (isPtUi ? 'Ficar na fila de espera com meu crédito' : 'Quedar en espera con mi crédito')
+                          : hasFullCoverage
+                            ? (isPtUi ? 'Entrar na fila' : 'Entrar a la fila')
+                            : hasPartialCoverage
+                              ? (isPtUi ? `Pagar diferença (${remainingToPayLabel})` : `Pagar diferencia (${remainingToPayLabel})`)
+                              : copy.submit}
+                      </span>
                       <ArrowRight className="w-4 h-4 ml-1" />
                     </>
                   )}
@@ -1175,6 +1474,8 @@ function PharmacyExpressConsultationContent({
                 setFundedByCredit(false)
                 setReasonCategory('')
                 setLgpdConsent(false)
+                serverActiveResumeApplied.current = false
+                setSessionCreditRefreshKey((current) => current + 1)
                 setStep('FORM')
               }}
               className="py-2.5 px-6 rounded-xl bg-[#0EA5E9] hover:bg-[#0284C7] text-white font-medium text-xs transition"
@@ -1198,7 +1499,22 @@ function PharmacyExpressConsultationContent({
             </p>
             <button
               type="button"
-              onClick={() => { window.sessionStorage.removeItem('autamedica:pharmacy-express:active-session'); window.localStorage.removeItem('autamedica:pharmacy-express:active-session'); setRequestId(null); setAccessToken(null); setRecoveryToken(null); setActiveRequestStatus(null); setQueueStatus(null); setQueueStatusLoaded(false); setQueueStatusError(false); setDocuments([]); setReasonCategory(''); setStep('FORM') }}
+              onClick={() => {
+                window.sessionStorage.removeItem('autamedica:pharmacy-express:active-session')
+                window.localStorage.removeItem('autamedica:pharmacy-express:active-session')
+                setRequestId(null)
+                setAccessToken(null)
+                setRecoveryToken(null)
+                setActiveRequestStatus(null)
+                setQueueStatus(null)
+                setQueueStatusLoaded(false)
+                setQueueStatusError(false)
+                setDocuments([])
+                setReasonCategory('')
+                serverActiveResumeApplied.current = false
+                setSessionCreditRefreshKey((current) => current + 1)
+                setStep('FORM')
+              }}
               className="py-2.5 px-6 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium text-xs transition"
             >
               {copy.back}

@@ -237,7 +237,14 @@ export function JordanPaymentWidget({
         '/api/pharmacy/dispatch/payment/create',
         {
           method: 'POST',
-          body: { requestId: dispatchId, accessToken: guestToken, currency },
+          body: {
+            requestId: dispatchId,
+            accessToken: guestToken,
+            currency,
+            ...(quoteLoaded && (isMixedPayment || isWalletFull)
+              ? { expectedExternalAmountCents: externalAmountCents }
+              : {}),
+          },
         },
       )
       setStatus(res.status)
@@ -272,7 +279,7 @@ export function JordanPaymentWidget({
       submittingRef.current = false
       setBusy(false)
     }
-  }, [copy.checkoutError, countryCode, currency, dispatchId, externalAmountCents, guestToken, onStatusChange, refreshStatus])
+  }, [copy.checkoutError, countryCode, currency, dispatchId, externalAmountCents, guestToken, isMixedPayment, isWalletFull, onStatusChange, quoteLoaded, refreshStatus])
 
   useEffect(() => {
     if (!useBricks || status === 'approved') return
@@ -329,6 +336,9 @@ export function JordanPaymentWidget({
                       accessToken: guestToken,
                       currency: 'ARS',
                       idempotencyKey: idempotencyKeyRef.current,
+                      ...(quoteLoaded && isMixedPayment
+                        ? { expectedExternalAmountCents: externalAmountCents }
+                        : {}),
                       formData,
                     },
                   },
@@ -398,7 +408,7 @@ export function JordanPaymentWidget({
       brickInstanceRef.current?.unmount?.()
       brickInstanceRef.current = null
     }
-  }, [beginCheckout, brickContainerId, copy.checkoutError, dispatchId, externalAmountCents, guestToken, locale, onStatusChange, publicKey, refreshStatus, status, useBricks])
+  }, [beginCheckout, brickContainerId, copy.checkoutError, dispatchId, externalAmountCents, guestToken, isMixedPayment, locale, onStatusChange, publicKey, quoteLoaded, refreshStatus, status, useBricks])
 
   return (
     <aside

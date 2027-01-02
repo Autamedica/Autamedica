@@ -48,9 +48,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     // Credit is server truth: validate reserved/consumed credit for this
     // dispatch+patient+country, or reconcile an old active request for its
-    // authenticated owner only when no PSP payment row exists.
+    // authenticated owner (Bearer or browser cookie session) only when no PSP payment row exists.
+    const sessionUserId = (locals as { user?: { id?: string } }).user?.id ?? locals.session?.user?.id ?? null
+    const authenticatedOwner = Boolean(
+      dispatch.authenticatedOwner
+      || (sessionUserId && dispatch.requested_by_user_id && sessionUserId === dispatch.requested_by_user_id),
+    )
     const credit = await consultationCreditsService.reconcileDispatchCredit(
-      admin, dispatch, Boolean(local),
+      admin, { ...dispatch, authenticatedOwner }, Boolean(local),
     )
     if (credit.fundedByCredit) {
       return jsonOk({
