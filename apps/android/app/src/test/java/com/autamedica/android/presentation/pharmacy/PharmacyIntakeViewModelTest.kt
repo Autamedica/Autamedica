@@ -16,6 +16,7 @@ import com.autamedica.android.domain.repository.DispatchCheckoutResult
 import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.domain.repository.UserRegistrationResult
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import java.time.Instant
 import kotlinx.coroutines.cancel
@@ -96,7 +97,16 @@ private class FakePharmacyDispatchRepository(
     var activeRequestResult: Result<PharmacyDispatchRequest?> = Result.success(null)
     val cancellationAttempts = mutableListOf<String>()
 
-    override suspend fun startDispatchCheckout(requestId: String): Result<DispatchCheckoutResult> = checkoutResult
+    var checkoutGate: CompletableDeferred<Unit>? = null
+    var checkoutCount = 0
+    override suspend fun startDispatchCheckout(
+        requestId: String,
+        expectedExternalAmountCents: Long?,
+    ): Result<DispatchCheckoutResult> {
+        checkoutCount++
+        checkoutGate?.await()
+        return checkoutResult
+    }
 
     override suspend fun getActivePatientDispatchRequest(): Result<PharmacyDispatchRequest?> = activeRequestResult
 
@@ -933,7 +943,7 @@ class PharmacyIntakeViewModelTest {
     }
 
     @Test
-    fun `cancelActiveRequest cancels active request, updates repository and resets state`() = runTest(testDispatcher) {
+    fun `confirmed cancellation displays the terminal action before resetting`() = runTest(testDispatcher) {
         val fakeCreatedRequest = PharmacyDispatchRequest(
             id = "req-cancel-123",
             patientDni = "28999888",
@@ -971,6 +981,9 @@ class PharmacyIntakeViewModelTest {
         advanceUntilIdle()
 
         assertThat(pharmacyRepo.cancellationAttempts).containsExactly("req-cancel-123")
+        assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.CANCELLED)
+        assertThat(vm.uiState.value.canStartNewConsultation).isTrue()
+        vm.startNewConsultation()
         assertThat(vm.uiState.value.activeRequestId).isNull()
         assertThat(vm.uiState.value.status).isNull()
         assertThat(vm.uiState.value.queuePosition).isEqualTo(0)
@@ -1224,7 +1237,7 @@ class PharmacyIntakeViewModelTest {
     }
 
     @Test
-    fun `no online doctors keeps the queue active and expiration unlocks cancellation after 15 minutes`() = runTest(testDispatcher) {
+    fun `no online doctors keeps queue active until expiration offers a new consultation`() = runTest(testDispatcher) {
         val created = PharmacyDispatchRequest(
             id = "req-persistent-ar-1",
             patientDni = "28999888",
@@ -1264,7 +1277,7 @@ class PharmacyIntakeViewModelTest {
         assertThat(vm.uiState.value.error).isNull()
         assertThat(vm.uiState.value.statusNotice).isNull()
 
-        // Local timeout keeps the request recoverable; cancellation is available only after 15m.
+        // Even past the cancellation window a terminal request only offers a fresh start.
         pharmacyRepo.requestFlow.value = created.copy(
             status = "expired",
             searchStartedAt = Instant.now().minusSeconds(15 * 60L + 1).toString(),
@@ -1272,7 +1285,8 @@ class PharmacyIntakeViewModelTest {
         testScheduler.runCurrent()
         assertThat(vm.uiState.value.activeRequestId).isEqualTo(created.id)
         assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.EXPIRED)
-        assertThat(vm.uiState.value.canCancelRequest).isTrue()
+        assertThat(vm.uiState.value.canCancelRequest).isFalse()
+        assertThat(vm.uiState.value.canStartNewConsultation).isTrue()
         assertThat(vm.uiState.value.error).isNull()
         vm.viewModelScope.cancel()
     }
@@ -1442,6 +1456,163 @@ class PharmacyIntakeViewModelTest {
         vm.viewModelScope.cancel()
     }
 
+    private fun restoreDispatch(status: String, funded: Boolean = false): PharmacyIntakeViewModel {
+        val request = PharmacyDispatchRequest(
+            id = "dispatch",
+            status = status,
+            careCountry = "AR",
+            currency = "ARS",
+            priceMinor = 3_800_000,
+            patientDni = "",
+            patientPhone = "",
+            cloudflareRoomId = "",
+            createdAt = Instant.now().toString(),
+            fundedByCredit = funded,
+            paymentFundingSource = if (funded) "patient_wallet" else null,
+        )
+        pharmacyRepo.activeRequestResult = Result.success(request)
+        pharmacyRepo.requestFlow.value = request
+        return PharmacyIntakeViewModel(SavedStateHandle(), authRepo, profileRepo, pharmacyRepo)
+            .also { activeViewModels.add(it) }
+    }
+
+    @Test
+    fun `cancelled approved wallet reconciles once and never opens either checkout`() = runTest(testDispatcher) {
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("approved", fundedByCredit = true))
+        val vm = restoreDispatch("cancelled", funded = true)
+        testScheduler.runCurrent()
+        vm.refreshActiveRequest()
+        vm.beginDispatchCheckout()
+        vm.fallbackToCheckoutProFromBricks()
+        advanceTimeBy(15_000)
+        testScheduler.runCurrent()
+        val state = vm.uiState.value
+        assertThat(state.canStartNewConsultation).isTrue()
+        assertThat(state.fundedByCredit).isTrue()
+        assertThat(state.requiresDispatchPayment).isFalse()
+        assertThat(state.activeBricksPayment).isNull()
+        assertThat(state.paymentCheckoutUrl).isNull()
+        assertThat(pharmacyRepo.paymentCheckCount).isEqualTo(1)
+        assertThat(pharmacyRepo.checkoutCount).isEqualTo(0)
+        vm.startNewConsultation()
+        assertThat(vm.uiState.value.previousPayment?.fundedByCredit).isTrue()
+        assertThat(vm.uiState.value.fundedByCredit).isFalse()
+    }
+
+    @Test
+    fun `cancelled and expired pending recheck on new consultation and report released wallet`() = runTest(testDispatcher) {
+        for (status in listOf("cancelled", "expired")) {
+            pharmacyRepo.paymentCheckCount = 0
+            pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("pending"))
+            val vm = restoreDispatch(status)
+            testScheduler.runCurrent()
+            assertThat(vm.uiState.value.paymentStatus).isEqualTo("pending")
+            assertThat(vm.uiState.value.canStartNewConsultation).isTrue()
+            pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("failed", walletReleased = true))
+            vm.beginDispatchCheckout()
+            vm.startNewConsultation()
+            vm.startNewConsultation()
+            testScheduler.runCurrent()
+            val form = vm.uiState.value
+            assertThat(form.activeRequestId).isNull()
+            assertThat(form.previousPayment?.status).isEqualTo("failed")
+            assertThat(form.previousPayment?.walletReleased).isTrue()
+            assertThat(form.previousPayment?.needsVerification).isFalse()
+            assertThat(form.walletAppliedMinor).isEqualTo(0L)
+            assertThat(form.externalAmountMinor).isNull()
+            assertThat(pharmacyRepo.paymentCheckCount).isEqualTo(2)
+            assertThat(pharmacyRepo.checkoutCount).isEqualTo(0)
+            assertThat(pharmacyRepo.cancellationAttempts).isEmpty()
+            assertThat(pharmacyRepo.createCount).isEqualTo(0)
+        }
+    }
+
+    @Test
+    fun `expired unknown opens form and subsequent checks never create or cancel a payment`() = runTest(testDispatcher) {
+        pharmacyRepo.paymentStatusResult = Result.failure(IllegalStateException("offline"))
+        val vm = restoreDispatch("expired")
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.paymentStatus).isEqualTo("unknown")
+        vm.startNewConsultation()
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.activeRequestId).isNull()
+        assertThat(vm.uiState.value.previousPayment?.needsVerification).isTrue()
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("pending"))
+        vm.submitRequest()
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.previousPayment?.status).isEqualTo("pending")
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("approved", fundedByCredit = true))
+        vm.refreshActiveRequest()
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.previousPayment?.fundedByCredit).isTrue()
+        assertThat(vm.uiState.value.previousPayment?.needsVerification).isFalse()
+        assertThat(pharmacyRepo.checkoutCount).isEqualTo(0)
+        assertThat(pharmacyRepo.cancellationAttempts).isEmpty()
+        assertThat(pharmacyRepo.createCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `expired funded retains credit evidence despite stale not started and resets safely`() = runTest(testDispatcher) {
+        val vm = restoreDispatch("expired", funded = true)
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.paymentStatus).isEqualTo("approved")
+        vm.startNewConsultation()
+        assertThat(vm.uiState.value.previousPayment?.fundedByCredit).isTrue()
+        assertThat(vm.uiState.value.activeRequestId).isNull()
+        assertThat(vm.uiState.value.canStartCheckout).isFalse()
+    }
+
+    @Test
+    fun `live cancellation dismisses Bricks and only checks terminal payment once`() = runTest(testDispatcher) {
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult(
+            "not_started", walletAppliedCents = 2_000_000, externalAmountCents = 1_800_000,
+        ))
+        val vm = restoreDispatch("pending_payment")
+        testScheduler.runCurrent()
+        vm.beginDispatchCheckout()
+        assertThat(vm.uiState.value.activeBricksPayment).isNotNull()
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("approved", fundedByCredit = true))
+        pharmacyRepo.requestFlow.value = pharmacyRepo.requestFlow.value!!.copy(status = "cancelled")
+        testScheduler.runCurrent()
+        vm.fallbackToCheckoutProFromBricks()
+        advanceTimeBy(15_000)
+        assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.CANCELLED)
+        assertThat(vm.uiState.value.activeBricksPayment).isNull()
+        assertThat(vm.uiState.value.fundedByCredit).isTrue()
+        assertThat(pharmacyRepo.paymentCheckCount).isEqualTo(2)
+        assertThat(pharmacyRepo.checkoutCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `late checkout response cannot reopen a terminal request or contaminate a new form`() = runTest(testDispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        pharmacyRepo.checkoutGate = gate
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult(
+            "not_started", walletAppliedCents = 2_000_000, externalAmountCents = 1_800_000,
+        ))
+        pharmacyRepo.checkoutResult = Result.success(DispatchCheckoutResult(
+            "pending", checkoutUrl = "https://example.invalid/pay",
+            walletAppliedCents = 2_000_000, externalAmountCents = 1_800_000,
+        ))
+        val vm = restoreDispatch("pending_payment")
+        testScheduler.runCurrent()
+        vm.beginDispatchCheckout()
+        vm.fallbackToCheckoutProFromBricks()
+        testScheduler.runCurrent()
+        assertThat(pharmacyRepo.checkoutCount).isEqualTo(1)
+        pharmacyRepo.requestFlow.value = pharmacyRepo.requestFlow.value!!.copy(status = "expired")
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.canStartNewConsultation).isTrue()
+        vm.startNewConsultation()
+        gate.complete(Unit)
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.paymentCheckoutUrl).isNull()
+        assertThat(vm.uiState.value.activeBricksPayment).isNull()
+        assertThat(vm.uiState.value.externalAmountMinor).isNull()
+        assertThat(vm.uiState.value.walletAppliedMinor).isEqualTo(0L)
+        assertThat(vm.uiState.value.isPaymentLoading).isFalse()
+    }
+
     @Test
     fun `restored expired unpaid BR request is not resurrected as active queue entry`() = runTest(testDispatcher) {
         val expiredUnpaid = PharmacyDispatchRequest(
@@ -1470,15 +1641,16 @@ class PharmacyIntakeViewModelTest {
         testScheduler.runCurrent()
 
         assertThat(pharmacyRepo.paymentCheckCount).isGreaterThan(0)
-        assertThat(vm.uiState.value.activeRequestId).isNull()
-        assertThat(vm.uiState.value.status).isNull()
+        assertThat(vm.uiState.value.activeRequestId).isEqualTo(expiredUnpaid.id)
+        assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.EXPIRED)
+        assertThat(vm.uiState.value.canStartNewConsultation).isTrue()
         assertThat(vm.uiState.value.showsQueueRadar).isFalse()
         assertThat(vm.uiState.value.statusNotice).isEqualTo("pharmacy_flow_notice_expired")
         vm.viewModelScope.cancel()
     }
 
     @Test
-    fun `restored expired BR request with approved payment polls PSP and blocks duplicate checkout reset`() = runTest(testDispatcher) {
+    fun `restored expired BR request with approved payment resets without charging again`() = runTest(testDispatcher) {
         val expiredApproved = PharmacyDispatchRequest(
             id = "restored-br-expired-approved",
             careCountry = "BR",
@@ -1507,11 +1679,12 @@ class PharmacyIntakeViewModelTest {
         assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.EXPIRED)
         assertThat(vm.uiState.value.showsQueueRadar).isFalse()
         assertThat(vm.uiState.value.paymentStatus).isEqualTo("approved")
-        assertThat(vm.uiState.value.isExpiredWithoutConfirmedPayment).isFalse()
-        assertThat(vm.uiState.value.canStartNewConsultation).isFalse()
+        assertThat(vm.uiState.value.canStartNewConsultation).isTrue()
 
         vm.startNewConsultation()
-        assertThat(vm.uiState.value.activeRequestId).isEqualTo(expiredApproved.id)
+        assertThat(vm.uiState.value.activeRequestId).isNull()
+        assertThat(vm.uiState.value.previousPayment?.status).isEqualTo("approved")
+        assertThat(pharmacyRepo.checkoutCount).isEqualTo(0)
         vm.viewModelScope.cancel()
     }
 

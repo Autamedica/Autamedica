@@ -176,6 +176,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const body = await request.json().catch(() => null)
+    // Optional client confirmation is a constraint, never the source of pricing.
+    const expectedExternal = body?.expectedExternalAmountCents
     const requestId = typeof body?.requestId === 'string' ? body.requestId : ''
     const token = typeof body?.accessToken === 'string' ? body.accessToken : ''
     const idempotencyKey = typeof body?.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
@@ -317,6 +319,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!quote.ok) {
         return conflict(quote.error ?? 'billing_currency_conflict')
       }
+      if (expectedExternal != null && (!quote.schemaAvailable || expectedExternal !== quote.externalAmountCents)) {
+        return conflict('pharmacy_wallet_quote_changed')
+      }
       if (quote.mode === 'wallet_full') {
         failureStage = 'full_wallet_dispatch_payment'
         const fullPay = await mixedWalletService.payDispatchWithWallet(admin, {
@@ -339,6 +344,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             reconciled: true,
           })
         }
+        return conflict('pharmacy_wallet_quote_changed')
       }
 
       failureStage = 'mixed_wallet_reserve'
@@ -352,6 +358,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
       })
       if (!reservation.ok) {
         return conflict(reservation.error ?? 'billing_currency_conflict')
+      }
+      if (expectedExternal != null && (!reservation.schemaAvailable ||
+        reservation.externalAmountCents !== expectedExternal ||
+        reservation.walletAppliedCents + reservation.externalAmountCents !== amountCents ||
+        (reservation.walletAppliedCents > 0 && (!reservation.reservationId || reservation.reservationStatus !== 'reserved'))
+      )) {
+        if (reservation.reservationId && !reservation.idempotent) {
+          await mixedWalletService.releaseReservation(admin, reservation.reservationId, 'wallet_quote_changed')
+        }
+        return conflict('pharmacy_wallet_quote_changed')
       }
       if (reservation.mode === 'wallet_full' && reservation.reservationId) {
         await mixedWalletService.releaseReservation(admin, reservation.reservationId, 'upgraded_to_full_wallet')
@@ -375,11 +391,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
             reconciled: true,
           })
         }
+        return conflict('pharmacy_wallet_quote_changed')
       }
       walletAppliedCents = reservation.walletAppliedCents
       externalAmountCents = reservation.externalAmountCents
       walletReservationId = reservation.reservationId
-      reservedWalletId = reservation.reservationId
+      // Until we claim the payment row, an existing reservation may belong to a concurrent attempt.
+      reservedWalletId = reservation.idempotent ? null : reservation.reservationId
+    } else if (expectedExternal != null && expectedExternal !== amountCents) {
+      return conflict('pharmacy_wallet_quote_changed')
     }
 
     if (existing) {
@@ -460,6 +480,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       initializedPaymentId = created.id
     }
 
+    reservedWalletId = walletReservationId
     failureStage = 'argentina_bricks_broker_signature'
     const brokerPath = '/api/ops/mercadopago/argentina-broker'
     const safeFormData: Record<string, unknown> = {

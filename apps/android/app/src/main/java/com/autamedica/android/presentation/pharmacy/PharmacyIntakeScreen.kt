@@ -136,7 +136,7 @@ private fun PharmacyIntakeContent(
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var showCancelConfirmation by remember { mutableStateOf(false) }
+    var showCancelConfirmation by remember(uiState.activeRequestId) { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -147,13 +147,11 @@ private fun PharmacyIntakeContent(
     }
 
     // Leaving a waiting room must never cancel a clinical request silently.
-    BackHandler(enabled = uiState.activeRequestId != null &&
-        uiState.status in setOf(PharmacyConsultationStatus.PENDING, PharmacyConsultationStatus.EXPIRED) &&
-        uiState.canCancelRequest) {
+    BackHandler(enabled = uiState.canCancelRequest) {
         showCancelConfirmation = true
     }
 
-    if (showCancelConfirmation) {
+    if (showCancelConfirmation && uiState.canCancelRequest) {
         AuDialog(
             onDismissRequest = { showCancelConfirmation = false },
             title = { Text(stringResource(R.string.pharmacy_flow_dialog_title)) },
@@ -178,8 +176,13 @@ private fun PharmacyIntakeContent(
 
     // Browser return is not payment evidence. The backend status API alone can
     // release the patient into the call after verifying Mercado Pago.
-    LaunchedEffect(uiState.paymentCheckoutUrl) {
+    LaunchedEffect(uiState.paymentCheckoutUrl, uiState.canStartCheckout) {
         val checkoutUrl = uiState.paymentCheckoutUrl ?: return@LaunchedEffect
+        val current = viewModel.uiState.value
+        if (!current.canStartCheckout || current.isWalletFull || current.activeRequestId != uiState.activeRequestId ||
+            current.paymentCheckoutUrl != checkoutUrl) {
+            return@LaunchedEffect
+        }
         runCatching {
             val uri = android.net.Uri.parse(checkoutUrl)
             require(uri.scheme == "https") { "Secure checkout URL required" }
@@ -189,7 +192,7 @@ private fun PharmacyIntakeContent(
         viewModel.clearCheckoutUrl()
     }
 
-    uiState.activeBricksPayment?.let { bricksSession ->
+    uiState.activeBricksPayment?.takeIf { uiState.canStartCheckout && !uiState.isWalletFull }?.let { bricksSession ->
         AutamedicaBricksPaymentSheet(
             session = bricksSession,
             onSubmitTokenizedPayment = viewModel::submitBricksPayment,
@@ -246,8 +249,7 @@ private fun PharmacyIntakeContent(
                 },
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (uiState.activeRequestId != null && uiState.canCancelRequest &&
-                            uiState.status in setOf(PharmacyConsultationStatus.PENDING, PharmacyConsultationStatus.EXPIRED)) {
+                        if (uiState.canCancelRequest) {
                             showCancelConfirmation = true
                         } else {
                             // Assigned consultations stay in the server, even
@@ -275,7 +277,13 @@ private fun PharmacyIntakeContent(
             PharmacyWaitingRoomView(
                 uiState = uiState,
                 onCancelRequest = viewModel::cancelActiveRequest,
-                onBeginPayment = viewModel::beginDispatchCheckout,
+                onBeginPayment = {
+                    val current = viewModel.uiState.value
+                    if (current.activeRequestId == uiState.activeRequestId &&
+                        current.externalAmountMinor == uiState.externalAmountMinor) {
+                        viewModel.beginDispatchCheckout()
+                    }
+                },
                 onJoinCall = {
                     if (uiState.readyToJoinCall) uiState.roomId?.let(onNavigateToCall)
                 },
@@ -340,6 +348,8 @@ private fun PharmacyIntakeFormView(
             )
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
         }
+
+        uiState.previousPayment?.let { PreviousPaymentNotice(it) }
 
         // 1. Motivo de Consulta (Focus principal del usuario)
         Text(
@@ -503,29 +513,6 @@ private fun PharmacyIntakeFormView(
             }
         }
 
-        // Ended/cancelled legacy requests are an informational state, not a red error.
-        AuExpandableContent(
-            visible = uiState.statusNotice != null,
-            label = "PharmacyStatusNotice",
-        ) {
-            uiState.statusNotice?.let { notice ->
-                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
-                Surface(
-                    shape = AutamedicaTokens.Shapes.Tag,
-                    color = AutamedicaTokens.Colors.RxSurface,
-                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = localizedPharmacyMessage(notice),
-                        style = AutamedicaTokens.Typography.Caption,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                    )
-                }
-            }
-        }
-
         // Error Banner (only validation, auth and real technical failures)
         AuExpandableContent(
             visible = uiState.error != null,
@@ -568,7 +555,11 @@ private fun PharmacyIntakeFormView(
                 .fillMaxWidth()
                 .height(52.dp),
         ) {
-            if (uiState.isSubmitting || uiState.isPersistingCareCountry) {
+            if (uiState.isPaymentLoading) {
+                AuSpinner(size = 18.dp, strokeWidth = 2.dp)
+            } else if (uiState.previousPayment?.needsVerification == true) {
+                Text(stringResource(R.string.pharmacy_payment_verify_previous))
+            } else if (uiState.isSubmitting || uiState.isPersistingCareCountry) {
                 AuSpinner(
                     color = AutamedicaTokens.Colors.OnSkyAction,
                     strokeWidth = 2.dp,
@@ -609,7 +600,25 @@ private fun PharmacyIntakeFormView(
 }
 
 @Composable
-private fun PharmacyWaitingRoomView(
+private fun PreviousPaymentNotice(payment: PreviousDispatchPayment) {
+    val message = when {
+        payment.needsVerification -> R.string.pharmacy_payment_previous_pending
+        payment.status == "refunded" -> R.string.pharmacy_payment_previous_refunded
+        payment.fundedByCredit -> R.string.pharmacy_payment_previous_funded
+        payment.status == "approved" -> R.string.pharmacy_payment_previous_approved
+        payment.status == "not_started" -> null
+        else -> R.string.pharmacy_payment_previous_failed
+    }
+    if (message != null) {
+        Text(stringResource(message), style = AutamedicaTokens.Typography.Body)
+    }
+    if (payment.walletReleased) {
+        Text(stringResource(R.string.pharmacy_wallet_released), style = AutamedicaTokens.Typography.Body)
+    }
+}
+
+@Composable
+internal fun PharmacyWaitingRoomView(
     uiState: PharmacyIntakeUiState,
     onCancelRequest: () -> Unit = {},
     onBeginPayment: () -> Unit = {},
@@ -630,7 +639,7 @@ private fun PharmacyWaitingRoomView(
             .fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (uiState.statusNotice != null) {
+        uiState.statusNotice?.let { notice ->
             Surface(
                 shape = AutamedicaTokens.Shapes.Card,
                 color = AutamedicaTokens.Colors.RxSurface,
@@ -638,11 +647,18 @@ private fun PharmacyWaitingRoomView(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = localizedPharmacyMessage(uiState.statusNotice),
+                    text = localizedPharmacyMessage(notice),
                     style = AutamedicaTokens.Typography.Body,
                     color = AutamedicaTokens.Colors.TextPrimary,
                     modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                 )
+            }
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
+        }
+        if (uiState.canStartNewConsultation) {
+            uiState.previousPayment?.let { PreviousPaymentNotice(it) }
+            Button(onClick = onStartNewConsultation, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.pharmacy_flow_new_consultation))
             }
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
@@ -756,11 +772,9 @@ private fun PharmacyWaitingRoomView(
                 }
             }
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
-            Button(onClick = onStartNewConsultation, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.pharmacy_flow_new_consultation))
-            }
-            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
+        if (uiState.isTerminalRequest) return@Column
+
         if (uiState.requiresDispatchPayment || uiState.fundedByCredit) {
             Surface(
                 shape = AutamedicaTokens.Shapes.Dialog,
@@ -782,9 +796,19 @@ private fun PharmacyWaitingRoomView(
                         fontWeight = FontWeight.Bold,
                     )
                     val confirmed = uiState.paymentStatus == "approved"
-                    val canStartCheckout = uiState.status == PharmacyConsultationStatus.PENDING ||
-                        uiState.status == PharmacyConsultationStatus.ASSIGNED ||
-                        uiState.status == PharmacyConsultationStatus.IN_CALL
+                    val externalPrice = uiState.externalAmountMinor?.let {
+                        ExplicitCurrency.formatMinor(it, uiState.currency)
+                    }
+                    if (!confirmed && uiState.walletAppliedMinor > 0L) {
+                        val applied = ExplicitCurrency.formatMinor(uiState.walletAppliedMinor, uiState.currency)
+                        Text(
+                            text = stringResource(R.string.pharmacy_wallet_applied, applied.orEmpty()),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                        )
+                    }
+                    if (uiState.walletReleased) {
+                        Text(stringResource(R.string.pharmacy_wallet_released))
+                    }
                     Text(
                         text = when {
                             uiState.fundedByCredit -> if (uiState.careCountry == "BR") {
@@ -794,26 +818,26 @@ private fun PharmacyWaitingRoomView(
                             }
                             confirmed -> stringResource(R.string.pharmacy_payment_confirmed)
                             uiState.paymentStatus == "pending" -> stringResource(R.string.pharmacy_payment_pending)
-                            canStartCheckout -> stringResource(R.string.jordan_payment_start_message)
-                            uiState.isExpiredWithoutConfirmedPayment -> stringResource(R.string.pharmacy_flow_notice_expired)
-                            else -> stringResource(R.string.pharmacy_payment_waiting_doctor)
+                            !uiState.canStartCheckout -> stringResource(R.string.pharmacy_wallet_checking)
+                            uiState.isWalletFull -> stringResource(R.string.pharmacy_wallet_full)
+                            else -> stringResource(R.string.jordan_payment_start_message)
                         },
                         style = AutamedicaTokens.Typography.Caption,
                         color = AutamedicaTokens.Colors.TextSecondary,
                     )
-                    if (!uiState.fundedByCredit && !confirmed && canStartCheckout) {
-                        Button(onClick = onBeginPayment, enabled = !uiState.isPaymentLoading,
-                            modifier = Modifier.fillMaxWidth()) {
-                            if (uiState.isPaymentLoading) {
-                                AuSpinner(size = 18.dp, strokeWidth = 2.dp)
-                            } else Text(consultationPrice?.let { stringResource(R.string.pharmacy_payment_button, it) } ?: stringResource(R.string.pharmacy_payment_button_default))
-                        }
-                    } else if (uiState.isExpiredWithoutConfirmedPayment) {
+                    if (uiState.canStartCheckout) {
                         Button(
-                            onClick = onStartNewConsultation,
+                            onClick = onBeginPayment,
+                            enabled = !uiState.isPaymentLoading,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(stringResource(R.string.pharmacy_flow_new_consultation))
+                            when {
+                                uiState.isPaymentLoading -> AuSpinner(size = 18.dp, strokeWidth = 2.dp)
+                                uiState.isWalletFull -> Text(stringResource(R.string.pharmacy_wallet_confirm))
+                                else -> Text((externalPrice ?: consultationPrice)?.let {
+                                    stringResource(R.string.pharmacy_payment_button, it)
+                                } ?: stringResource(R.string.pharmacy_payment_button_default))
+                            }
                         }
                     }
                     if (uiState.paymentError != null) {
@@ -1202,41 +1226,6 @@ private fun PharmacyWaitingRoomView(
             }
 
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
-        } else {
-            // Terminal request (expired/completed/cancelled): notice,
-            // documents and a new consultation only. Never the queue radar.
-            if (uiState.status != PharmacyConsultationStatus.COMPLETED) {
-                Text(
-                    text = localizedPharmacyMessage(
-                        if (uiState.status == PharmacyConsultationStatus.EXPIRED) {
-                            "pharmacy_flow_notice_expired"
-                        } else {
-                            "pharmacy_flow_notice_cancelled"
-                        },
-                    ),
-                    style = AutamedicaTokens.Typography.Body,
-                    color = AutamedicaTokens.Colors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
-            }
-            if (uiState.canStartNewConsultation &&
-                uiState.status != PharmacyConsultationStatus.COMPLETED &&
-                !uiState.isExpiredWithoutConfirmedPayment) {
-                Button(onClick = onStartNewConsultation, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.pharmacy_flow_new_consultation))
-                }
-                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
-            }
-            if (uiState.canCancelRequest) {
-                OutlinedButton(
-                    onClick = onCancelRequest,
-                    enabled = !uiState.isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.pharmacy_flow_cancel_request))
-                }
-            }
         }
     }
 }

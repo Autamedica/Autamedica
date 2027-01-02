@@ -165,7 +165,9 @@ class BricksThreePlacesViewModelTest {
             assertThat(vm.uiState.value.readyToJoinCall).isTrue()
 
             // Fallback to Checkout Pro closes Bricks and opens URL without losing request
-            pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult(status = "pending"))
+            pharmacyRepo.paymentStatusResult = Result.success(
+                DispatchCheckoutResult("not_started", externalAmountCents = 3_800_000L),
+            )
             val fallbackVm = PharmacyIntakeViewModel(
                 savedStateHandle = SavedStateHandle(),
                 authRepository = FakeBricksAuthRepo(syntheticArUser),
@@ -323,8 +325,23 @@ class BricksThreePlacesViewModelTest {
             )
             val submitRes = vm.submitBricksPayment("brk_grd_mixed_0000000001", syntheticFormData)
             assertThat(submitRes.isSuccess).isTrue()
+            assertThat(mixedRepo.bricksExpectedAmount).isEqualTo(1_800_000L)
             assertThat(vm.uiState.value.walletReleased).isTrue()
             assertThat(vm.uiState.value.activeRequestId).isEqualTo(arDispatch.id)
+
+            mixedRepo.checkoutResult = DispatchCheckoutResult(
+                status = "pending",
+                checkoutUrl = "https://example.invalid/difference",
+                totalAmountCents = 3_800_000L,
+                walletAppliedCents = 2_000_000L,
+                externalAmountCents = 1_800_000L,
+            )
+            mixedRepo.paymentStatusResult = Result.success(mixedRepo.checkoutResult)
+            vm.fallbackToCheckoutProFromBricks()
+            testScheduler.runCurrent()
+            assertThat(mixedRepo.checkoutExpectedAmount).isEqualTo(1_800_000L)
+            assertThat(vm.uiState.value.paymentCheckoutUrl).isEqualTo(mixedRepo.checkoutResult.checkoutUrl)
+            assertThat(vm.uiState.value.walletAppliedMinor).isEqualTo(2_000_000L)
 
             // 100% wallet coverage -> settles via create endpoint without mounting Bricks
             val fullWalletRepo = FakeBricksPharmacyRepo(activeRequest = arDispatch)
@@ -336,6 +353,13 @@ class BricksThreePlacesViewModelTest {
                     externalAmountCents = 0L,
                 ),
             )
+            fullWalletRepo.checkoutResult = DispatchCheckoutResult(
+                status = "approved",
+                fundedByCredit = true,
+                totalAmountCents = 3_800_000L,
+                walletAppliedCents = 3_800_000L,
+                externalAmountCents = 0L,
+            )
             val fullVm = PharmacyIntakeViewModel(
                 savedStateHandle = SavedStateHandle(),
                 authRepository = FakeBricksAuthRepo(syntheticArUser),
@@ -343,13 +367,54 @@ class BricksThreePlacesViewModelTest {
                 pharmacyDispatchRepository = fullWalletRepo,
             )
             testScheduler.runCurrent()
+            assertThat(fullVm.uiState.value.isWalletFull).isTrue()
+            fullVm.beginDispatchCheckout()
             fullVm.beginDispatchCheckout()
             testScheduler.runCurrent()
+            assertThat(fullWalletRepo.checkoutExpectedAmount).isEqualTo(0L)
             assertThat(fullVm.uiState.value.activeBricksPayment).isNull()
+            assertThat(fullVm.uiState.value.paymentCheckoutUrl).isNull()
+            assertThat(fullVm.uiState.value.paymentStatus).isEqualTo("approved")
+            assertThat(fullVm.uiState.value.fundedByCredit).isTrue()
+            assertThat(fullVm.uiState.value.showsQueueRadar).isTrue()
+            assertThat(fullVm.uiState.value.canStartCheckout).isFalse()
             assertThat(fullWalletRepo.checkoutProCalls).isEqualTo(1)
 
             vm.viewModelScope.cancel()
             fullVm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun `guardia cannot default to full price before quote or follow a mismatched Checkout Pro URL`() =
+        runTest(testDispatcher) {
+            val dispatch = PharmacyDispatchRequest(
+                id = "wallet", careCountry = "AR", currency = "ARS", priceMinor = 3_800_000,
+                patientDni = "", patientPhone = "", cloudflareRoomId = "",
+                status = "pending_payment", createdAt = "2027-01-01T00:00:00Z",
+            )
+            val repo = FakeBricksPharmacyRepo(dispatch)
+            repo.paymentStatusResult = Result.success(DispatchCheckoutResult("not_started"))
+            val vm = PharmacyIntakeViewModel(
+                SavedStateHandle(), FakeBricksAuthRepo(syntheticArUser),
+                FakeBricksProfileRepo(syntheticArUser, careCountry = "AR"), repo,
+            )
+            testScheduler.runCurrent()
+            vm.beginDispatchCheckout()
+            assertThat(vm.uiState.value.activeBricksPayment).isNull()
+            assertThat(repo.checkoutProCalls).isEqualTo(0)
+            repo.paymentStatusResult = Result.success(
+                DispatchCheckoutResult("not_started", walletAppliedCents = 2_000_001L, externalAmountCents = 1_799_999L),
+            )
+            vm.refreshActiveRequest()
+            testScheduler.runCurrent()
+            vm.beginDispatchCheckout()
+            assertThat(vm.uiState.value.activeBricksPayment?.amountMinor).isEqualTo(1_799_999L)
+            vm.fallbackToCheckoutProFromBricks()
+            testScheduler.runCurrent()
+            assertThat(repo.checkoutExpectedAmount).isEqualTo(1_799_999L)
+            assertThat(vm.uiState.value.paymentCheckoutUrl).isNull()
+            assertThat(vm.uiState.value.paymentError).isNotNull()
+            vm.viewModelScope.cancel()
         }
 
     @Test
@@ -736,7 +801,16 @@ class BricksThreePlacesViewModelTest {
         private val activeRequest: PharmacyDispatchRequest,
     ) : PharmacyDispatchRepository {
         var checkoutProCalls = 0
-        var paymentStatusResult: Result<DispatchCheckoutResult> = Result.success(DispatchCheckoutResult("pending"))
+        var checkoutExpectedAmount: Long? = null
+        var bricksExpectedAmount: Long? = null
+        var paymentStatusResult = Result.success(
+            DispatchCheckoutResult("not_started", externalAmountCents = activeRequest.priceMinor?.toLong()),
+        )
+        var checkoutResult = DispatchCheckoutResult(
+            status = "pending",
+            checkoutUrl = "https://www.mercadopago.com.ar/checkout/pro-fallback",
+            externalAmountCents = activeRequest.priceMinor?.toLong(),
+        )
         var bricksResult: Result<BricksSubmissionResult> = Result.success(
             BricksSubmissionResult(status = "approved", paymentId = "mp-guardia-1", reconciled = true),
         )
@@ -762,20 +836,23 @@ class BricksThreePlacesViewModelTest {
             acceptedTeleconsultation: Boolean,
         ) = Result.success(activeRequest)
         override fun observePatientRequest(requestId: String): Flow<PharmacyDispatchRequest> = flowOf(activeRequest)
-        override suspend fun startDispatchCheckout(requestId: String): Result<DispatchCheckoutResult> {
+        override suspend fun startDispatchCheckout(
+            requestId: String,
+            expectedExternalAmountCents: Long?,
+        ): Result<DispatchCheckoutResult> {
             checkoutProCalls += 1
-            return Result.success(
-                DispatchCheckoutResult(
-                    status = "pending",
-                    checkoutUrl = "https://www.mercadopago.com.ar/checkout/pro-fallback",
-                ),
-            )
+            checkoutExpectedAmount = expectedExternalAmountCents
+            return Result.success(checkoutResult)
         }
         override suspend fun submitDispatchBricksPayment(
             requestId: String,
             idempotencyKey: String,
             formData: BricksFormData,
-        ): Result<BricksSubmissionResult> = bricksResult
+            expectedExternalAmountCents: Long?,
+        ): Result<BricksSubmissionResult> {
+            bricksExpectedAmount = expectedExternalAmountCents
+            return bricksResult
+        }
         override suspend fun getDispatchPaymentStatus(requestId: String): Result<DispatchCheckoutResult> = paymentStatusResult
         override suspend fun getActiveOnDutyDoctors() = Result.success(emptyList<OnDutyDoctorInfo>())
         override fun observeActiveOnDutyDoctors(): Flow<List<OnDutyDoctorInfo>> = flowOf(emptyList())
