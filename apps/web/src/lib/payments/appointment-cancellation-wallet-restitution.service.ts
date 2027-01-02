@@ -124,7 +124,7 @@ export async function restituteWalletOnAppointmentCancellation(
     // External leg never captured: the locked wallet amount was never spent,
     // so releasing the reservation returns it (also outside the free window).
     if (payment.status === 'pending' || payment.status === 'rejected') {
-      if (reservation && reservation.status === 'reserved') {
+      if (reservation?.status === 'reserved') {
         const released = await mixedWalletService.releaseReservation(
           admin,
           reservation.id,
@@ -231,7 +231,7 @@ export async function restituteWalletOnAppointmentCancellation(
     const grantRow = (
       Array.isArray(grantData) ? grantData[0] : grantData
     ) as { success?: boolean; ledger_id?: string | null } | null
-    if (!grantRow || grantRow.success !== true) {
+    if (grantRow?.success !== true) {
       throw new Error('wallet_restitution_grant_failed')
     }
 
