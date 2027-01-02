@@ -1011,14 +1011,14 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
     immediateCare: {
       tag: 'Atendimento médico online',
       title: 'Atendimento médico imediato',
-      subtitle: 'Consultas médicas por videochamada, atestados e receitas digitais na sua conta, ou plantão presencial na farmácia parceira.',
+      subtitle: 'Plantão online por videochamada com preço fechado e disponibilidade real antes de pagar, ou atendimento em farmácia parceira.',
       chips: {
         consultation: 'Consulta médica',
         documents: 'Atestados e receitas',
         pharmacy: 'Plantão na farmácia',
       },
       cta: 'Solicitar atendimento agora',
-      hint: 'Videoconsulta online · Escolha médico e horário na sua conta',
+      hint: 'Plantão online · Preço fechado e disponibilidade real antes de pagar',
       scheduledCta: 'Consulta programada · Reservar horário',
       pharmacyCta: 'Atendimento na farmácia · Plantão no balcão',
       pharmacyUnavailable: 'O atendimento na farmácia não está disponível no seu país de atendimento no momento.',

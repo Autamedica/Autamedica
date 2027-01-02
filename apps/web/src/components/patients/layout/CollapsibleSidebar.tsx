@@ -41,7 +41,7 @@ const navigationItems: NavigationItem[] = [
   { key: 'psychiatry', icon: Brain, label: { es: 'Salud mental', pt: 'Saúde mental' }, href: PATIENT_CANONICAL_ROUTES.psychiatry },
   { key: 'history', icon: FileText, label: { es: 'Mis medicamentos y recetas', pt: 'Meus medicamentos e receitas' }, href: PATIENT_CANONICAL_ROUTES.prescriptions, customIcon: '/images/premium/sidebar/medical_history.webp' },
   { key: 'agenda', icon: Calendar, label: { es: 'Mi agenda', pt: 'Minha agenda' }, href: PATIENT_CANONICAL_ROUTES.appointments, customIcon: '/images/premium/sidebar/appointments.webp' },
-  { key: 'online', icon: Video, label: { es: 'Solicitar atención', pt: 'Solicitar atendimento' }, href: PATIENT_CANONICAL_ROUTES.requestCare },
+  { key: 'online', icon: Video, label: { es: 'Solicitar atención', pt: 'Solicitar atendimento' }, href: PATIENT_CANONICAL_ROUTES.immediateCare },
   { key: 'community', icon: MessageSquare, label: { es: 'Foro de pacientes', pt: 'Comunidade' }, href: PATIENT_CANONICAL_ROUTES.community },
 ]
 

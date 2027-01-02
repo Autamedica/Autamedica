@@ -171,8 +171,12 @@ describe('Patient canonical destinations for solicitar & farmacia (Ref #1059)', 
 
   it('assigns unique, unambiguous canonical routes to requestCare and pharmacyCare', () => {
     expect(PATIENT_CANONICAL_ROUTES.requestCare).toBe('/patients/appointments?type=telemedicine');
+    expect(PATIENT_CANONICAL_ROUTES.immediateCare).toBe('/patients/guardia');
     expect(PATIENT_CANONICAL_ROUTES.pharmacyCare).toBe('/farmacia/solicitar');
     expect(PATIENT_CANONICAL_ROUTES.requestCare).not.toBe(PATIENT_CANONICAL_ROUTES.pharmacyCare);
+    expect(PATIENT_CANONICAL_ROUTES.immediateCare).not.toBe(PATIENT_CANONICAL_ROUTES.requestCare);
+    expect(PATIENT_CANONICAL_ROUTES.immediateCare).not.toBe(PATIENT_CANONICAL_ROUTES.pharmacyCare);
+    expect(PATIENT_CANONICAL_ROUTES.immediateCare).not.toContain('appointments');
 
     const intents = PATIENT_CANONICAL_INTENTS.map((item) => item.intent);
     const hrefs = PATIENT_CANONICAL_INTENTS.map((item) => item.href);
@@ -188,7 +192,50 @@ describe('Patient canonical destinations for solicitar & farmacia (Ref #1059)', 
     }
 
     expect(getPatientIntent('requestCare').href).toBe(PATIENT_CANONICAL_ROUTES.requestCare);
+    expect(getPatientIntent('immediateCare').href).toBe(PATIENT_CANONICAL_ROUTES.immediateCare);
     expect(getPatientIntent('pharmacyCare').href).toBe(PATIENT_CANONICAL_ROUTES.pharmacyCare);
+  });
+
+  it('sends "Solicitar atención ahora" to guardia online, never agenda (Ref #1571)', () => {
+    const homeSource = readFileSync(
+      resolve(WEB_SRC_DIR, 'components/patients/PatientsHomePage.tsx'),
+      'utf8',
+    );
+    expect(homeSource).toContain('PATIENT_CANONICAL_ROUTES.immediateCare');
+    // Agendar videoconsulta queda como acción secundaria separada, a agenda.
+    expect(homeSource).toContain('immediateCare.scheduledCta');
+    expect(homeSource).toContain('PATIENT_CANONICAL_ROUTES.requestCare');
+
+    const guardiaPage = readFileSync(
+      resolve(WEB_SRC_DIR, 'pages/patients/guardia.astro'),
+      'utf8',
+    );
+    expect(guardiaPage).toContain('PharmacyExpressConsultation');
+    expect(guardiaPage).toContain('getPharmacyIntakeConfig');
+    expect(guardiaPage).toContain('onlineGuardia');
+    expect(guardiaPage).toContain('PATIENT_CANONICAL_ROUTES.requestCare');
+
+    const engineSource = readFileSync(
+      resolve(WEB_SRC_DIR, 'components/pharmacy/PharmacyExpressConsultation.tsx'),
+      'utf8',
+    );
+    // Preflight con capacidad real y salida honesta a agenda sin médicos libres.
+    expect(engineSource).toContain('get_country_on_duty_capacity');
+    expect(engineSource).toContain('onlineGuardia');
+    expect(engineSource).toContain('careCopy.scheduledCta');
+
+    // "Consultar" / "Solicitar atención" en navegación principal también abren guardia.
+    for (const relPath of [
+      'components/patients/layout/BottomNav.astro',
+      'components/patients/layout/BottomNav.tsx',
+      'components/patients/layout/CollapsibleSidebar.tsx',
+      'components/patients/medical/ReproductiveHealthHub.tsx',
+    ]) {
+      expect(
+        readFileSync(resolve(WEB_SRC_DIR, relPath), 'utf8'),
+        relPath,
+      ).toContain('PATIENT_CANONICAL_ROUTES.immediateCare');
+    }
   });
 
   it('wires canonical navigation constants into patient home, sidebar, and bottom nav', () => {

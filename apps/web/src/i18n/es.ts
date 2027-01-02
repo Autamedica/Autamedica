@@ -991,14 +991,14 @@ export const es = {
     immediateCare: {
       tag: 'Atención médica online',
       title: 'Atención médica inmediata',
-      subtitle: 'Consultas médicas por videollamada, certificados y recetas digitales desde tu cuenta, o atención de guardia en farmacia adherida.',
+      subtitle: 'Guardia online por videollamada con precio cerrado y disponibilidad real antes de pagar, o atención en farmacia adherida.',
       chips: {
         consultation: 'Consulta médica',
         documents: 'Certificados y recetas',
         pharmacy: 'Guardia en farmacia',
       },
       cta: 'Solicitar atención ahora',
-      hint: 'Videoconsulta online · Elegí médico y horario desde tu cuenta',
+      hint: 'Guardia online · Precio cerrado y disponibilidad real antes de pagar',
       scheduledCta: 'Consulta programada · Reservar turno',
       pharmacyCta: 'Atención en farmacia · Guardia en mostrador',
       pharmacyUnavailable: 'La atención en farmacia no está disponible en tu país de atención en este momento.',
