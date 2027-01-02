@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "project": "autamedica-public-smoke",
+  "issue": 1565,
+  "description": "TestSprite QA suite: read-only public smoke plus an isolated staging suite. Production targets are only allowed for the read-only public smoke (no auth, no writes). Staging cases never run against production hosts, production Supabase, or real patient accounts.",
+  "safety": {
+    "forbiddenStagingHostSuffixes": [".autamedica.com"],
+    "forbiddenStagingHosts": ["autamedica.com"],
+    "forbiddenSupabaseRefs": ["qxjjrpksmwwrmubhvjew"],
+    "requiredStagingSupabaseRef": "qqevyncgnanpmvauehys",
+    "requiredSecretNames": ["TESTSPRITE_API_KEY"],
+    "stagingTargetSecretName": "STAGING_WEB_URL",
+    "notes": [
+      "Secret values are never stored in this repository. Only environment-secret NAMES are referenced here.",
+      "TESTSPRITE_API_KEY must exist as a private GitHub Actions secret (repository or staging environment). Creating it is out of scope for this change; until it exists the workflow fails fast with a named blocker and spends no credits.",
+      "Staging QA login cases reference the already-existing DOCTOR_DEMO_EMAIL / DOCTOR_DEMO_PASSWORD secret names. Those disposable QA accounts must exist in the isolated staging Supabase project (qqevyncgnanpmvauehys); they must never be production patient accounts."
+    ]
+  },
+  "creditsReporting": {
+    "captureFromToolOutput": true,
+    "pattern": "credit",
+    "rule": "Report only credit figures that the TestSprite tool output actually reports for the run. Never invent before/after balances."
+  },
+  "cases": [
+    {
+      "id": "SMOKE-001",
+      "title": "Public smoke (read-only)",
+      "modes": ["public-smoke"],
+      "target": "public",
+      "readOnly": true,
+      "auth": { "required": false, "secretNames": [] },
+      "stopBefore": ["login", "form-submit", "any-write"],
+      "steps": [
+        "Open the public home page at https://www.autamedica.com",
+        "Without logging in or submitting any form, verify the main navigation header is visible and its links are present."
+      ],
+      "assertions": [
+        "Page loads successfully",
+        "Header navigation (nav with aria-label 'Navegación principal') is visible",
+        "Brand link 'AutaMedica' pointing to '/' is visible",
+        "No login was attempted and no form was submitted"
+      ]
+    },
+    {
+      "id": "QA-001",
+      "title": "Header navigation",
+      "modes": ["public-smoke", "staging"],
+      "target": "target",
+      "readOnly": true,
+      "auth": { "required": false, "secretNames": [] },
+      "stopBefore": ["login", "form-submit", "any-write"],
+      "steps": [
+        "Open the home page of the target base URL",
+        "Inspect the main navigation header and its desktop mega-menu triggers",
+        "Open the mobile menu and verify the login call-to-action is present"
+      ],
+      "assertions": [
+        "Navigation links 'Especialidades', 'Servicios' (or 'Serviços' in pt), 'Telemedicina', 'Blog' and 'Planes' (or 'Planos' in pt) are present",
+        "Language switcher is present with 'ES' and 'PT' options",
+        "Mobile menu contains a link to /auth/login labeled 'Iniciar sesión' (or 'Entrar' in pt)"
+      ]
+    },
+    {
+      "id": "QA-002",
+      "title": "Header i18n ES/PT switch",
+      "modes": ["public-smoke", "staging"],
+      "target": "target",
+      "readOnly": true,
+      "auth": { "required": false, "secretNames": [] },
+      "stopBefore": ["login", "form-submit", "any-write", "profile-write"],
+      "steps": [
+        "Open the home page of the target base URL in Spanish",
+        "Click the 'PT' button in the language switcher",
+        "Verify the header renders in Portuguese, then click 'ES' and verify Spanish is restored"
+      ],
+      "assertions": [
+        "Portuguese header shows 'Serviços' and 'Planos' and navigation aria-label 'Navegação principal'",
+        "Active language button exposes aria-pressed=true and its lang attribute is 'pt-BR'",
+        "Switching back to ES restores 'Servicios'/'Planes' with no account or profile changes"
+      ]
+    },
+    {
+      "id": "QA-003",
+      "title": "QA doctor login (staging only)",
+      "modes": ["staging"],
+      "target": "staging",
+      "readOnly": false,
+      "auth": {
+        "required": true,
+        "secretNames": ["DOCTOR_DEMO_EMAIL", "DOCTOR_DEMO_PASSWORD"],
+        "note": "Disposable QA doctor account that must exist only in the isolated staging Supabase project. Never a production or real-patient account."
+      },
+      "stopBefore": ["any-write-after-login"],
+      "steps": [
+        "Open /auth/login on the staging target",
+        "Fill the email field (#email) and password field (#password) with the QA doctor credentials provided through the environment (never hardcode them)",
+        "Submit the login form once and wait for the authenticated area to load"
+      ],
+      "assertions": [
+        "Login page title is 'Iniciar sesión' (es) and the email/password fields are present",
+        "A valid QA doctor login reaches an authenticated doctors area without credential errors",
+        "No production host and no real patient account is involved"
+      ]
+    },
+    {
+      "id": "QA-004",
+      "title": "Prescription flow entry (staging only, stops before issuing)",
+      "modes": ["staging"],
+      "target": "staging",
+      "readOnly": false,
+      "auth": {
+        "required": true,
+        "secretNames": ["DOCTOR_DEMO_EMAIL", "DOCTOR_DEMO_PASSWORD"],
+        "note": "Same disposable staging QA doctor as QA-003."
+      },
+      "stopBefore": ["create-prescription-submit", "issue", "dispense"],
+      "steps": [
+        "Log in as the QA doctor on the staging target (same flow as QA-003)",
+        "Navigate to /doctors/prescriptions",
+        "Verify the prescriptions area loads for the authenticated QA doctor",
+        "Stop there: do not create, submit, issue, or dispense any prescription in this suite"
+      ],
+      "assertions": [
+        "The prescriptions page loads without errors for the authenticated QA doctor (title contains 'Recetas')",
+        "No prescription is created, issued, or dispensed by this case; the full mutating prescription flow remains covered by the existing gated staging E2E, not by TestSprite"
+      ]
+    }
+  ]
+}
